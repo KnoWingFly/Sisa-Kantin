@@ -14,41 +14,12 @@ import {
   type LogRow,
   type PredictDeps,
 } from '../_shared/prediction/handler.ts';
+import { corsHeadersFor, todayInJakarta } from '../_shared/http.ts';
 
 /** Whole-request budget for all outbound calls together. */
 const REQUEST_DEADLINE_MS = 20_000;
 const PAGE_SIZE = 1000; // PostgREST max_rows
 const MAX_LOG_ROWS = 20_000;
-
-/**
- * CORS: ALLOWED_ORIGINS (comma-separated, set as a function secret in production)
- * limits which sites may call this function; when unset (local dev) any origin may.
- * It is a bearer-token API without cookies, so CORS is not what protects it.
- */
-function corsFor(req: Request): Record<string, string> {
-  const allowed = (Deno.env.get('ALLOWED_ORIGINS') ?? '')
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
-  const origin = req.headers.get('origin') ?? '';
-  const allowOrigin = allowed.length === 0 ? '*' : allowed.includes(origin) ? origin : allowed[0];
-  return {
-    'Access-Control-Allow-Origin': allowOrigin ?? '*',
-    'Access-Control-Allow-Headers':
-      'authorization, x-client-info, apikey, content-type, x-retry-count',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    Vary: 'Origin',
-  };
-}
-
-function todayJakarta(): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Jakarta',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
-}
 
 function depsFor(req: Request): PredictDeps {
   const deadline = AbortSignal.timeout(REQUEST_DEADLINE_MS);
@@ -64,8 +35,12 @@ function depsFor(req: Request): PredictDeps {
   });
 
   return {
-    corsHeaders: corsFor(req),
-    todayJakarta,
+    corsHeaders: corsHeadersFor(
+      req.headers.get('origin') ?? '',
+      Deno.env.get('ALLOWED_ORIGINS') ?? '',
+      url,
+    ),
+    todayJakarta: () => todayInJakarta(),
     async getCaller(): Promise<Caller | null> {
       const { data, error } = await userClient.auth.getUser(token);
       if (error || !data.user) return null;

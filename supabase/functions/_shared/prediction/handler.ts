@@ -5,6 +5,8 @@
  */
 import { z } from 'zod';
 
+import { BAD_JSON, hasBearer, isJsonRequest, json, readJsonBody, TOO_LARGE } from '../http.ts';
+
 import { BASELINE_MODEL_VERSION, predictBaseline, type LogSample } from './baseline.ts';
 
 /** History read per item: 12 weeks covers the 4 same-weekday samples with room to spare. */
@@ -72,58 +74,8 @@ export const bodySchema = z
   })
   .strict();
 
-function json(status: number, body: unknown, cors: Record<string, string>): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...cors, 'Content-Type': 'application/json' },
-  });
-}
-
 function fail(status: number, error: ErrorCode, cors: Record<string, string>): Response {
   return json(status, { error }, cors);
-}
-
-const TOO_LARGE = Symbol('too-large');
-const BAD_JSON = Symbol('bad-json');
-
-/**
- * Reads at most MAX_BODY_BYTES from the request stream and stops as soon as the
- * limit is passed, so a chunked or lying client cannot make us buffer more.
- */
-async function readBody(req: Request): Promise<unknown | typeof TOO_LARGE | typeof BAD_JSON> {
-  const declaredHeader = req.headers.get('content-length');
-  if (declaredHeader !== null) {
-    const declared = Number(declaredHeader);
-    if (!Number.isInteger(declared) || declared < 0) return BAD_JSON;
-    if (declared > MAX_BODY_BYTES) return TOO_LARGE;
-  }
-  if (!req.body) return {};
-  const reader = req.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > MAX_BODY_BYTES) {
-      await reader.cancel();
-      return TOO_LARGE;
-    }
-    chunks.push(value);
-  }
-  const bytes = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  const text = new TextDecoder().decode(bytes);
-  if (text.trim() === '') return {};
-  try {
-    return JSON.parse(text);
-  } catch {
-    return BAD_JSON;
-  }
 }
 
 export async function handlePredictRequest(req: Request, deps: PredictDeps): Promise<Response> {
@@ -131,13 +83,12 @@ export async function handlePredictRequest(req: Request, deps: PredictDeps): Pro
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return fail(405, 'INVALID_INPUT', cors);
 
-  const auth = req.headers.get('authorization') ?? '';
-  if (!/^Bearer\s+\S+$/i.test(auth)) return fail(401, 'UNAUTHENTICATED', cors);
+  if (!hasBearer(req)) return fail(401, 'UNAUTHENTICATED', cors);
 
-  if (!(req.headers.get('content-type') ?? '').toLowerCase().startsWith('application/json')) {
+  if (!isJsonRequest(req)) {
     return fail(415, 'INVALID_INPUT', cors);
   }
-  const raw = await readBody(req);
+  const raw = await readJsonBody(req, MAX_BODY_BYTES);
   if (raw === TOO_LARGE) return fail(413, 'INVALID_INPUT', cors);
   if (raw === BAD_JSON) return fail(400, 'INVALID_INPUT', cors);
   const body = bodySchema.safeParse(raw);
