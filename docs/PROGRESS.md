@@ -5,12 +5,12 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 - [x] Phase 1: Foundation (scaffold, web build, auth, roles, schema, RLS, i18n, test harness)
 - [x] Phase 2: Listings, reservations, pickup code, atomic stock, expiry
 - [x] Phase 3: Canteen tools (menu, daily log, listings with image upload, confirm pickup, dashboard)
-- [ ] Phase 4: Surplus Predictor (baseline) and predictions screen
+- [x] Phase 4: Surplus Predictor (baseline) and predictions screen
 - [ ] Phase 5: Photo-to-listing AI, impact dashboards, feature freeze
 - [ ] Phase 6: Hardening, E2E, UAT prep, optional model comparison
 - [ ] Phase 7: Deploy readiness, demo, report, ethics reflection
 
-**Next:** Phase 4 (waiting for the user to commit Phases 2 and 3 and say "continue").
+**Next:** Phase 5 (waiting for the user to commit Phase 4 and say "continue").
 
 ## Toolchain (recorded at scaffold, 2026-10-28)
 
@@ -203,3 +203,50 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 **Manual steps for the user**
 
 - None new for local use. Native builds pick up the `expo-image-picker` plugin settings automatically.
+
+### Phase 4: Surplus predictor (2026-10-31) — done
+
+**Built**
+
+- `supabase/functions/_shared/prediction/baseline.ts`: pure TS implementation of SPEC §7A (same-weekday window
+  of 4, fallback to all logs below 3 samples, `null` with no logs, ceil(mean sold), tiers 20/30/40/50 with
+  documented boundaries), deterministic. Imported unchanged by Jest and by the Edge Function.
+- `_shared/prediction/handler.ts` + `predict-surplus/index.ts` (Deno.serve): verify_jwt + in-handler user and
+  canteen-role check, byte-capped JSON body with Zod strict schema, default target = tomorrow in Asia/Jakarta,
+  RLS-scoped reads with paging past PostgREST's 1000-row cap, server-side idempotent upsert on
+  (menu_item_id, target_date, model_version), 20 s request deadline, CORS allowlist via `ALLOWED_ORIGINS`.
+- Migration `20261031000100_predictions.sql`: API users can only read predictions (own canteen/admin); CHECKs
+  bound values (tiers, samples, model version, target window); stored rows can't be re-keyed.
+- Predictions screen (Dashboard > "Prediksi besok"): estimated leftover, suggested production, suggested
+  discount, sample count and fallback note, low-data caution, "not enough data", simulated badge, recalculate;
+  "use the suggested discount" opens Create offer with the price prefilled (never published automatically).
+
+**Verified (real output seen)**
+
+- `npm run typecheck` PASS · `npm run lint` PASS · prettier check PASS · `npm run check:functions` PASS
+  (`deno check` + `deno lint` of the function and shared modules)
+- `npm test` PASS: 196 tests in the `unit`, `web` and new `functions` projects (baseline fixtures: same-weekday
+  window, exactly-3 boundary, < 3 fallback, no data, outliers, zero production, tier boundaries 10/25/40%,
+  rounding, determinism; handler: 401/403 for missing/invalid token, student, admin, canteen without
+  canteen; body schema, content type, byte cap on a chunked body, impossible dates; stored rows; screen states)
+- `npm run test:db` PASS: 7 files, 250 pgTAP tests (predictions: read scoping, no API writes, CHECKs, no re-key)
+- `npm run test:integration` PASS: 15 tests against the real function (401, 403 for student/admin, 400,
+  reproducible and idempotent results, scoping; > 1000 log rows give the same result as the baseline over all logs)
+- `npm run web:build` PASS
+- Browser: canteen dashboard -> predictions for tomorrow (Jakarta date, "3,75" decimals, simulated badges) ->
+  "use suggested discount" prefilled Rp 12.600 (30% of Rp 18.000) with a note; nothing published.
+- Reviews: security (no Critical/High; body limit, forgeable stored predictions and the 1000-row truncation bug
+  fixed), i18n (all findings fixed), spec-guardian (gaps fixed; two interpretations listed below for the user).
+
+**Known limitations / open questions**
+
+- Interpretations to confirm (DECISIONS.md, Phase 4): suggested production uses the same sample set as the
+  leftover (all logs in the fallback case); "all logs" means the last 12 weeks; the discount tiers are fixed
+  (canteens adjust the prefilled price instead).
+- No rate limit on predict-surplus (not an AI call; cached 5 min in the app).
+- `npm test` caps Jest at 2 workers: the default (one per core) ran out of memory on a 7 GB machine.
+
+**Manual steps for the user**
+
+- Deploy the function and optionally set `ALLOWED_ORIGINS` (docs/SETUP.md §5b).
+- Local: after changing `supabase/functions/_shared`, restart the stack so the edge runtime reloads it.

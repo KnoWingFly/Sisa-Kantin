@@ -200,3 +200,56 @@
   can be opened prefilled from a daily-log row ("Tawarkan N porsi sisa").
 - **IDR always uses Indonesian grouping ("Rp 10.000")** in both languages; other counts use the language's
   grouping (`formatCount`).
+
+## 2026-10-31 (Phase 4)
+
+- **Baseline predictor = SPEC §7A exactly**, in `supabase/functions/_shared/prediction/baseline.ts` (pure TS, no
+  imports). Interpretations recorded here because the spec leaves them open:
+  - Samples are logs strictly **before** the target date; weekday comes from the calendar date (no time zone).
+  - "Last 4 occurrences" = the 4 most recent same-weekday logs; with fewer than 3 of them, the mean of **all**
+    loaded logs (the Edge Function loads the 84 days / 12 weeks before the target date).
+  - `suggested_production = ceil(mean sold)` over the **same sample set** used for the leftover.
+  - Tier boundaries: r < 10% → 20%; 10% ≤ r < 25% → 30%; 25% ≤ r ≤ 40% → 40%; r > 40% → 50% (so exactly
+    10% → 30, 25% → 40, 40% → 40). r = mean leftover / mean produced; zero production → r = 0 → 20%.
+  - No outlier trimming (not in the spec). Predicted leftover rounded to 2 decimals; integer arithmetic for ceil.
+  - No logs → `null` ("Belum cukup data"); nothing is stored for that item. Model version `baseline-v1`.
+- **One shared module for Jest and Deno:** the handler (`_shared/prediction/handler.ts`) has dependencies
+  injected (caller, menu, logs, save, today, CORS) and imports only `zod` (bare) and `./baseline.ts`. Deno
+  resolves `zod`/supabase-js through `supabase/functions/predict-surplus/deno.json` (exact versions matching the
+  app: zod 4.6.7, supabase-js 2.118.0; `deno.lock` committed); Jest resolves them from `node_modules`. The app
+  tsconfig enables `allowImportingTsExtensions` (it is `noEmit`) so the `.ts` import also type-checks.
+  `npm run check:functions` runs `deno check` on the function. No cross-import problems were found.
+- **predict-surplus** (Deno.serve): `verify_jwt = true` in config, plus the handler requires a Bearer token,
+  re-verifies it with `auth.getUser(jwt)`, reads the role from `profiles`, and allows only canteen accounts with
+  a canteen (the canteen id is never taken from the request). Body: JSON content type, read as a byte-capped
+  stream (stops after 4 KB, so chunked or lying clients can't make it buffer more), Zod strict
+  `{ targetDate? }` with a real calendar date 1–7 days ahead (default tomorrow in Asia/Jakarta). One 20 s
+  deadline covers all outbound calls of a request. Errors are stable codes (`UNAUTHENTICATED`, `NOT_ALLOWED`,
+  `INVALID_INPUT`, `UNKNOWN`); internal errors are never echoed; nothing is logged.
+- **Reads under RLS, writes server-side (security review M2):** menu items and logs are read with a client
+  carrying the caller's JWT, so RLS limits them to the caller's canteen. API users have **no** INSERT/UPDATE
+  on `predictions` (only the RLS-scoped SELECT from Phase 1), so stored values, including `inputs_simulated`,
+  can't be forged. The function writes the rows it just computed, for the menu items it just read, with the
+  service-role key, which exists only in the Edge Function environment (never in the app or `.env`). CHECKs
+  still bound every writer (tiers 20/30/40/50, 1–1000 samples, model `baseline-v1`, target 1–7 days after the
+  computation date) and a trigger stops a stored row from being re-keyed.
+- **Logs are paged (security review M3):** PostgREST returns at most 1000 rows per request (`max_rows`), so
+  the function reads logs in ordered pages of 1000 and fails closed above 20 000 rows. A regression test
+  with > 1000 log rows checks the function's output equals the baseline over every log.
+- **CORS:** `Access-Control-Allow-Methods: POST, OPTIONS`; origin from the `ALLOWED_ORIGINS` function secret
+  (comma-separated; set it to the Vercel domain in production), or `*` when unset (local dev). It is a bearer
+  token API with no cookies, so CORS is defence in depth, not the access control.
+- **No rate limit on predict-surplus:** CLAUDE.md requires one for AI calls; this is deterministic arithmetic
+  over ≤ 84 days of one canteen's logs, callable only by canteen staff. The screen caches results for 5 minutes.
+- **Tier table is fixed in code:** SPEC calls the tiers an "assumption, editable by the canteen"; the canteen
+  edits the *result* (the prefilled discount price) on every offer instead of a per-canteen tier setting,
+  which would be a new feature. Recorded as a known gap.
+- **Edge runtime locally:** after a stack restart, `npx supabase start` serves `supabase/functions/*` itself;
+  `npx supabase functions serve` is only needed for hot reload. The runtime caches imported `_shared` modules,
+  so after changing them restart it (`docker restart supabase_edge_runtime_umn-canteen-leftovers` or
+  `npx supabase stop && npx supabase start`). The integration tests call the real function.
+- **Predictions screen** (pushed from the canteen dashboard): runs the function on open (idempotent) and shows
+  expected leftover, suggested production, suggested discount, sample count (and whether the all-logs fallback
+  was used), "not enough data", and the simulated badge. The response is Zod-validated in the app. "Use the
+  suggested discount" opens Create offer with the item and a price prefilled (`normal × (100 − p)%`, rounded
+  down to Rp 100, always below normal) and a note that it can be changed; nothing is published automatically.

@@ -114,8 +114,38 @@ A canteen account must have a `canteen_id`; other roles must not (a database con
    These are the only variables the web app needs. Never add server secrets with an `EXPO_PUBLIC_` prefix.
 3. Deploy, then open the site, refresh a deep link such as `/sign-in`, and sign up a test student.
 
+## 5b. Edge Function: predict-surplus
+
+The canteen "Prediksi besok" screen calls this function. It needs no secrets of your own: Supabase gives
+every function `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` automatically. The
+service-role key stays on the server; the function uses it only to store the predictions it computed.
+
+1. Deploy it (after `npx supabase link`, see §2):
+   ```bash
+   npx supabase functions deploy predict-surplus
+   ```
+   `supabase/config.toml` sets `verify_jwt = true` for it, so the platform rejects calls without a JWT. The
+   function also checks the user and the canteen role itself.
+2. Recommended: restrict which websites may call it (comma-separated, no trailing slash):
+   ```bash
+   npx supabase secrets set ALLOWED_ORIGINS=https://<your-app>.vercel.app
+   ```
+   Without it any origin is allowed. That is fine for local development: the function still requires a
+   signed-in canteen user.
+3. If your project uses the new API keys and you disabled the legacy JWT-based keys, check in the dashboard
+   (Edge Functions > predict-surplus > Details) that JWT verification still applies. The function's own
+   `auth.getUser` check applies either way.
+4. Smoke test: sign in as a canteen account, open Dasbor > "Prediksi besok". With no daily logs yet, every
+   item shows "Belum cukup data"; after a few days of logs, numbers appear.
+
+Local development: `npx supabase start` serves functions too. After changing files in
+`supabase/functions/_shared`, restart it (`npx supabase stop`, then `npx supabase start`), because the edge
+runtime caches imported modules. `npm run check:functions` type-checks and lints the function with Deno
+(install Deno 2 to run it).
+
 ## 6. Smoke test after deploy
 
 - Open `/sign-up`, create a student account, confirm you land on the student home.
 - Switch the language in Settings and reload: the choice persists.
 - Sign in with a canteen account (after step 4) and confirm you land on the canteen dashboard.
+- As canteen staff, open "Prediksi besok" and confirm the screen loads (see §5b).
