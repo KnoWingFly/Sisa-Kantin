@@ -1,0 +1,87 @@
+{
+  "common": {
+    "appName": "UMN Canteen Leftovers",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "genericError": "Something went wrong. Please try again.",
+    "simulatedBadge": "Simulated data"
+  },
+  "nav": {
+    "home": "Home",
+    "settings": "Settings",
+    "dashboard": "Dashboard"
+  },
+  "auth": {
+    "signInTitle": "Sign in",
+    "signInSubtitle": "Rescue canteen leftovers at a discount.",
+    "signUpTitle": "Sign up",
+    "signUpSubtitle": "Create a student account to reserve leftover food.",
+    "email": "Email",
+    "password": "Password",
+    "displayName": "Name",
+    "signInButton": "Sign in",
+    "signUpButton": "Create account",
+    "toSignUp": "No account yet? Sign up",
+    "toSignIn": "Already have an account? Sign in",
+    "signOut": "Sign out",
+    "confirmEmailSent": "Account created. Check your email to confirm it, then sign in.",
+    "validation": {
+      "emailInvalid": "Enter a valid email address.",
+      "passwordMin": "Password must be at least {{min}} characters.",
+      "passwordRequired": "Enter your password.",
+      "displayNameRequired": "Enter your name.",
+      "displayNameTooLong": "Name can be at most {{max}} characters."
+    },
+    "errors": {
+      "invalidCredentials": "Wrong email or password.",
+      "userExists": "This email is already registered. Please sign in.",
+      "weakPassword": "Password is too weak. Try mixing letters, numbers and symbols.",
+      "rateLimited": "Too many attempts. Wait a moment and try again.",
+      "network": "Cannot reach the server. Check your internet connection.",
+      "emailNotConfirmed": "Your email is not confirmed yet. Check your inbox first.",
+      "signupDisabled": "Sign-ups are currently closed.",
+      "invalidEmail": "This email address cannot be used. Try another one.",
+      "unknown": "Could not process the request. Please try again."
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "languageId": "Bahasa Indonesia",
+    "languageEn": "English",
+    "languageSaveError": "Language changed on this device, but could not be saved to your account.",
+    "account": "Account",
+    "roleValue": "Role: {{role}}",
+    "roles": {
+      "student": "Student",
+      "canteen": "Canteen",
+      "admin": "Admin"
+    }
+  },
+  "student": {
+    "homeTitle": "Available food",
+    "homeEmptyTitle": "No food available yet",
+    "homeEmptyMessage": "Canteens have not posted any offers. Check back later."
+  },
+  "canteen": {
+    "dashboardTitle": "Canteen dashboard",
+    "dashboardEmptyTitle": "No activity today yet",
+    "dashboardEmptyMessage": "Orders and listing stock will appear here."
+  },
+  "admin": {
+    "dashboardTitle": "Campus impact",
+    "dashboardEmptyTitle": "No impact data yet",
+    "dashboardEmptyMessage": "A summary of portions and rupiah saved will appear here."
+  },
+  "config": {
+    "missingTitle": "App is not configured",
+    "missingMessage": "The server address is not set. Contact the app administrator."
+  },
+  "profile": {
+    "loadError": "Could not load your profile."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "goHome": "Go home"
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "common": {
+    "appName": "Sisa Makanan Kantin UMN",
+    "loading": "Memuat…",
+    "retry": "Coba lagi",
+    "genericError": "Terjadi kesalahan. Silakan coba lagi.",
+    "simulatedBadge": "Data simulasi"
+  },
+  "nav": {
+    "home": "Beranda",
+    "settings": "Pengaturan",
+    "dashboard": "Dasbor"
+  },
+  "auth": {
+    "signInTitle": "Masuk",
+    "signInSubtitle": "Selamatkan makanan sisa kantin dengan harga hemat.",
+    "signUpTitle": "Daftar",
+    "signUpSubtitle": "Buat akun mahasiswa untuk memesan makanan sisa.",
+    "email": "Email",
+    "password": "Kata sandi",
+    "displayName": "Nama",
+    "signInButton": "Masuk",
+    "signUpButton": "Buat akun",
+    "toSignUp": "Belum punya akun? Daftar",
+    "toSignIn": "Sudah punya akun? Masuk",
+    "signOut": "Keluar",
+    "confirmEmailSent": "Akun berhasil dibuat. Cek email kamu untuk konfirmasi, lalu masuk.",
+    "validation": {
+      "emailInvalid": "Masukkan alamat email yang valid.",
+      "passwordMin": "Kata sandi minimal {{min}} karakter.",
+      "passwordRequired": "Masukkan kata sandi.",
+      "displayNameRequired": "Masukkan nama kamu.",
+      "displayNameTooLong": "Nama maksimal {{max}} karakter."
+    },
+    "errors": {
+      "invalidCredentials": "Email atau kata sandi salah.",
+      "userExists": "Email ini sudah terdaftar. Silakan masuk.",
+      "weakPassword": "Kata sandi terlalu lemah. Coba gabungkan huruf, angka, dan simbol.",
+      "rateLimited": "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.",
+      "network": "Tidak bisa terhubung ke server. Cek koneksi internet kamu.",
+      "emailNotConfirmed": "Email kamu belum dikonfirmasi. Cek kotak masuk email kamu dulu.",
+      "signupDisabled": "Pendaftaran sedang ditutup.",
+      "invalidEmail": "Alamat email ini tidak bisa dipakai. Coba alamat lain.",
+      "unknown": "Gagal memproses permintaan. Silakan coba lagi."
+    }
+  },
+  "settings": {
+    "title": "Pengaturan",
+    "language": "Bahasa",
+    "languageId": "Bahasa Indonesia",
+    "languageEn": "English",
+    "languageSaveError": "Bahasa sudah diganti di perangkat ini, tapi gagal disimpan ke akun kamu.",
+    "account": "Akun",
+    "roleValue": "Peran: {{role}}",
+    "roles": {
+      "student": "Mahasiswa",
+      "canteen": "Kantin",
+      "admin": "Admin"
+    }
+  },
+  "student": {
+    "homeTitle": "Makanan tersedia",
+    "homeEmptyTitle": "Belum ada makanan tersedia",
+    "homeEmptyMessage": "Kantin belum membuka penawaran. Cek lagi nanti."
+  },
+  "canteen": {
+    "dashboardTitle": "Dasbor kantin",
+    "dashboardEmptyTitle": "Belum ada aktivitas hari ini",
+    "dashboardEmptyMessage": "Pesanan dan stok penawaran akan muncul di sini."
+  },
+  "admin": {
+    "dashboardTitle": "Dampak kampus",
+    "dashboardEmptyTitle": "Belum ada data dampak",
+    "dashboardEmptyMessage": "Ringkasan porsi dan rupiah yang diselamatkan akan muncul di sini."
+  },
+  "config": {
+    "missingTitle": "Aplikasi belum dikonfigurasi",
+    "missingMessage": "Alamat server belum diatur. Hubungi pengelola aplikasi."
+  },
+  "profile": {
+    "loadError": "Gagal memuat profil kamu."
+  },
+  "notFound": {
+    "title": "Halaman tidak ditemukan",
+    "goHome": "Ke beranda"
+  }
+}
