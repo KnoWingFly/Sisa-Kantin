@@ -74,3 +74,19 @@ cross join lateral (
     (abs(hashtext(m.id::text || d.log_date::text)) % 6)
       + case when extract(isodow from d.log_date) = 5 then 5 else 0 end as leftover
 ) p;
+
+-- Active simulated listings (Phase 2). Deadlines are relative to the reset time.
+insert into public.listings (
+  id, menu_item_id, canteen_id, title, description, quantity_total, quantity_available,
+  discount_price, pickup_deadline, status, is_simulated
+) values
+  ('a2000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-00000000000a',
+   'Nasi Ayam Geprek', 'Porsi sisa makan siang (data simulasi).', 8, 8, 10000, now() + interval '3 hours', 'active', true),
+  ('a2000000-0000-4000-8000-000000000002', 'a1000000-0000-4000-8000-000000000003', 'a0000000-0000-4000-8000-00000000000a',
+   'Mie Ayam', 'Data simulasi.', 1, 1, 8000, now() + interval '90 minutes', 'active', true),
+  ('a2000000-0000-4000-8000-000000000003', 'a1000000-0000-4000-8000-000000000004', 'a0000000-0000-4000-8000-00000000000a',
+   'Gado-gado', 'Data simulasi.', 5, 5, 7000, now() + interval '20 minutes', 'active', true),
+  ('b2000000-0000-4000-8000-000000000001', 'b1000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-00000000000b',
+   'Nasi Rendang', 'Porsi sisa makan siang (data simulasi).', 6, 6, 13000, now() + interval '4 hours', 'active', true),
+  ('b2000000-0000-4000-8000-000000000002', 'b1000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-00000000000b',
+   'Soto Ayam', 'Data simulasi.', 3, 3, 9000, now() + interval '2 hours', 'active', true);
