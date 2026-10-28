@@ -9,6 +9,14 @@ module.exports = {
       moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
     },
     {
+      // Web-only components (*.web.tsx) rendered with react-dom in jsdom.
+      displayName: 'web',
+      preset: 'jest-expo/web',
+      testMatch: ['<rootDir>/tests/web/**/*.test.ts?(x)'],
+      setupFilesAfterEnv: ['<rootDir>/tests/setup/unit.ts'],
+      moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
+    },
+    {
       // Runs against the local Supabase stack (`npx supabase start`).
       displayName: 'integration',
       preset: 'jest-expo/node',
