@@ -419,3 +419,8 @@ enabled = true
 # The platform rejects requests without a valid JWT before the handler runs;
 # the handler then checks the user and the canteen role itself.
 verify_jwt = true
+
+[functions.generate-listing-draft]
+# Platform JWT check; the handler also verifies the user, the canteen role and
+# that the photo is in the caller's canteen folder.
+verify_jwt = true

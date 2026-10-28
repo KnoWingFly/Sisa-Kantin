@@ -68,7 +68,7 @@
     "db:types": "supabase gen types typescript --local > src/lib/database.types.ts",
     "serve:dist": "node scripts/serve-dist.mjs dist",
     "typegen": "expo customize tsconfig.json",
-    "check:functions": "deno check --config supabase/functions/predict-surplus/deno.json supabase/functions/predict-surplus/index.ts && deno lint supabase/functions"
+    "check:functions": "deno check --config supabase/functions/predict-surplus/deno.json supabase/functions/predict-surplus/index.ts && deno check --config supabase/functions/generate-listing-draft/deno.json supabase/functions/generate-listing-draft/index.ts && deno lint supabase/functions"
   },
   "private": true
 }
