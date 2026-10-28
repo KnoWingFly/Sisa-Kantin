@@ -20,15 +20,34 @@ function placeholders(text: string): string[] {
   return [...text.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((m) => m[1] ?? '').sort();
 }
 
+const PLURAL_SUFFIX = /_(zero|one|two|few|many|other)$/;
+
+/** Keys without plural suffixes: "a.b_one" and "a.b_other" both become "a.b". */
+function baseKeys(keys: Map<string, string>): Set<string> {
+  return new Set([...keys.keys()].map((k) => k.replace(PLURAL_SUFFIX, '')));
+}
+
 const idKeys = flatten(id as Tree);
 const enKeys = flatten(en as Tree);
 
 describe('i18n resources', () => {
-  it('have exactly the same keys in id and en', () => {
-    const missingInEn = [...idKeys.keys()].filter((k) => !enKeys.has(k));
-    const missingInId = [...enKeys.keys()].filter((k) => !idKeys.has(k));
-    expect(missingInEn).toEqual([]);
-    expect(missingInId).toEqual([]);
+  it('have exactly the same keys in id and en (ignoring plural suffixes)', () => {
+    const idBase = baseKeys(idKeys);
+    const enBase = baseKeys(enKeys);
+    expect([...idBase].filter((k) => !enBase.has(k))).toEqual([]);
+    expect([...enBase].filter((k) => !idBase.has(k))).toEqual([]);
+  });
+
+  it('give every plural key the forms each language needs', () => {
+    const pluralBases = [...idKeys.keys(), ...enKeys.keys()]
+      .filter((k) => PLURAL_SUFFIX.test(k))
+      .map((k) => k.replace(PLURAL_SUFFIX, ''));
+    const missing = [...new Set(pluralBases)].flatMap((base) => [
+      ...(idKeys.has(`${base}_other`) ? [] : [`id:${base}_other`]),
+      ...(enKeys.has(`${base}_one`) ? [] : [`en:${base}_one`]),
+      ...(enKeys.has(`${base}_other`) ? [] : [`en:${base}_other`]),
+    ]);
+    expect(missing).toEqual([]);
   });
 
   it('have no empty values', () => {
@@ -37,8 +56,10 @@ describe('i18n resources', () => {
   });
 
   it('use the same interpolation placeholders in both languages', () => {
-    const mismatched = [...idKeys.keys()].filter((k) => {
-      const a = placeholders(idKeys.get(k) ?? '');
+    // Compare each English key with the Indonesian key of the same base (plural forms share one).
+    const idByBase = new Map([...idKeys].map(([k, v]) => [k.replace(PLURAL_SUFFIX, ''), v]));
+    const mismatched = [...enKeys.keys()].filter((k) => {
+      const a = placeholders(idByBase.get(k.replace(PLURAL_SUFFIX, '')) ?? '');
       const b = placeholders(enKeys.get(k) ?? '');
       return a.join(',') !== b.join(',');
     });

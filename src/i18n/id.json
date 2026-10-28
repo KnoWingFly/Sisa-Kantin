@@ -3,13 +3,18 @@
     "appName": "Sisa Makanan Kantin UMN",
     "loading": "Memuat…",
     "retry": "Coba lagi",
-    "genericError": "Terjadi kesalahan. Silakan coba lagi.",
-    "simulatedBadge": "Data simulasi"
+    "genericError": "Terjadi kesalahan. Coba lagi, ya.",
+    "simulatedBadge": "Data simulasi",
+    "back": "Kembali"
   },
   "nav": {
     "home": "Beranda",
     "settings": "Pengaturan",
-    "dashboard": "Dasbor"
+    "dashboard": "Dasbor",
+    "orders": "Pesanan",
+    "dailyLog": "Catatan",
+    "confirm": "Kode",
+    "menu": "Menu"
   },
   "auth": {
     "signInTitle": "Masuk",
@@ -41,7 +46,7 @@
       "emailNotConfirmed": "Email kamu belum dikonfirmasi. Cek kotak masuk email kamu dulu.",
       "signupDisabled": "Pendaftaran sedang ditutup.",
       "invalidEmail": "Alamat email ini tidak bisa dipakai. Coba alamat lain.",
-      "unknown": "Gagal memproses permintaan. Silakan coba lagi."
+      "unknown": "Gagal memproses permintaan. Coba lagi, ya."
     }
   },
   "settings": {
@@ -66,7 +71,25 @@
   "canteen": {
     "dashboardTitle": "Dasbor kantin",
     "dashboardEmptyTitle": "Belum ada aktivitas hari ini",
-    "dashboardEmptyMessage": "Pesanan dan stok penawaran akan muncul di sini."
+    "dashboardEmptyMessage": "Pesanan dan stok penawaran akan muncul di sini.",
+    "createListing": "Buat penawaran",
+    "summary": {
+      "logged": "Menu tercatat hari ini",
+      "listed": "Porsi ditawarkan",
+      "reserved": "Porsi dipesan",
+      "pickedUp": "Porsi diambil",
+      "tileA11y": "{{label}}: {{value}}"
+    },
+    "incomingTitle": "Pesanan masuk",
+    "incomingLine_other": "{{count}} porsi · {{total}} · ambil sebelum {{time}} WIB",
+    "incomingEmpty": "Belum ada pesanan yang menunggu.",
+    "listingsTitle": "Penawaran aktif",
+    "stockLine": "Sisa {{available}} dari {{total}} · {{price}}",
+    "listingsEmpty": "Belum ada penawaran aktif. Tekan \"Buat penawaran\" untuk mulai.",
+    "listingStatus": {
+      "draft": "Draf",
+      "active": "Tayang"
+    }
   },
   "admin": {
     "dashboardTitle": "Dampak kampus",
@@ -83,5 +106,191 @@
   "notFound": {
     "title": "Halaman tidak ditemukan",
     "goHome": "Ke beranda"
+  },
+  "listings": {
+    "filterAll": "Semua kantin",
+    "filterLabel": "Filter kantin",
+    "soldOut": "Habis",
+    "savePercent": "Hemat {{percent}}%",
+    "priceA11y": "Harga {{price}}, harga normal {{normal}}",
+    "countdownHours": "{{hours}} jam {{minutes}} menit lagi",
+    "countdownMinutes": "{{minutes}} menit {{seconds}} detik lagi",
+    "countdownExpired": "Waktu ambil sudah lewat",
+    "pickupBefore": "Ambil sebelum {{time}} WIB",
+    "photoA11y": "Foto {{title}}",
+    "notFound": "Penawaran tidak ditemukan atau sudah berakhir.",
+    "stockLeft_other": "Sisa {{count}} porsi",
+    "countdownSeconds": "{{seconds}} detik lagi",
+    "detailTitle": "Detail penawaran",
+    "cardA11y": "{{title}} dari {{canteen}}. {{price}}. {{stock}}. {{time}}."
+  },
+  "reserve": {
+    "quantity": "Jumlah porsi",
+    "decrease": "Kurangi porsi",
+    "increase": "Tambah porsi",
+    "maxPerOrder": "Maksimal {{max}} porsi per pesanan.",
+    "unavailable": "Tidak bisa dipesan",
+    "payAtCashier": "Bayar di kasir kantin saat mengambil makanan.",
+    "success": "Pesanan berhasil dibuat!",
+    "viewOrders": "Lihat pesanan saya",
+    "quantityValue_other": "{{count}} porsi",
+    "button_other": "Pesan {{count}} porsi · {{total}}"
+  },
+  "orders": {
+    "title": "Pesanan saya",
+    "emptyTitle": "Belum ada pesanan",
+    "emptyMessage": "Pesan makanan dari beranda, lalu kode ambil akan muncul di sini.",
+    "status": {
+      "reserved": "Menunggu diambil",
+      "picked_up": "Sudah diambil",
+      "expired": "Tidak diambil",
+      "cancelled": "Dibatalkan"
+    },
+    "pickupBefore": "Ambil sebelum {{time}} WIB",
+    "pickupCode": "Kode ambil",
+    "pickupCodeA11y": "Kode ambil: {{code}}",
+    "showCodeHint": "Sebutkan atau tunjukkan kode ini ke kasir kantin.",
+    "copyCode": "Salin kode",
+    "copied": "Kode disalin",
+    "cancel": "Batalkan pesanan",
+    "cancelConfirm": "Yakin mau batalkan pesanan ini?",
+    "cancelYes": "Ya, batalkan",
+    "cancelNo": "Tidak jadi",
+    "summary_other": "{{count}} porsi · {{total}}"
+  },
+  "errors": {
+    "NOT_ALLOWED": "Kamu tidak punya akses untuk tindakan ini.",
+    "NOT_FOUND": "Data tidak ditemukan.",
+    "INVALID_INPUT": "Data yang dimasukkan tidak valid.",
+    "INVALID_QUANTITY": "Jumlah porsi tidak valid.",
+    "INVALID_PRICE": "Harga diskon harus lebih rendah dari harga normal.",
+    "INVALID_STATUS": "Pesanan ini sudah tidak aktif.",
+    "INSUFFICIENT_STOCK": "Stok tidak cukup. Coba kurangi jumlah porsi.",
+    "LISTING_CLOSED": "Penawaran ini sudah ditutup.",
+    "DEADLINE_PASSED": "Batas waktu ambil sudah lewat.",
+    "NETWORK": "Tidak bisa terhubung ke server. Cek koneksi internet kamu.",
+    "UNKNOWN": "Terjadi kesalahan. Coba lagi, ya.",
+    "LIMIT_REACHED": "Batas pesanan tercapai.",
+    "LIMIT_REACHED_ACTIVE_ORDERS": "Kamu sudah punya {{max}} pesanan aktif. Ambil atau batalkan salah satu dulu, ya.",
+    "LIMIT_REACHED_PORTIONS_PER_ORDER": "Maksimal {{max}} porsi per pesanan.",
+    "LIMIT_REACHED_DAILY_ORDERS": "Kamu sudah membuat {{maxPerDay}} pesanan dalam 24 jam terakhir. Coba lagi besok, ya.",
+    "LIMIT_REACHED_NO_SHOWS": "Kamu tidak mengambil {{maxNoShows}} pesanan minggu ini, jadi pemesanan dijeda sementara.",
+    "LIMIT_REACHED_DAILY_CANCELS": "Kamu sudah membatalkan {{maxCancels}} pesanan hari ini. Pesanan ini tidak bisa dibatalkan lagi.",
+    "LIMIT_REACHED_ACTIVE_LISTINGS": "Kantin ini sudah punya {{maxListings}} penawaran aktif.",
+    "INVALID_INPUT_PHOTO_MISSING": "Foto belum terunggah. Unggah ulang fotonya, ya.",
+    "INVALID_INPUT_DEADLINE_TOO_SOON": "Batas ambil minimal 10 menit dari sekarang.",
+    "INVALID_INPUT_DEADLINE_TOO_FAR": "Batas ambil maksimal 24 jam dari sekarang.",
+    "INVALID_INPUT_MENU_ITEM_INACTIVE": "Menu ini sedang tidak aktif.",
+    "INVALID_INPUT_TEXT_TOO_LONG": "Teksnya terlalu panjang.",
+    "INVALID_CODE": "Kode tidak ditemukan untuk kantin ini. Cek lagi kodenya.",
+    "ALREADY_PICKED_UP": "Pesanan ini sudah diambil sebelumnya.",
+    "INVALID_INPUT_LOG_DATE": "Catatan hanya bisa untuk hari ini atau 7 hari terakhir.",
+    "INVALID_INPUT_SOLD_GT_PRODUCED": "Jumlah terjual tidak boleh lebih dari jumlah yang dibuat.",
+    "INVALID_INPUT_DUPLICATE_ITEM": "Satu menu hanya boleh dicatat sekali per hari."
+  },
+  "dailyLog": {
+    "title": "Catat produksi",
+    "subtitle": "{{date}}. Isi jumlah yang dibuat dan terjual, sisanya dihitung otomatis.",
+    "produced": "Dibuat",
+    "sold": "Terjual",
+    "leftover": "Sisa",
+    "producedFor": "{{item}}, jumlah yang dibuat",
+    "soldFor": "{{item}}, jumlah yang terjual",
+    "leftoverFor": "{{item}}, sisa {{value}}",
+    "listLeftover_other": "Tawarkan {{count}} porsi sisa",
+    "saved_other": "{{count}} menu tersimpan.",
+    "save": "Simpan catatan",
+    "emptyTitle": "Belum ada menu aktif",
+    "emptyMessage": "Tambahkan menu di tab Menu dulu, ya.",
+    "errors": {
+      "notNumber": "Isi dengan angka bulat 0 atau lebih.",
+      "soldGtProduced": "Jumlah terjual tidak boleh lebih dari jumlah yang dibuat.",
+      "incomplete": "Isi jumlah dibuat dan terjual, atau kosongkan dua-duanya.",
+      "nothingToSave": "Belum ada angka yang diisi."
+    },
+    "leftoverPendingFor": "{{item}}, sisa belum terhitung"
+  },
+  "confirm": {
+    "title": "Konfirmasi ambil",
+    "subtitle": "Ketik kode dari mahasiswa. Spasi, strip, atau huruf kecil boleh.",
+    "codeLabel": "Kode ambil",
+    "submit": "Konfirmasi",
+    "success": "Berhasil! Serahkan pesanannya.",
+    "summary_other": "{{title}} · {{count}} porsi",
+    "amountDue": "Total bayar: {{total}}",
+    "next": "Konfirmasi kode lain",
+    "errors": {
+      "format": "Kode terdiri dari 8 huruf/angka (tanpa 0, O, 1, atau I). Cek lagi kodenya, ya.",
+      "DEADLINE_PASSED": "Pesanan ini sudah lewat batas ambil. Jangan diserahkan.",
+      "INVALID_STATUS": "Pesanan ini sudah dibatalkan. Jangan diserahkan."
+    },
+    "codePlaceholder": "ABCD 2345"
+  },
+  "menu": {
+    "title": "Menu",
+    "subtitle": "Menu nonaktif tidak muncul di catatan harian dan tidak bisa ditawarkan.",
+    "addTitle": "Tambah menu",
+    "editTitle": "Ubah menu",
+    "name": "Nama menu",
+    "price": "Harga normal (Rp)",
+    "category": "Kategori (opsional)",
+    "active": "Aktif",
+    "add": "Tambah",
+    "saveChanges": "Simpan perubahan",
+    "cancelEdit": "Batal ubah",
+    "emptyTitle": "Belum ada menu",
+    "emptyMessage": "Tambahkan menu pertama kamu di atas.",
+    "inactive": "Nonaktif",
+    "edit": "Ubah",
+    "editA11y": "Ubah {{name}}",
+    "errors": {
+      "name": "Isi nama menu (maks. {{max}} karakter, tanpa karakter tersembunyi).",
+      "price": "Isi harga normal berupa angka rupiah lebih dari 0.",
+      "category": "Kategori maks. {{max}} karakter, tanpa karakter tersembunyi."
+    }
+  },
+  "createListing": {
+    "title": "Buat penawaran",
+    "subtitle": "Penawaran langsung tampil untuk mahasiswa setelah diterbitkan.",
+    "menuItem": "Menu",
+    "quantity": "Jumlah porsi",
+    "discountPrice": "Harga diskon (Rp)",
+    "discountPriceWithNormal": "Harga diskon (Rp), normal {{normal}}",
+    "deadline": "Batas waktu ambil",
+    "inMinutes": "{{minutes}} menit lagi",
+    "inHours_other": "{{count}} jam lagi",
+    "clock": "Atau ketik jam (WIB), mis. 17.30",
+    "deadlinePreview": "Ambil sebelum {{time}} WIB",
+    "titleField": "Judul (opsional)",
+    "description": "Keterangan (opsional)",
+    "photo": "Foto (opsional)",
+    "submit": "Terbitkan penawaran",
+    "errors": {
+      "menuItem": "Pilih menu dulu.",
+      "quantity": "Isi jumlah porsi (1 sampai {{max}}).",
+      "price": "Isi harga diskon berupa angka rupiah.",
+      "priceTooHigh": "Harga diskon harus di bawah harga normal ({{normal}}).",
+      "deadline": "Pilih batas waktu ambil.",
+      "deadlineRange": "Batas ambil harus 10 menit sampai 24 jam dari sekarang.",
+      "textTooLong": "Teksnya terlalu panjang."
+    },
+    "clockPlaceholder": "17.30",
+    "menuItemA11y": "{{name}}, harga normal {{price}}"
+  },
+  "photo": {
+    "hintNative": "Pilih foto makanan dari galeri.",
+    "choose": "Pilih foto",
+    "dropzoneA11y": "Unggah foto: seret gambar ke sini atau tekan untuk memilih file",
+    "dropTitle": "Seret foto ke sini",
+    "dropHint": "atau klik untuk memilih file (JPG, PNG, WebP, maks. 10 MB)",
+    "previewA11y": "Pratinjau foto penawaran",
+    "remove": "Hapus foto",
+    "errors": {
+      "type": "File harus berupa gambar JPG, PNG, atau WebP.",
+      "tooLarge": "Ukuran foto terlalu besar (maks. 10 MB).",
+      "processing": "Foto tidak bisa diproses. Coba foto lain, ya.",
+      "upload": "Foto gagal diunggah. Coba lagi, ya."
+    },
+    "processing": "Memproses foto…"
   }
 }
