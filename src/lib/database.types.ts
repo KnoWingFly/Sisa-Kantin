@@ -197,12 +197,25 @@ isOneToOne: false
               "listing_title": string,"order_id": string,"quantity": number,"total_due": number,"unit_discount_price": number
             }[]
                            },
+"consume_ai_quota":
+{ Args: { "p_kind": string,"p_limit": number,"p_user_id": string }; Returns: boolean
+                           },
 "create_listing":
 { Args: { "p_description"?: string,"p_discount_price": number,"p_menu_item_id": string,"p_photo_path"?: string,"p_pickup_deadline": string,"p_quantity": number,"p_title"?: string }; Returns: string
+                           },
+"get_campus_impact":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "canteen_id": string,"canteen_name": string,"picked_up_orders": number,"portions_saved": number,"rupiah_saved": number
+            }[]
                            },
 "get_canteen_today_summary":
 { Args: Record<PropertyKey, never>; Returns: {
               "leftover": number,"listed_portions": number,"logged_items": number,"picked_up_portions": number,"produced": number,"reserved_portions": number
+            }[]
+                           },
+"get_my_impact":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "picked_up_orders": number,"portions_saved": number,"rupiah_saved": number
             }[]
                            },
 "get_my_orders":
