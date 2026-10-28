@@ -1,7 +1,7 @@
 -- Privilege hardening, storage read isolation, pickup-code secrecy, price and name invariants.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(38);
+select plan(39);
 
 -- Fixtures
 insert into public.canteens (id, name) values
@@ -168,8 +168,8 @@ select is_empty(
   'canteen B cannot see canteen A draft listings'
 );
 select throws_ok('select pickup_code from public.orders', '42501', null, 'canteen staff cannot read pickup codes');
-update public.daily_logs set produced = 99 where menu_item_id = 'e1000000-0000-4000-8000-0000000000a1';
-delete from public.daily_logs where menu_item_id = 'e1000000-0000-4000-8000-0000000000a1';
+select throws_ok($$update public.daily_logs set produced = 99 where menu_item_id = 'e1000000-0000-4000-8000-0000000000a1'$$, '42501', null, 'staff cannot update daily logs directly');
+select throws_ok($$delete from public.daily_logs where menu_item_id = 'e1000000-0000-4000-8000-0000000000a1'$$, '42501', null, 'staff cannot delete daily logs');
 reset role;
 select is(
   (select produced from public.daily_logs where menu_item_id = 'e1000000-0000-4000-8000-0000000000a1' and log_date = '2026-02-02'),
@@ -189,24 +189,15 @@ select ok(
 );
 select throws_ok(
   $$insert into public.daily_logs (menu_item_id, log_date, produced, sold, is_simulated) values ('e1000000-0000-4000-8000-0000000000a1', '2026-02-03', 5, 1, true)$$,
-  '42501',
-  null,
-  'staff cannot set the simulated flag'
-);
-select lives_ok(
-  $$insert into public.daily_logs (menu_item_id, log_date, produced, sold) values ('e1000000-0000-4000-8000-0000000000a1', '2026-02-03', 5, 1)$$,
-  'staff can log production and sales'
-);
-select lives_ok(
-  $$insert into public.daily_logs (menu_item_id, log_date, produced, sold) values ('e1000000-0000-4000-8000-0000000000a1', '2026-02-03', 6, 2)
-    on conflict (menu_item_id, log_date) do update set produced = excluded.produced, sold = excluded.sold$$,
-  'staff can upsert a log for the same day'
+  '42501', null, 'staff cannot set the simulated flag'
 );
 select throws_ok(
-  $$insert into public.daily_logs (menu_item_id, log_date, produced, sold) values ('e1000000-0000-4000-8000-0000000000a1', '2026-02-04', 2, 3)$$,
-  '23514',
-  null,
-  'sold cannot exceed produced'
+  $$insert into public.daily_logs (menu_item_id, log_date, produced, sold) values ('e1000000-0000-4000-8000-0000000000a1', '2099-01-01', 5, 1)$$,
+  '42501', null, 'staff cannot insert logs directly (any date); upsert_daily_logs is the only path'
+);
+select lives_ok(
+  $$select public.upsert_daily_logs(private.today_jakarta(), '[{"menu_item_id":"e1000000-0000-4000-8000-0000000000a1","produced":6,"sold":2}]')$$,
+  'staff log production through the RPC'
 );
 select throws_ok(
   $$update public.menu_items set normal_price = 12000 where id = 'e1000000-0000-4000-8000-0000000000a1'$$,
