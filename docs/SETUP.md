@@ -1,0 +1,114 @@
+# Setup (manual steps for the project owner)
+
+Claude never runs remote Supabase commands, git commits, or deploys. Every step below is run by you.
+This file is extended in later phases (Edge Functions, secrets, pg_cron) and finalised in Phase 7.
+
+## 0. Local development
+
+Requirements: Node 20+ (tested on Node 26), npm, Docker running.
+
+```bash
+npm install
+```
+
+```bash
+npx supabase start
+```
+
+```bash
+npx supabase db reset
+```
+
+`db reset` applies `supabase/migrations/` and the **local-only** `supabase/seed.sql` (demo accounts below).
+
+Create a local `.env` from the example and fill in the values printed by `npx supabase status`
+(`API URL` and `anon key`):
+
+```bash
+cp .env.example .env
+```
+
+Then run the web app:
+
+```bash
+npx expo start --web
+```
+
+Local demo accounts (seed only, password `DemoPass123!`): `student1@demo.test`, `student2@demo.test`,
+`canteen.a@demo.test` (Kantin Demo A), `canteen.b@demo.test` (Kantin Demo B), `admin@demo.test`.
+
+## 1. Create the hosted Supabase project
+
+1. Create a project at https://supabase.com/dashboard (region close to Jakarta, e.g. Singapore).
+2. Note the **Project ref**, **Project URL**, and the **anon (or publishable) key** from
+   Project Settings > API. Never copy the service-role/secret key into the app or Vercel.
+
+## 2. Link and push migrations
+
+```bash
+npx supabase login
+```
+
+```bash
+npx supabase link --project-ref <your-project-ref>
+```
+
+```bash
+npx supabase db push
+```
+
+`db push` applies migrations only. **Do not** run `supabase/seed.sql` against the hosted project
+(it creates demo accounts with a published password).
+
+## 3. Auth settings (dashboard)
+
+Authentication > Sign In / Providers > Email:
+
+- Turn **off** "Confirm email" for the demo (users can sign in immediately after sign-up).
+- Authentication > Policies (or Providers > Email): set minimum password length to **8** (the app enforces 8
+  client-side; the server must too) and enable **Secure password change**.
+
+Authentication > URL Configuration:
+
+- **Site URL**: your Vercel production URL, e.g. `https://<your-app>.vercel.app`
+- **Redirect URLs**: add the same URL (and preview URLs if you use them, e.g. `https://*-<team>.vercel.app`).
+
+## 4. Create canteen and admin accounts
+
+Roles are never self-selected. Have the person sign up in the app (they become a student), then
+promote them in Dashboard > SQL Editor (runs as a privileged role, so the protection trigger allows it):
+
+```sql
+-- 1) Create the canteen (once per canteen)
+insert into public.canteens (name, location)
+values ('Kantin Gedung A', 'Gedung A, Lantai 1')
+returning id;
+
+-- 2) Make an existing user canteen staff for that canteen
+update public.profiles
+set role = 'canteen', canteen_id = '<canteen-id-from-step-1>'
+where id = (select id from auth.users where email = 'staff@example.com');
+
+-- 3) Make an existing user an admin
+update public.profiles
+set role = 'admin', canteen_id = null
+where id = (select id from auth.users where email = 'admin@example.com');
+```
+
+A canteen account must have a `canteen_id`; other roles must not (a database constraint enforces this).
+
+## 5. Vercel project
+
+1. Import the Git repository in Vercel. `vercel.json` sets the build command
+   (`npx expo export --platform web`), the output directory (`dist`) and the SPA rewrite.
+2. Project Settings > Environment Variables (Production and Preview):
+   - `EXPO_PUBLIC_SUPABASE_URL` = Project URL
+   - `EXPO_PUBLIC_SUPABASE_ANON_KEY` = anon (or publishable) key
+   These are the only variables the web app needs. Never add server secrets with an `EXPO_PUBLIC_` prefix.
+3. Deploy, then open the site, refresh a deep link such as `/sign-in`, and sign up a test student.
+
+## 6. Smoke test after deploy
+
+- Open `/sign-up`, create a student account, confirm you land on the student home.
+- Switch the language in Settings and reload: the choice persists.
+- Sign in with a canteen account (after step 4) and confirm you land on the canteen dashboard.
