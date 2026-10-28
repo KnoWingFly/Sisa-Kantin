@@ -3,14 +3,14 @@
 Legend: [ ] not started, [~] in progress, [x] done and verified.
 
 - [x] Phase 1: Foundation (scaffold, web build, auth, roles, schema, RLS, i18n, test harness)
-- [ ] Phase 2: Listings, reservations, pickup code, atomic stock, expiry
-- [ ] Phase 3: Canteen tools (menu, daily log, listings with image upload, confirm pickup, dashboard)
+- [x] Phase 2: Listings, reservations, pickup code, atomic stock, expiry
+- [x] Phase 3: Canteen tools (menu, daily log, listings with image upload, confirm pickup, dashboard)
 - [ ] Phase 4: Surplus Predictor (baseline) and predictions screen
 - [ ] Phase 5: Photo-to-listing AI, impact dashboards, feature freeze
 - [ ] Phase 6: Hardening, E2E, UAT prep, optional model comparison
 - [ ] Phase 7: Deploy readiness, demo, report, ethics reflection
 
-**Next:** Phase 2 (waiting for the user to commit Phase 1 and say "continue").
+**Next:** Phase 4 (waiting for the user to commit Phases 2 and 3 and say "continue").
 
 ## Toolchain (recorded at scaffold, 2026-10-28)
 
@@ -81,8 +81,7 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 **Known limitations**
 
 - Role home screens are placeholders until Phases 2/3/5.
-- Students cannot read their pickup code yet: `orders.pickup_code` is column-revoked; Phase 2 adds a
-  student-scoped RPC that returns it.
+- (Resolved in Phase 2) Students read their pickup code through the `get_my_orders` RPC.
 - Hosted password policy relies on the dashboard step in docs/SETUP.md §3.
 - Storage DELETE policy is not SQL-testable (Supabase blocks direct deletes); covered later via the API.
 - `npm audit` reports 8 advisories in transitive dev/tooling deps (report-only; reviewed in Phase 7).
@@ -94,3 +93,113 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
   (Claude is not allowed to write `.env`).
 - Hosted setup (Supabase project, `db push`, auth settings, roles, Vercel env vars) is in docs/SETUP.md;
   nothing remote has been done.
+
+### Phase 2: Reservations (2026-10-29) — done
+
+**Built**
+
+- Migrations `20261029000100_reservations.sql` and `20261029000200_reservation_guards.sql`:
+  - `reserve_listing` (one transaction, guarded UPDATE, DB-generated 8-char CSPRNG pickup code, 3 portions
+    per order, 3 active orders, plus abuse throttles: 10 orders/24 h, 5 cancels/24 h, pause after 3
+    no-shows/7 days), `cancel_order` (owner only, stock returned exactly once), `create_listing` (canteen
+    only, ownership, price, quantity, 10 min–24 h deadline, cleaned text, photo must exist, max 50 active
+    listings), `get_my_orders` (only path to a pickup code; live orders first).
+  - `private.expire_overdue` + pg_cron job `expire-overdue` every minute (pure SQL): expires overdue orders,
+    returns stock once, expires overdue listings. Verified running locally (`cron.job_run_details`: succeeded).
+  - Order and listing status machines as triggers; stable error codes with hints; EXECUTE revoked from
+    PUBLIC/anon and granted to `authenticated`; Realtime publication on `listings` only.
+- Student UI: Stack + `(tabs)` (Home, Orders, Settings) + `listing/[id]`. Home with canteen filter, live
+  countdown, stock, discount badge and simulated badge; Detail with signed-URL photo, prices, Jakarta
+  date/time, Reserve panel (quantity stepper capped by 3 and stock, double-tap safe, translated errors,
+  success with the pickup code); My orders with status, large grouped pickup code + copy, cancel with
+  confirmation. Loading, empty and error states on every screen. Realtime stock on Home and Detail with
+  channel cleanup; Detail also polls every 30 s.
+- Helpers: `src/lib/format.ts` (IDR, Asia/Jakarta time, countdown, discount %, code grouping),
+  `src/lib/rpcErrors.ts` (code + hint -> i18n key). English plural keys.
+- Seed: 5 active simulated listings across both canteens.
+- `npm run typecheck` now regenerates typed routes first (`expo customize tsconfig.json`).
+
+**Verified (real output seen)**
+
+- `npm run typecheck` PASS · `npm run lint` PASS · prettier check PASS
+- `npm test` PASS: 9 suites, 70 tests (format/countdown/error mapping, Reserve panel states incl. limits,
+  busy state, double tap, language switch; OrderCard code/copy/cancel; rendered router incl. detail route)
+- `npm run test:db` PASS: 4 files, 175 pgTAP tests (every RPC, all illegal order and listing transitions,
+  expiry with fixtures and no sleeps, throttles with hints, text/photo rules, grants, publication)
+- `npm run test:integration` PASS: 7 tests, stable over 3 runs (10-way race for the last portion -> exactly
+  one success and 9 INSUFFICIENT_STOCK, stock 0; oversell race; same-student limit race; parallel cancel
+  returns stock once)
+- `npm run web:build` PASS
+- Browser (local static build + local stack): Home lists seeded offers; stock changed in the DB updated on
+  screen live (6 -> 4, no reload); detail -> reserve last portion -> code shown, stock "Habis"; My orders ->
+  cancel -> "Dibatalkan" and stock back to 1 in the DB; 4th active order shows the translated limit
+  message; invalid listing id shows "not found"; phone width checked.
+- Reviews: security (no Critical/High; Medium + Lows fixed in the guards migration), i18n (all findings
+  fixed), spec-guardian (gaps fixed). Secret grep of repo and dist/: clean.
+
+**Known limitations**
+
+- Seeded listings expire a few hours after `db reset` (documented in docs/SETUP.md).
+- Cancellation cap uses the order creation time as a proxy (no cancellation timestamp column).
+- Supabase does not RLS-filter Realtime DELETE events (primary key only); listing deletes are rare.
+- Canteen screens (create listing UI, confirm pickup, dashboard) come in Phase 3.
+
+**Manual steps for the user**
+
+- None new for local use. Hosted: pushing migrations now also enables pg_cron and schedules the expiry job
+  (see docs/SETUP.md §2 if the extension must be enabled in the dashboard first).
+
+### Phase 3: Canteen tools (2026-10-30) — done
+
+**Built**
+
+- Migrations `20261030000100_canteen_tools.sql` and `20261030000200_canteen_guards.sql`:
+  - `upsert_daily_logs` (the only write path to `daily_logs`: Jakarta today or up to 7 days back, ≤ 200
+    entries, ≤ 64 KB, integers ≥ 0, sold ≤ produced, no duplicates, own items only; clears `is_simulated` on
+    edit), `confirm_pickup` (code compared in the DB, normalised; `INVALID_CODE` for wrong or other-canteen
+    codes, `ALREADY_PICKED_UP`, `DEADLINE_PASSED`, `INVALID_STATUS`), `get_canteen_today_summary`.
+  - Menu items: no hard delete, column-limited updates, text CHECK. Storage INSERT/UPDATE require
+    `<canteen>/<name>.<jpg|jpeg|png|webp>`.
+- Canteen UI: Stack + `(tabs)` — Dashboard (today summary tiles, incoming orders without codes, active offers
+  with draft/simulated labels, Realtime on own listings + 30 s polling), Daily log (two numeric fields per
+  item, Enter moves to the next field and saves on the last, live leftover, prefilled with today's values,
+  one batch save, "Offer N leftover" shortcut), Confirm pickup (one field, uppercase/space/dash-insensitive,
+  amount due, cashier-specific errors, ready for the next code), Menu (add/edit/deactivate), Create listing
+  (menu chips, quantity prefilled from today's leftover, discount with % hint, quick deadlines or WIB clock
+  time, optional title/description/photo).
+- ImageDropzone: `ImageDropzone.web.tsx` (DOM drop zone + keyboard/click file chooser, no capture),
+  `ImageDropzone.tsx` (expo-image-picker library only; HEIC accepted and converted), shared validation,
+  resize to ≤ 1280 px and JPEG re-encode (EXIF dropped), preview + remove, upload to `<canteen>/<uuid>.jpg`,
+  cleanup if listing creation fails. `expo-image-picker` plugin with camera and microphone permissions off.
+
+**Verified (real output seen)**
+
+- `npm run typecheck` PASS · `npm run lint` PASS · prettier check PASS
+- `npm test` PASS: 139 tests in the `unit` and new `web` projects (daily-log math/validation and form,
+  listing form schema and Jakarta deadline helpers, menu form, confirm flow incl. every error, native
+  dropzone incl. HEIC/missing MIME/pixel limit, web dropzone with real DOM drop and keyboard events)
+- `npm run test:db` PASS: 6 files, 233 pgTAP tests (confirm_pickup: wrong canteen, expired, overdue, already
+  picked up, wrong/malformed code, students; upsert rules and RPC-only writes; summary scoping; cross-canteen
+  RLS for daily_logs/menu_items/listings/orders; storage name rule; simulated flag cleared on edit)
+- `npm run test:integration` PASS: 10 tests (log -> upload photo -> create listing -> student reserves ->
+  canteen B gets INVALID_CODE -> canteen A confirms lowercase/dashed code -> second confirm
+  ALREADY_PICKED_UP; storage cross-canteen write/read/delete blocked; > 2 MiB and non-image MIME rejected)
+- `npm run web:build` PASS
+- Browser (local static build + local stack): dashboard summary; daily log keyboard flow, sold > made
+  error, save, "offer leftover" prefill; dropping a text file and an 11 MB file show translated errors; a
+  2400×1800 JPEG with an injected EXIF segment became a 1280×960 JPEG with no EXIF, and the stored object
+  (downloaded as a student) has none; publish; a student reservation appeared on the dashboard live;
+  confirming a mixed-case dashed code shows the amount due; confirming again shows "already picked up";
+  menu add/validation; phone width (all five tab labels fit).
+- Reviews: security (Medium: direct `daily_logs` writes — fixed; Lows fixed except a confirm throttle,
+  documented in DECISIONS), i18n (all findings fixed), spec-guardian (gaps fixed). Secret grep: clean.
+
+**Known limitations**
+
+- No failed-attempt throttle on `confirm_pickup` (see DECISIONS for the risk estimate).
+- Native EXIF stripping relies on expo-image-manipulator re-encoding; verified on web only.
+- Pickups refresh the dashboard by 30 s polling (orders are not published to Realtime by design).
+
+**Manual steps for the user**
+
+- None new for local use. Native builds pick up the `expo-image-picker` plugin settings automatically.

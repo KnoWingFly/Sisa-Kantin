@@ -34,6 +34,9 @@ Then run the web app:
 npx expo start --web
 ```
 
+Seeded listings have deadlines relative to the reset time (20 min to 4 h), so run `npx supabase db reset`
+again before a demo if Home is empty.
+
 Local demo accounts (seed only, password `DemoPass123!`): `student1@demo.test`, `student2@demo.test`,
 `canteen.a@demo.test` (Kantin Demo A), `canteen.b@demo.test` (Kantin Demo B), `admin@demo.test`.
 
@@ -57,14 +60,18 @@ npx supabase link --project-ref <your-project-ref>
 npx supabase db push
 ```
 
-`db push` applies migrations only. **Do not** run `supabase/seed.sql` against the hosted project
+`db push` applies migrations only. The Phase 2 migration enables `pg_cron` and schedules the
+`expire-overdue` job; if the push fails on `create extension pg_cron`, enable **pg_cron** under
+Database > Extensions (or Integrations > Cron) in the dashboard and push again. **Do not** run `supabase/seed.sql` against the hosted project
 (it creates demo accounts with a published password).
 
 ## 3. Auth settings (dashboard)
 
 Authentication > Sign In / Providers > Email:
 
-- Turn **off** "Confirm email" for the demo (users can sign in immediately after sign-up).
+- Turn **off** "Confirm email" for the demo (users can sign in immediately after sign-up). Before any real
+  use, turn it **on**: without it, throwaway accounts can reserve stock (the database throttles each account,
+  but not the number of accounts).
 - Authentication > Policies (or Providers > Email): set minimum password length to **8** (the app enforces 8
   client-side; the server must too) and enable **Secure password change**.
 
