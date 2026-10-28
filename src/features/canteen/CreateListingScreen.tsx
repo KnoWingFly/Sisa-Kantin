@@ -18,6 +18,7 @@ import { rpcErrorText } from '@/lib/rpcErrors';
 import { colors, layout, radius, spacing, typography } from '@/theme';
 
 import { canteenKeys, createListing, fetchLogs, fetchMenu, todayJakarta } from './api';
+import { priceForDiscount } from './predictions';
 import {
   deadlineFromClock,
   deadlineFromNow,
@@ -27,12 +28,18 @@ import {
 } from './listingForm';
 
 const QUICK_DEADLINES = [30, 60, 120, 180] as const;
+/** Discounts the predictor can suggest (SPEC tiers). */
+const SUGGESTED_PERCENTS = [20, 30, 40, 50] as const;
 
 export function CreateListingScreen() {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const canteenId = useSession().profile?.canteen_id ?? null;
-  const params = useLocalSearchParams<{ menuItemId?: string; quantity?: string }>();
+  const params = useLocalSearchParams<{
+    menuItemId?: string;
+    quantity?: string;
+    discountPercent?: string;
+  }>();
   const date = todayJakarta();
 
   const menu = useQuery({
@@ -52,7 +59,10 @@ export function CreateListingScreen() {
   const [quantity, setQuantity] = useState<string>(
     typeof params.quantity === 'string' ? params.quantity.replace(/\D/g, '') : '',
   );
-  const [discountPrice, setDiscountPrice] = useState('');
+  // null until the user types: until then the field shows the suggested price (if any).
+  const [discountPriceInput, setDiscountPrice] = useState<string | null>(null);
+  const suggestedPercent =
+    SUGGESTED_PERCENTS.find((p) => String(p) === params.discountPercent) ?? null;
   const [deadline, setDeadline] = useState<Date | null>(null);
   const [clock, setClock] = useState('');
   const [title, setTitle] = useState('');
@@ -64,6 +74,11 @@ export function CreateListingScreen() {
 
   const items = menu.data?.filter((item) => item.is_active) ?? [];
   const selected = items.find((item) => item.id === menuItemId) ?? null;
+  const suggestedPrice =
+    selected && suggestedPercent !== null
+      ? String(priceForDiscount(selected.normal_price, suggestedPercent))
+      : '';
+  const discountPrice = discountPriceInput ?? suggestedPrice;
 
   function selectItem(id: string) {
     setMenuItemId(id);
@@ -223,6 +238,11 @@ export function CreateListingScreen() {
         }
         testID="listing-price"
       />
+      {suggestedPercent !== null && discountPriceInput === null && selected ? (
+        <Text style={styles.muted} testID="listing-suggested-note">
+          {t('createListing.suggestedDiscount', { percent: suggestedPercent })}
+        </Text>
+      ) : null}
       {percent > 0 ? (
         <Text style={styles.muted}>{t('listings.savePercent', { percent })}</Text>
       ) : null}

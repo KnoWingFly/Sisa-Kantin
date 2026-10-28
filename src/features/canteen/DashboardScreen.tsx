@@ -58,6 +58,12 @@ export function DashboardScreen() {
         onPress={() => router.push('/canteen/listing/new')}
         testID="dashboard-create-listing"
       />
+      <Button
+        label={t('predictions.open')}
+        variant="secondary"
+        onPress={() => router.push('/canteen/predictions')}
+        testID="dashboard-predictions"
+      />
       {anyPending ? (
         <Loading />
       ) : anyError ? (

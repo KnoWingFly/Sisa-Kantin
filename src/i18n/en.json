@@ -191,7 +191,9 @@
     "ALREADY_PICKED_UP": "This order was already picked up.",
     "INVALID_INPUT_LOG_DATE": "Logs can only be for today or the last 7 days.",
     "INVALID_INPUT_SOLD_GT_PRODUCED": "Sold can't be more than the number made.",
-    "INVALID_INPUT_DUPLICATE_ITEM": "Each menu item can be logged only once per day."
+    "INVALID_INPUT_DUPLICATE_ITEM": "Each menu item can be logged only once per day.",
+    "UNAUTHENTICATED": "Your session has ended. Please sign in again.",
+    "PREDICTION_FAILED": "The prediction could not be calculated. Please try again."
   },
   "dailyLog": {
     "title": "Log production",
@@ -284,7 +286,8 @@
       "textTooLong": "The text is too long."
     },
     "clockPlaceholder": "17:30",
-    "menuItemA11y": "{{name}}, normal price {{price}}"
+    "menuItemA11y": "{{name}}, normal price {{price}}",
+    "suggestedDiscount": "Price filled from a suggested discount of about {{percent}}% (rounded to Rp 100). You can change it before publishing."
   },
   "photo": {
     "hintNative": "Choose a photo of the food from your gallery.",
@@ -301,5 +304,31 @@
       "upload": "The photo could not be uploaded. Please try again."
     },
     "processing": "Processing photo…"
+  },
+  "predictions": {
+    "open": "Tomorrow's prediction",
+    "title": "Leftover prediction",
+    "subtitle": "For {{date}}",
+    "howItWorks": "Estimated leftover = average leftover over the last 4 {{weekday}}s (all logs if there are fewer than 3). Suggested production = average sold, rounded up. The discount uses a simple rule of thumb. This is only an estimate and can be wrong; the final decision is yours.",
+    "refresh": "Recalculate",
+    "insufficientTitle": "Not enough data yet",
+    "insufficientMessage": "There are no logs for this item in the last 12 weeks. Fill in the daily log, then tap Recalculate.",
+    "leftover": "Estimated leftover",
+    "production": "Suggested production",
+    "discount": "Suggested discount",
+    "portions_one": "{{value}} portion",
+    "portions_other": "{{value}} portions",
+    "percent": "{{percent}}%",
+    "useInListing": "Use the suggested discount in an offer",
+    "useInListingA11y": "Use the suggested discount in an offer for {{name}}",
+    "leftoverValue_one": "about {{value}} portion",
+    "leftoverValue_other": "about {{value}} portions",
+    "samplesWeekday_one": "Based on the last {{count}} {{weekday}}.",
+    "samplesWeekday_other": "Based on the last {{count}} {{weekday}}s.",
+    "samplesFallback_one": "Too few logs for {{weekday}}s, so the estimate uses only {{count}} log.",
+    "samplesFallback_other": "Too few logs for {{weekday}}s, so all {{count}} logs from the last 12 weeks are used.",
+    "lowConfidence": "There is little data yet, so treat this estimate with caution.",
+    "emptyTitle": "No active menu items",
+    "emptyMessage": "Add menu items in the Menu tab first."
   }
 }

@@ -8,6 +8,7 @@ export default function CanteenLayout() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="listing/new" options={{ title: t('createListing.title') }} />
+      <Stack.Screen name="predictions" options={{ title: t('predictions.title') }} />
     </Stack>
   );
 }

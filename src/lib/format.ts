@@ -87,3 +87,16 @@ export function isTodayInJakarta(iso: string, nowMs: number): boolean {
     new Intl.DateTimeFormat('en-CA', { timeZone: APP_TIME_ZONE }).format(new Date(ms));
   return day(new Date(iso).getTime()) === day(nowMs);
 }
+
+/** Up to 2 decimals with the language's separators ("3,75" / "3.75"). */
+export function formatDecimal(value: number, language: string): string {
+  return new Intl.NumberFormat(localeFor(language), { maximumFractionDigits: 2 }).format(value);
+}
+
+/** Weekday name of a Jakarta calendar date ("Kamis" / "Thursday"). */
+export function formatWeekday(ymd: string, language: string): string {
+  return new Intl.DateTimeFormat(localeFor(language), {
+    weekday: 'long',
+    timeZone: APP_TIME_ZONE,
+  }).format(new Date(`${ymd}T12:00:00+07:00`));
+}

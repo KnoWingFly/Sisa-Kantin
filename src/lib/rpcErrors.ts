@@ -14,6 +14,9 @@ export const RPC_ERROR_CODES = [
   'LIMIT_REACHED',
   'INVALID_CODE',
   'ALREADY_PICKED_UP',
+  'UNAUTHENTICATED',
+  'PREDICTION_FAILED',
+  'NETWORK',
 ] as const;
 
 /**

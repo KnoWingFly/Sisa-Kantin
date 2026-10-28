@@ -186,7 +186,9 @@
     "ALREADY_PICKED_UP": "Pesanan ini sudah diambil sebelumnya.",
     "INVALID_INPUT_LOG_DATE": "Catatan hanya bisa untuk hari ini atau 7 hari terakhir.",
     "INVALID_INPUT_SOLD_GT_PRODUCED": "Jumlah terjual tidak boleh lebih dari jumlah yang dibuat.",
-    "INVALID_INPUT_DUPLICATE_ITEM": "Satu menu hanya boleh dicatat sekali per hari."
+    "INVALID_INPUT_DUPLICATE_ITEM": "Satu menu hanya boleh dicatat sekali per hari.",
+    "UNAUTHENTICATED": "Sesi kamu sudah berakhir. Silakan masuk lagi.",
+    "PREDICTION_FAILED": "Prediksi belum bisa dihitung. Coba lagi, ya."
   },
   "dailyLog": {
     "title": "Catat produksi",
@@ -275,7 +277,8 @@
       "textTooLong": "Teksnya terlalu panjang."
     },
     "clockPlaceholder": "17.30",
-    "menuItemA11y": "{{name}}, harga normal {{price}}"
+    "menuItemA11y": "{{name}}, harga normal {{price}}",
+    "suggestedDiscount": "Harga diisi dari saran diskon sekitar {{percent}}% (dibulatkan ke Rp 100). Kamu masih bisa mengubahnya sebelum diterbitkan."
   },
   "photo": {
     "hintNative": "Pilih foto makanan dari galeri.",
@@ -292,5 +295,27 @@
       "upload": "Foto gagal diunggah. Coba lagi, ya."
     },
     "processing": "Memproses foto…"
+  },
+  "predictions": {
+    "open": "Prediksi besok",
+    "title": "Prediksi sisa",
+    "subtitle": "Untuk {{date}}",
+    "howItWorks": "Perkiraan sisa = rata-rata sisa pada 4 hari {{weekday}} terakhir (kalau datanya kurang dari 3, pakai semua catatan). Saran produksi = rata-rata terjual, dibulatkan ke atas. Saran diskon memakai patokan sederhana. Ini cuma perkiraan dan bisa meleset, jadi keputusan akhir tetap ada di tangan kamu.",
+    "refresh": "Hitung ulang",
+    "insufficientTitle": "Belum cukup data",
+    "insufficientMessage": "Belum ada catatan untuk menu ini dalam 12 minggu terakhir. Isi catatan harian dulu, lalu tekan Hitung ulang.",
+    "leftover": "Perkiraan sisa",
+    "production": "Saran produksi",
+    "discount": "Saran diskon",
+    "portions_other": "{{value}} porsi",
+    "percent": "{{percent}}%",
+    "useInListing": "Pakai saran diskon di penawaran",
+    "useInListingA11y": "Pakai saran diskon di penawaran untuk {{name}}",
+    "leftoverValue_other": "sekitar {{value}} porsi",
+    "samplesWeekday_other": "Berdasarkan {{count}} hari {{weekday}} terakhir.",
+    "samplesFallback_other": "Catatan untuk hari {{weekday}} masih kurang, jadi semua {{count}} catatan dari 12 minggu terakhir dipakai.",
+    "lowConfidence": "Datanya masih sedikit, jadi perkiraan ini kurang bisa diandalkan.",
+    "emptyTitle": "Belum ada menu aktif",
+    "emptyMessage": "Tambahkan menu di tab Menu dulu, ya."
   }
 }
