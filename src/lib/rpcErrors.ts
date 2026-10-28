@@ -17,6 +17,9 @@ export const RPC_ERROR_CODES = [
   'UNAUTHENTICATED',
   'PREDICTION_FAILED',
   'NETWORK',
+  'AI_UNAVAILABLE',
+  'AI_RATE_LIMITED',
+  'AI_INVALID_OUTPUT',
 ] as const;
 
 /**
@@ -31,9 +34,12 @@ const HINTED = {
     'NO_SHOWS',
     'DAILY_CANCELS',
     'ACTIVE_LISTINGS',
+    'AI_DAILY',
   ],
   INVALID_INPUT: [
     'PHOTO_MISSING',
+    'PHOTO_TOO_LARGE',
+    'PHOTO_TYPE',
     'DEADLINE_TOO_SOON',
     'DEADLINE_TOO_FAR',
     'MENU_ITEM_INACTIVE',
@@ -52,7 +58,14 @@ export type RpcErrorCode = (typeof RPC_ERROR_CODES)[number];
 export type RpcErrorKey = `errors.${RpcErrorCode}` | Hinted | 'errors.NETWORK' | 'errors.UNKNOWN';
 
 /** Limits enforced by the DB (CLAUDE.md / migrations); only used to fill messages. */
-const MESSAGE_PARAMS = { max: 3, maxPerDay: 10, maxCancels: 5, maxNoShows: 3, maxListings: 50 };
+const MESSAGE_PARAMS = {
+  max: 3,
+  maxPerDay: 10,
+  maxCancels: 5,
+  maxNoShows: 3,
+  maxListings: 50,
+  maxAi: 10, // AI_DAILY_LIMIT in supabase/functions/_shared/ai/listingDraft.ts
+};
 
 function field(error: unknown, name: 'message' | 'hint'): string | null {
   if (typeof error !== 'object' || error === null || !(name in error)) return null;

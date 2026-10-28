@@ -14,7 +14,8 @@
     "orders": "Orders",
     "dailyLog": "Log",
     "confirm": "Pickup",
-    "menu": "Menu"
+    "menu": "Menu",
+    "impact": "Impact"
   },
   "auth": {
     "signInTitle": "Sign in",
@@ -95,7 +96,16 @@
   "admin": {
     "dashboardTitle": "Campus impact",
     "dashboardEmptyTitle": "No impact data yet",
-    "dashboardEmptyMessage": "A summary of portions and rupiah saved will appear here."
+    "dashboardEmptyMessage": "A summary of portions saved and student savings will appear here.",
+    "subtitle": "All canteens, from picked-up orders.",
+    "perCanteen": "Per canteen",
+    "rowLine": "{{portions}} · {{rupiah}} · {{orders}}",
+    "rowA11y": "{{canteen}}: {{portions}}, {{rupiah}} saved, {{orders}} picked up",
+    "rupiahSaved": "Student savings vs normal price",
+    "rowPortions_one": "{{formatted}} portion",
+    "rowPortions_other": "{{formatted}} portions",
+    "rowOrders_one": "{{formatted}} order",
+    "rowOrders_other": "{{formatted}} orders"
   },
   "config": {
     "missingTitle": "App is not configured",
@@ -175,7 +185,7 @@
     "DEADLINE_PASSED": "The pickup deadline has passed.",
     "NETWORK": "Cannot reach the server. Check your internet connection.",
     "UNKNOWN": "Something went wrong. Please try again.",
-    "LIMIT_REACHED": "Order limit reached.",
+    "LIMIT_REACHED": "Limit reached.",
     "LIMIT_REACHED_ACTIVE_ORDERS": "You already have {{max}} active orders. Pick up or cancel one first.",
     "LIMIT_REACHED_PORTIONS_PER_ORDER": "Up to {{max}} portions per order.",
     "LIMIT_REACHED_DAILY_ORDERS": "You made {{maxPerDay}} orders in the last 24 hours. Try again tomorrow.",
@@ -193,7 +203,13 @@
     "INVALID_INPUT_SOLD_GT_PRODUCED": "Sold can't be more than the number made.",
     "INVALID_INPUT_DUPLICATE_ITEM": "Each menu item can be logged only once per day.",
     "UNAUTHENTICATED": "Your session has ended. Please sign in again.",
-    "PREDICTION_FAILED": "The prediction could not be calculated. Please try again."
+    "PREDICTION_FAILED": "The prediction could not be calculated. Please try again.",
+    "AI_UNAVAILABLE": "The AI service is unavailable right now. Try again later.",
+    "AI_RATE_LIMITED": "The AI service is busy. Please try again in a moment.",
+    "AI_INVALID_OUTPUT": "The AI's answer could not be used. Please try again.",
+    "LIMIT_REACHED_AI_DAILY": "You have used {{maxAi}} AI drafts today. Try again tomorrow or fill in manually.",
+    "INVALID_INPUT_PHOTO_TOO_LARGE": "The photo is too large. Choose another one.",
+    "INVALID_INPUT_PHOTO_TYPE": "Unsupported photo format. Use JPG, PNG or WebP."
   },
   "dailyLog": {
     "title": "Log production",
@@ -330,5 +346,23 @@
     "lowConfidence": "There is little data yet, so treat this estimate with caution.",
     "emptyTitle": "No active menu items",
     "emptyMessage": "Add menu items in the Menu tab first."
+  },
+  "aiDraft": {
+    "fill": "Fill from photo (AI)",
+    "loading": "AI is reading the photo…",
+    "note": "AI drafts can be wrong. Check and edit the title and description first. Nothing is published automatically: the offer only goes live when you press the publish button. The AI does not judge whether food is safe or fit to eat.",
+    "applied": "Title and description were filled from the photo. Check them before publishing.",
+    "category": "AI category suggestion (not saved): {{category}}",
+    "fallback": "You can still fill in the form manually."
+  },
+  "impact": {
+    "title": "Your impact",
+    "subtitle": "Leftover portions you picked up instead of letting them go to waste.",
+    "portions": "Portions saved",
+    "rupiah": "Saved vs normal price",
+    "orders": "Orders picked up",
+    "note": "Counted from picked-up orders only. Money saved is the difference between the normal and discount price at the time of each order.",
+    "emptyTitle": "No impact yet",
+    "emptyMessage": "Once you pick up your first order, your impact appears here."
   }
 }

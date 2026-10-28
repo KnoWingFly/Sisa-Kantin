@@ -7,6 +7,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button, EmptyState, ErrorState, Loading, Screen, TextField, Title } from '@/components';
 import { useSession } from '@/features/auth/SessionProvider';
 import { ImageDropzone } from '@/features/photos/ImageDropzone';
+import { AiDraftPanel } from './AiDraftPanel';
+import { generateListingDraft } from './aiDraft';
 import {
   releasePhoto,
   removeUploadedPhoto,
@@ -68,9 +70,27 @@ export function CreateListingScreen() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [photo, setPhoto] = useState<PreparedPhoto | null>(null);
+  // Set once the current photo has been uploaded (for the AI draft or at publish).
+  const [uploadedPath, setUploadedPath] = useState<string | null>(null);
+
+  function changePhoto(next: PreparedPhoto | null) {
+    // A replaced or removed photo's upload is no longer needed.
+    if (uploadedPath) void removeUploadedPhoto(uploadedPath).catch(() => undefined);
+    setUploadedPath(null);
+    setPhoto(next);
+  }
+
+  async function ensureUploaded(): Promise<string> {
+    if (uploadedPath) return uploadedPath;
+    if (!photo || !canteenId) throw new Error('photo.errors.upload');
+    const path = await uploadListingPhoto(canteenId, photo);
+    setUploadedPath(path);
+    return path;
+  }
   const [errors, setErrors] = useState<Partial<Record<string, ListingFormErrorKey>>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
 
   const items = menu.data?.filter((item) => item.is_active) ?? [];
   const selected = items.find((item) => item.id === menuItemId) ?? null;
@@ -105,9 +125,12 @@ export function CreateListingScreen() {
     }
     setErrors({});
     setSubmitting(true);
-    let photoPath: string | null = null;
+    let uploadedNow: string | null = null;
     try {
-      photoPath = photo && canteenId ? await uploadListingPhoto(canteenId, photo) : null;
+      let photoPath = uploadedPath;
+      if (!photoPath && photo && canteenId) {
+        photoPath = uploadedNow = await uploadListingPhoto(canteenId, photo);
+      }
       await createListing({ ...parsed.data, photoPath });
       releasePhoto(photo);
       void queryClient.invalidateQueries({ queryKey: ['canteen'] });
@@ -115,7 +138,7 @@ export function CreateListingScreen() {
       router.replace('/canteen');
     } catch (error) {
       // Don't leave an unused photo behind when the listing was rejected.
-      if (photoPath) void removeUploadedPhoto(photoPath).catch(() => undefined);
+      if (uploadedNow) void removeUploadedPhoto(uploadedNow).catch(() => undefined);
       const message = error instanceof Error ? error.message : '';
       setSubmitError(
         message === 'photo.errors.tooLarge' || message === 'photo.errors.upload'
@@ -309,13 +332,27 @@ export function CreateListingScreen() {
       />
 
       <Text style={styles.label}>{t('createListing.photo')}</Text>
-      <ImageDropzone value={photo} onChange={setPhoto} disabled={submitting} />
+      <ImageDropzone value={photo} onChange={changePhoto} disabled={submitting || aiBusy} />
+      {photo ? (
+        <AiDraftPanel
+          ensureUploaded={ensureUploaded}
+          generate={generateListingDraft}
+          onDraft={(draft) => {
+            setTitle(draft.name);
+            // An empty AI description never wipes what the canteen typed.
+            if (draft.description) setDescription(draft.description);
+          }}
+          onBusyChange={setAiBusy}
+          disabled={submitting}
+        />
+      ) : null}
 
       {submitError ? <FieldError text={submitError} testID="listing-submit-error" /> : null}
       <Button
         label={t('createListing.submit')}
         onPress={() => void submit(Date.now())}
         loading={submitting}
+        disabled={aiBusy}
         testID="listing-submit"
       />
     </Screen>

@@ -14,7 +14,8 @@
     "orders": "Pesanan",
     "dailyLog": "Catatan",
     "confirm": "Kode",
-    "menu": "Menu"
+    "menu": "Menu",
+    "impact": "Dampak"
   },
   "auth": {
     "signInTitle": "Masuk",
@@ -94,7 +95,14 @@
   "admin": {
     "dashboardTitle": "Dampak kampus",
     "dashboardEmptyTitle": "Belum ada data dampak",
-    "dashboardEmptyMessage": "Ringkasan porsi dan rupiah yang diselamatkan akan muncul di sini."
+    "dashboardEmptyMessage": "Ringkasan porsi yang diselamatkan dan penghematan mahasiswa akan muncul di sini.",
+    "subtitle": "Seluruh kantin, dari pesanan yang sudah diambil.",
+    "perCanteen": "Per kantin",
+    "rowLine": "{{portions}} · {{rupiah}} · {{orders}}",
+    "rowA11y": "{{canteen}}: {{portions}}, hemat {{rupiah}}, {{orders}} diambil",
+    "rupiahSaved": "Hemat mahasiswa (dari harga normal)",
+    "rowPortions_other": "{{formatted}} porsi",
+    "rowOrders_other": "{{formatted}} pesanan"
   },
   "config": {
     "missingTitle": "Aplikasi belum dikonfigurasi",
@@ -170,7 +178,7 @@
     "DEADLINE_PASSED": "Batas waktu ambil sudah lewat.",
     "NETWORK": "Tidak bisa terhubung ke server. Cek koneksi internet kamu.",
     "UNKNOWN": "Terjadi kesalahan. Coba lagi, ya.",
-    "LIMIT_REACHED": "Batas pesanan tercapai.",
+    "LIMIT_REACHED": "Batas sudah tercapai.",
     "LIMIT_REACHED_ACTIVE_ORDERS": "Kamu sudah punya {{max}} pesanan aktif. Ambil atau batalkan salah satu dulu, ya.",
     "LIMIT_REACHED_PORTIONS_PER_ORDER": "Maksimal {{max}} porsi per pesanan.",
     "LIMIT_REACHED_DAILY_ORDERS": "Kamu sudah membuat {{maxPerDay}} pesanan dalam 24 jam terakhir. Coba lagi besok, ya.",
@@ -188,7 +196,13 @@
     "INVALID_INPUT_SOLD_GT_PRODUCED": "Jumlah terjual tidak boleh lebih dari jumlah yang dibuat.",
     "INVALID_INPUT_DUPLICATE_ITEM": "Satu menu hanya boleh dicatat sekali per hari.",
     "UNAUTHENTICATED": "Sesi kamu sudah berakhir. Silakan masuk lagi.",
-    "PREDICTION_FAILED": "Prediksi belum bisa dihitung. Coba lagi, ya."
+    "PREDICTION_FAILED": "Prediksi belum bisa dihitung. Coba lagi, ya.",
+    "AI_UNAVAILABLE": "Layanan AI sedang tidak tersedia. Coba lagi nanti, ya.",
+    "AI_RATE_LIMITED": "Layanan AI sedang sibuk. Coba lagi sebentar lagi, ya.",
+    "AI_INVALID_OUTPUT": "Jawaban AI tidak bisa dipakai. Coba lagi, ya.",
+    "LIMIT_REACHED_AI_DAILY": "Kamu sudah memakai {{maxAi}} draf AI hari ini. Coba lagi besok atau isi manual, ya.",
+    "INVALID_INPUT_PHOTO_TOO_LARGE": "Fotonya terlalu besar. Pilih foto lain, ya.",
+    "INVALID_INPUT_PHOTO_TYPE": "Format foto tidak didukung. Pakai JPG, PNG, atau WebP, ya."
   },
   "dailyLog": {
     "title": "Catat produksi",
@@ -317,5 +331,23 @@
     "lowConfidence": "Datanya masih sedikit, jadi perkiraan ini kurang bisa diandalkan.",
     "emptyTitle": "Belum ada menu aktif",
     "emptyMessage": "Tambahkan menu di tab Menu dulu, ya."
+  },
+  "aiDraft": {
+    "fill": "Isi dari foto (AI)",
+    "loading": "AI sedang membaca foto…",
+    "note": "Draf dari AI bisa salah. Cek dan ubah judul serta keterangan dulu, ya. Tidak ada yang terbit otomatis: penawaran baru tampil setelah kamu menekan tombol terbitkan. AI tidak menilai apakah makanan aman atau layak dimakan.",
+    "applied": "Judul dan keterangan sudah diisi dari foto. Cek dulu sebelum diterbitkan, ya.",
+    "category": "Saran kategori dari AI (tidak disimpan): {{category}}",
+    "fallback": "Kamu tetap bisa mengisi formulir secara manual."
+  },
+  "impact": {
+    "title": "Dampak kamu",
+    "subtitle": "Porsi sisa yang kamu ambil, jadi tidak terbuang.",
+    "portions": "Porsi diselamatkan",
+    "rupiah": "Hemat dari harga normal",
+    "orders": "Pesanan diambil",
+    "note": "Dihitung hanya dari pesanan yang sudah diambil. Hemat = selisih harga normal dan harga diskon saat pesanan dibuat.",
+    "emptyTitle": "Belum ada dampak",
+    "emptyMessage": "Setelah kamu mengambil pesanan pertama, dampaknya muncul di sini."
   }
 }
