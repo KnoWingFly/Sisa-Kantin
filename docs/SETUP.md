@@ -126,12 +126,12 @@ service-role key stays on the server; the function uses it only to store the pre
    ```
    `supabase/config.toml` sets `verify_jwt = true` for it, so the platform rejects calls without a JWT. The
    function also checks the user and the canteen role itself.
-2. Recommended: restrict which websites may call it (comma-separated, no trailing slash):
+2. **Required:** list the websites that may call the functions (comma-separated, no trailing slash):
    ```bash
    npx supabase secrets set ALLOWED_ORIGINS=https://<your-app>.vercel.app
    ```
-   Without it any origin is allowed. That is fine for local development: the function still requires a
-   signed-in canteen user.
+   Without it, a hosted project sends no CORS allow header, so the browser blocks every call ("Prediksi
+   besok" and "Isi dari foto" then fail with a network error). Only the local stack allows any origin.
 3. If your project uses the new API keys and you disabled the legacy JWT-based keys, check in the dashboard
    (Edge Functions > predict-surplus > Details) that JWT verification still applies. The function's own
    `auth.getUser` check applies either way.
@@ -142,6 +142,39 @@ Local development: `npx supabase start` serves functions too. After changing fil
 `supabase/functions/_shared`, restart it (`npx supabase stop`, then `npx supabase start`), because the edge
 runtime caches imported modules. `npm run check:functions` type-checks and lints the function with Deno
 (install Deno 2 to run it).
+
+## 5c. Edge Function: generate-listing-draft (AI photo-to-listing)
+
+1. Create an API key at https://openrouter.ai (Keys). Free models work with the free router. Never put the
+   key in `.env`, Vercel, or anything starting with `EXPO_PUBLIC_`.
+2. Store it as a Supabase function secret, plus the model (optional; default `openrouter/free`):
+   ```bash
+   npx supabase secrets set OPENROUTER_API_KEY=<your-openrouter-key>
+   ```
+   ```bash
+   npx supabase secrets set OPENROUTER_MODEL=openrouter/free
+   ```
+   To pin a specific vision model, set `OPENROUTER_MODEL` to its id (for example one ending in `:free`).
+3. Deploy:
+   ```bash
+   npx supabase functions deploy generate-listing-draft
+   ```
+   `ALLOWED_ORIGINS` (§5b) applies to this function too.
+4. Smoke test: as canteen staff, open Create offer, add a photo, press "Isi dari foto (AI)". A draft fills the
+   title and description; nothing is published until you press "Terbitkan". Without a key the button shows
+   "Layanan AI sedang tidak tersedia" and the form still works.
+
+Data note: free models may be run by providers that log or train on inputs. The function sends only the
+photo and the UI language (no names, emails or ids); don't use photos that show people or private notes.
+Each staff account can request 10 drafts per day (`AI_DAILY_LIMIT` in
+`supabase/functions/_shared/ai/listingDraft.ts`).
+
+Local development: put `OPENROUTER_API_KEY=...` in `supabase/functions/.env` (gitignored; create it yourself)
+and serve the functions with it:
+```bash
+npx supabase functions serve --env-file supabase/functions/.env
+```
+Without a key, the AI step fails gracefully ("Layanan AI sedang tidak tersedia") and the form still works.
 
 ## 6. Smoke test after deploy
 

@@ -6,11 +6,11 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 - [x] Phase 2: Listings, reservations, pickup code, atomic stock, expiry
 - [x] Phase 3: Canteen tools (menu, daily log, listings with image upload, confirm pickup, dashboard)
 - [x] Phase 4: Surplus Predictor (baseline) and predictions screen
-- [ ] Phase 5: Photo-to-listing AI, impact dashboards, feature freeze
+- [x] Phase 5: Photo-to-listing AI, impact dashboards, feature freeze
 - [ ] Phase 6: Hardening, E2E, UAT prep, optional model comparison
 - [ ] Phase 7: Deploy readiness, demo, report, ethics reflection
 
-**Next:** Phase 5 (waiting for the user to commit Phase 4 and say "continue").
+**Next:** Phase 6 (waiting for the user to commit Phase 5 and say "continue"). Feature freeze is in effect.
 
 ## Toolchain (recorded at scaffold, 2026-10-28)
 
@@ -248,5 +248,118 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 
 **Manual steps for the user**
 
-- Deploy the function and optionally set `ALLOWED_ORIGINS` (docs/SETUP.md §5b).
+- Deploy the function and set `ALLOWED_ORIGINS` (docs/SETUP.md §5b; required since Phase 5, see below).
 - Local: after changing `supabase/functions/_shared`, restart the stack so the edge runtime reloads it.
+
+### Phase 5: AI photo-to-listing, impact, feature freeze (2026-11-01) — done
+
+**Built**
+
+- OpenRouter docs checked (chat completions, image input as a base64 data URL, `openrouter/free`, errors and
+  429 behaviour); verified facts and the request shape are in DECISIONS.md.
+- Edge Function `generate-listing-draft` (`_shared/ai/listingDraft.ts` + `generate-listing-draft/index.ts`):
+  - Checks: verify_jwt plus its own user and canteen-role check, a strict 1 KB body, and a photo path that must
+    be in the caller's canteen folder.
+  - The photo is downloaded with the user's own client, so storage RLS applies. The size is checked before
+    the bytes are copied, and the type is sniffed from the bytes.
+  - The AI daily limit is atomic: `public.consume_ai_quota`, migration `20261101000200_ai_quota.sql`,
+    service role only.
+  - OpenRouter calls have a 25 s timeout and are retried once on transient errors only (a 429 is not
+    retried). The response read is capped at 64 KiB.
+  - Model output: strict Zod with caps; control and bidi characters stripped. Drafts containing links,
+    domains, e-mail addresses, phone numbers or food-safety/quality words are rejected.
+  - Stable error codes with hints. Nothing is logged.
+- `_shared/http.ts` is now shared by both functions. CORS fails closed on a hosted project when
+  `ALLOWED_ORIGINS` is unset.
+- Create offer:
+  - After a photo is added, "Isi dari foto (AI)" shows loading, then fills the editable title and
+    description (an empty AI description never wipes typed text).
+  - An unsaved category suggestion is shown, with a note that the AI can be wrong, nothing is published
+    automatically, and the AI does not judge food safety.
+  - Every failure shows a translated error and the manual form keeps working.
+  - Publish and the photo picker are disabled while a draft is being generated. The photo is uploaded once
+    and reused at publish.
+- Impact, migration `20261101000100_impact.sql`:
+  - `get_my_impact` and `get_campus_impact` are security invoker. The campus RPC is admin only
+    (`NOT_ALLOWED` for anyone else).
+  - Both use the price snapshots on picked-up orders.
+  - New student "Dampak" tab and an admin campus dashboard (totals plus per-canteen rows with correct
+    English plurals).
+
+**Verified (real output seen)**
+
+- `npm run typecheck` PASS · `npm run lint` PASS · `npm run check:functions` PASS (deno check of both
+  functions + deno lint).
+- prettier: all project files pass. It warns only on `assets/expo.icon/icon.json`, an untouched scaffold
+  asset that is not part of any gate.
+- `npm test` PASS: 265 tests in 20 suites (unit, web, functions). New tests:
+  - Function, with a mocked OpenRouter: valid output; malformed JSON; extra or missing keys; oversized fields;
+    links, domains, e-mails, phone numbers and safety claims; injection-like output (cleaned and returned only
+    as a draft).
+  - Function, failures and retries: a timeout (a deadline signal on each attempt) gets one retry; a 429 is
+    not retried; in-body errors are retried only when transient; an oversized response is refused; no key
+    means no call and no quota used.
+  - Function, auth and limits: 401/403 cases, the photo-folder check, the daily limit, photo hints, and no
+    logging.
+  - CORS fail-closed.
+  - Draft panel: success, every error, upload failure, double tap. The client's limit number matches
+    `AI_DAILY_LIMIT`.
+  - Real Create offer screen: publishing works after an AI failure and reuses the single upload; a draft
+    fills the fields but nothing is published before Publish is pressed.
+  - Impact screens: fixture numbers, singular/plural rows, refusal message.
+- `npm run test:db` PASS: 9 files, 274 pgTAP tests.
+  - Impact: each student sees only their own numbers; staff and students get `NOT_ALLOWED` from the campus
+    RPC; anon has no execute; the functions are security invoker; snapshots stay fixed after a menu price
+    change. Fixture numbers: S1 3 / Rp 22.000 / 2, S2 3 / Rp 24.000 / 1, per canteen A 5 / 40.000 / 2,
+    B 1 / 6.000 / 1, C zeros.
+  - AI quota: only the service role may take slots; the limit holds and older days don't count; a refused
+    call records nothing.
+- `npm run test:integration` PASS: 20 tests.
+  - The real function on the local stack: 401 anon, 403 student, 403 for another canteen's photo, 400 path
+    traversal, `PHOTO_MISSING`.
+  - With a real upload and no key, the function returns `AI_UNAVAILABLE`, and `create_listing` with the same
+    photo still succeeds.
+  - Quota: 20 parallel claims give exactly 10 slots; a signed-in user cannot call the quota RPC.
+- `npm run web:build` PASS.
+- Acceptance grep of the fresh `dist/` found none of: OPENROUTER, openrouter.ai, SERVICE_ROLE, service_role,
+  SUPABASE_DB_URL, JWT_SECRET, `sk-or-`, JWTs. `sb_secret_` occurs only in supabase-js's own key-prefix check,
+  with no value after it. No OpenRouter or service-role references in `app/` or `src/`.
+- Browser, before the review fixes: with no local key, the AI panel shows "Layanan AI sedang tidak tersedia"
+  and the fallback note; manual publish reused the one uploaded photo; a real reserve and pickup moved
+  student and admin impact to 2 / Rp 16.000 / 1.
+- Reviews:
+  - Security: two Mediums fixed (non-atomic daily limit; retry wasting quota). Low items fixed: output
+    filter, response and download size caps, CORS fail-closed. EXIF on direct uploads and inactive canteens
+    accepted and documented.
+  - i18n: plurals, wording, gateway 401 mapping and photo hints fixed.
+  - Spec-guardian: screen-level fallback test, timeout signal test and the quota test against the real DB
+    added; draft overwrite and Publish-during-AI fixed.
+
+**Feature freeze.** No new features from here on. Phases 6–7 only harden, test, document and prepare the demo.
+
+**Known gaps (at freeze)**
+
+- AI step:
+  - A photo uploaded for an AI draft stays in the canteen's private folder if the form is left without
+    publishing (no cleanup job).
+  - No live OpenRouter call has been tested: there is no key locally, so only mocked replies and the real
+    no-key path were exercised. Free models vary in quality and availability.
+  - The content filter can reject harmless drafts (e.g. "segar"); the canteen then types the text.
+  - The client has no timeout of its own; the worst case is about 50 s of spinner.
+  - EXIF is stripped only by the client re-encode. Inactive canteens can still request drafts.
+- Impact: the screens show no simulated-data badge (orders on simulated listings count). The admin role has
+  only the impact dashboard, with no account overview.
+- Carried over:
+  - no failed-attempt throttle on `confirm_pickup`; no rate limit on predict-surplus;
+  - Realtime DELETE events are not RLS-filtered;
+  - the cancellation cap uses order creation time;
+  - native EXIF stripping is verified on web only;
+  - `npm audit` dev-dependency advisories, reviewed in Phase 7.
+
+**Manual steps for the user**
+
+- Hosted: push the two new migrations (docs/SETUP.md §2). Set the `OPENROUTER_API_KEY` and, optionally,
+  `OPENROUTER_MODEL` secrets. Deploy `generate-listing-draft`. **Set `ALLOWED_ORIGINS`**, now required for
+  browsers to call either function. See docs/SETUP.md §5b and §5c.
+- Local AI testing: put the key in `supabase/functions/.env` and serve the functions with that env file
+  (docs/SETUP.md §5c). After adding a function or changing `_shared`, restart the stack.

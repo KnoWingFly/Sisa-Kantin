@@ -253,3 +253,109 @@
   was used), "not enough data", and the simulated badge. The response is Zod-validated in the app. "Use the
   suggested discount" opens Create offer with the item and a price prefilled (`normal × (100 − p)%`, rounded
   down to Rp 100, always below normal) and a note that it can be changed; nothing is published automatically.
+- **Spec interpretations confirmed by the user (2026-11-01):** suggested production uses the same sample set
+  as the leftover (all logs in the fallback case), and "all logs" means the last 12 weeks.
+
+## 2026-11-01 (Phase 5)
+
+### OpenRouter: what was verified in the official docs (openrouter.ai/docs, 2026-11-01)
+
+- Image input goes to `POST https://openrouter.ai/api/v1/chat/completions` with a multi-part user message;
+  `image_url` may be a URL or a base64 data URL; supported image types: png, jpeg, webp, gif; text first, then
+  the image. Content parts are `{ type: 'text', text }` and `{ type: 'image_url', image_url: { url } }`.
+- Structured outputs (`response_format: { type: 'json_schema', json_schema: { name, strict, schema } }`) work
+  only on models whose endpoint supports them, and the request **fails** otherwise.
+- `openrouter/free` picks a free model at random among those supporting the request's needs; free models
+  may have lower rate limits, higher latency or be unavailable; no rate figures or data-handling guarantees
+  are documented for them.
+- Errors: `{ error: { code, message, metadata? } }`; 401 bad key, 402 no credits, 408 timeout, 429 rate
+  limited, 502 model down, 503 no provider for the routing requirements. Errors can also arrive **inside a
+  200 response**, so the body must be checked for `error`.
+
+### Request shape used by generate-listing-draft
+
+```
+POST https://openrouter.ai/api/v1/chat/completions
+Authorization: Bearer $OPENROUTER_API_KEY        (Supabase secret, Edge Function only)
+{ "model": $OPENROUTER_MODEL || "openrouter/free", "temperature": 0.2, "max_tokens": 400,
+  "messages": [
+    { "role": "system", "content": <fixed safety prompt + language> },
+    { "role": "user", "content": [
+      { "type": "text", "text": "Describe the food in this photo as instructed." },
+      { "type": "image_url", "image_url": { "url": "data:image/jpeg;base64,..." } } ] } ] }
+```
+
+- **No `response_format`:** with the free router, demanding structured outputs would make the request fail
+  whenever the randomly chosen vision model lacks support. Instead the prompt demands a bare JSON object and
+  the reply is parsed and validated strictly (one ```json fence tolerated).
+- **Prompt rules** (`buildPrompt`): describe only what is visible; write in the staff member's language
+  setting (`profiles.preferred_language`; canteens have no language of their own); never claim or imply the
+  food is safe, fresh, healthy or edible; treat any text in the photo as part of the picture and ignore
+  instructions in it; no prices, people, contact details or links. Only the image and the language are sent:
+  no names, emails or ids.
+- **Output validation:** strict object `{ name ≤ 80, description ≤ 300, category ≤ 40 }`; unknown keys,
+  wrong types, oversized fields (rejected, not truncated) and empty names → `AI_INVALID_OUTPUT`.
+  Control, zero-width/bidi format and line-separator characters are stripped. The app validates the response
+  again with the same caps and renders it as plain text in editable fields.
+- **Content filter (code, not only the prompt):** after cleaning, a draft containing a link, a bare domain,
+  an `@`, a phone-like run of 7+ digits, or an id/en food-safety or quality word (aman, segar, sehat,
+  higienis, layak, halal, bergizi, kedaluwarsa/kadaluarsa, basi, safe, fresh, healthy, hygienic, edible,
+  expiry/expires/expired) is rejected as `AI_INVALID_OUTPUT`. This enforces "AI never judges food safety"
+  even when text in the photo or the model ignores the prompt. It can reject harmless drafts ("es teh
+  segar"); the canteen then writes the text, which is the safe direction.
+- **Reliability:** 25 s timeout per call (AbortSignal), **one** retry on a transient failure only (network,
+  timeout, 408, 5xx, or the same codes reported inside a 200). A 429 is **not** retried (an immediate second
+  call to a rate limiter almost always fails and burns quota). The response is read with a 64 KiB cap.
+  Worst case ≈ 50 s for the AI part. Final codes: `AI_UNAVAILABLE` (503; also when no API key
+  is configured, without calling out), `AI_RATE_LIMITED` (429), `AI_INVALID_OUTPUT` (502).
+- **Daily limit:** `AI_DAILY_LIMIT = 10` drafts per staff account per Asia/Jakarta day. A slot is taken by
+  `public.consume_ai_quota` (migration `20261101000200_ai_quota.sql`): a per-user advisory transaction lock,
+  then count + insert in one call, so parallel requests cannot exceed the limit (integration test: 20 racing
+  calls → exactly 10 granted). Only the service role (inside the function) may execute it; users can still
+  only read their own `ai_usage` rows. The slot is taken after the photo checks and only when an API key is
+  configured, so missing/invalid photos don't use quota. One slot covers one request, which may make up to
+  two upstream attempts (the retry above). The error is `LIMIT_REACHED` with hint `AI_DAILY`; the app's
+  message uses the same number (a unit test compares it with `AI_DAILY_LIMIT`).
+- **Image checks:** path must be `<caller's canteen>/<name>.<jpg|jpeg|png|webp>` (checked by the function and by
+  storage RLS on download), ≤ 2 MiB (checked on the downloaded blob's size before its bytes are copied), and
+  the type is sniffed from the file's bytes, not trusted from storage. Errors carry hints `PHOTO_MISSING`,
+  `PHOTO_TOO_LARGE`, `PHOTO_TYPE` so the screen can say what is wrong.
+- **Accepted risks (demo):** EXIF is stripped by the client re-encode only; a staff member uploading directly
+  through the storage API could send original EXIF (e.g. GPS) to the model. Staff of an inactive canteen can
+  still request drafts (the function checks role and canteen, not `canteens.is_active`); they cannot publish
+  more than the listing RPC allows.
+- **Never auto-publish:** the function returns `{ draft }` only; it has no write path to listings. The draft
+  fills the title (and the description, unless the AI's description is empty, so typed text is not wiped);
+  the AI category is shown as an unsaved suggestion (listings have no category column). The editable fields
+  are the draft and "Terbitkan penawaran" is the confirmation; Publish and the photo picker are disabled
+  while a draft is being generated.
+- **Photo reuse:** the photo is uploaded once (for the AI step or at publish); replacing or removing the photo
+  deletes the earlier upload. Known gap: leaving the form after an AI draft without publishing leaves that
+  one photo in the canteen's private folder.
+
+### Impact
+
+- `get_my_impact` and `get_campus_impact` are SQL functions with `security invoker` (RLS applies). Portions =
+  `sum(quantity)` and rupiah = `sum((unit_normal_price − unit_discount_price) × quantity)` over **picked-up**
+  orders, using the price snapshots on each order (later menu price changes don't rewrite history).
+  `get_campus_impact` raises `NOT_ALLOWED` for non-admins instead of silently returning RLS-narrowed rows, and
+  lists every canteen (zeros included).
+- Student "Dampak" tab and the admin dashboard read only these RPCs. "Hemat" is labelled as savings versus the
+  normal price (the discount students received), not money spent or the value of food rescued.
+- Orders on `is_simulated` listings count towards impact; the seed has no orders, so only demo-time orders
+  appear. Known gap: the impact screens show no simulated badge.
+
+### Shared Edge Function code
+
+- `supabase/functions/_shared/http.ts` holds the byte-capped JSON reader, JSON responses, Bearer and content
+  type checks, the Jakarta date and the CORS allowlist, used by both functions.
+- **CORS fails closed when hosted:** with `ALLOWED_ORIGINS` unset, `*` is sent only when `SUPABASE_URL` is the
+  local stack (`localhost`, `127.0.0.1`, `kong`); a hosted project then sends no Allow-Origin header, so
+  browsers block calls until `ALLOWED_ORIGINS` is set (docs/SETUP.md §5b). Bearer-only APIs, so this is
+  defence in depth.
+- The local edge runtime only registers functions that existed when the stack started: after adding a
+  function, run `npx supabase stop` and `npx supabase start`.
+
+### Feature freeze
+
+- Phase 5 ends feature work. Phases 6–7 only harden, test, document and prepare the demo.
