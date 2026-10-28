@@ -13,6 +13,15 @@ jest.mock('@/lib/supabase', () => ({
   supabase: { auth: {}, from: jest.fn() },
 }));
 
+// Role home screens load data; the guards are what this test is about.
+jest.mock('@/features/listings/api', () => ({
+  ...jest.requireActual('@/features/listings/api'),
+  fetchActiveListings: jest.fn().mockResolvedValue([]),
+  fetchCanteens: jest.fn().mockResolvedValue([]),
+  fetchListing: jest.fn().mockResolvedValue(null),
+}));
+jest.mock('@/features/listings/useListingRealtime', () => ({ useListingRealtime: jest.fn() }));
+
 jest.mock('@/features/auth/SessionProvider', () => ({
   SessionProvider: ({ children }: PropsWithChildren) => children,
   useSession: () => ({
@@ -65,6 +74,21 @@ describe('route guards (rendered router)', () => {
     const router = await open('/admin');
     expect(router.getPathname()).toBe('/admin');
     expect(await screen.findByText('Dampak kampus')).toBeOnTheScreen();
+  });
+
+  it('resolves a listing detail deep link for a student', async () => {
+    mockSession = { role: 'student', signedIn: true };
+    const router = await open('/student/listing/abc');
+    expect(router.getPathname()).toBe('/student/listing/abc');
+    expect(
+      await screen.findByText('Penawaran tidak ditemukan atau sudah berakhir.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('keeps a canteen account out of student listing details', async () => {
+    mockSession = { role: 'canteen', signedIn: true };
+    const router = await open('/student/listing/abc');
+    expect(router.getPathname()).not.toMatch(/^\/student/);
   });
 
   it('sends a signed-in user away from sign-in', async () => {
