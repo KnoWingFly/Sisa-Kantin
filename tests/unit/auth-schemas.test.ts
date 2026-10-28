@@ -1,0 +1,83 @@
+import { authErrorKey } from '@/features/auth/errors';
+import { authFieldErrors, signInSchema, signUpSchema } from '@/features/auth/schemas';
+import { readPublicConfig } from '@/lib/config';
+
+describe('signUpSchema', () => {
+  it('accepts valid input and trims name and email', () => {
+    const parsed = signUpSchema.parse({
+      displayName: '  Budi ',
+      email: ' budi@example.com ',
+      password: 'longenough',
+    });
+    expect(parsed).toEqual({
+      displayName: 'Budi',
+      email: 'budi@example.com',
+      password: 'longenough',
+    });
+  });
+
+  it('returns i18n keys for each invalid field', () => {
+    const result = signUpSchema.safeParse({ displayName: ' ', email: 'nope', password: 'short' });
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(authFieldErrors(result.error)).toEqual({
+      displayName: 'auth.validation.displayNameRequired',
+      email: 'auth.validation.emailInvalid',
+      password: 'auth.validation.passwordMin',
+    });
+  });
+
+  it('rejects names longer than 80 characters', () => {
+    const result = signUpSchema.safeParse({
+      displayName: 'x'.repeat(81),
+      email: 'a@b.co',
+      password: 'longenough',
+    });
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(authFieldErrors(result.error)).toEqual({
+      displayName: 'auth.validation.displayNameTooLong',
+    });
+  });
+});
+
+describe('signInSchema', () => {
+  it('requires a password', () => {
+    const result = signInSchema.safeParse({ email: 'a@b.co', password: '' });
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(authFieldErrors(result.error)).toEqual({ password: 'auth.validation.passwordRequired' });
+  });
+});
+
+describe('authErrorKey', () => {
+  it.each([
+    [{ code: 'invalid_credentials' }, 'auth.errors.invalidCredentials'],
+    [{ code: 'user_already_exists' }, 'auth.errors.userExists'],
+    [{ code: 'email_exists' }, 'auth.errors.userExists'],
+    [{ code: 'weak_password' }, 'auth.errors.weakPassword'],
+    [{ code: 'over_request_rate_limit' }, 'auth.errors.rateLimited'],
+    [{ code: 'email_not_confirmed' }, 'auth.errors.emailNotConfirmed'],
+    [{ code: 'signup_disabled' }, 'auth.errors.signupDisabled'],
+    [{ code: 'email_address_invalid' }, 'auth.errors.invalidEmail'],
+    [{ name: 'AuthRetryableFetchError' }, 'auth.errors.network'],
+    [{ code: 'something_new' }, 'auth.errors.unknown'],
+    ['not an object', 'auth.errors.unknown'],
+  ])('%j -> %s', (error, key) => {
+    expect(authErrorKey(error)).toBe(key);
+  });
+});
+
+describe('readPublicConfig', () => {
+  it('returns null when env vars are missing', () => {
+    expect(readPublicConfig({})).toBeNull();
+    expect(readPublicConfig({ url: 'not a url', anonKey: 'x'.repeat(30) })).toBeNull();
+  });
+
+  it('accepts a URL and key', () => {
+    expect(readPublicConfig({ url: 'https://abc.supabase.co', anonKey: 'x'.repeat(30) })).toEqual({
+      url: 'https://abc.supabase.co',
+      anonKey: 'x'.repeat(30),
+    });
+  });
+});
