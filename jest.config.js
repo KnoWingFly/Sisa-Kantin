@@ -17,6 +17,12 @@ module.exports = {
       moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
     },
     {
+      // Shared Edge Function modules (supabase/functions/_shared), tested in Node.
+      displayName: 'functions',
+      preset: 'jest-expo/node',
+      testMatch: ['<rootDir>/tests/functions/**/*.test.ts'],
+    },
+    {
       // Runs against the local Supabase stack (`npx supabase start`).
       displayName: 'integration',
       preset: 'jest-expo/node',

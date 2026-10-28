@@ -60,14 +60,15 @@
     "lint": "expo lint app src tests scripts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "jest --selectProjects unit web",
+    "test": "jest --selectProjects unit web functions --maxWorkers=2",
     "test:integration": "jest --selectProjects integration --runInBand",
     "test:db": "supabase test db",
     "web:build": "expo export -p web",
     "e2e": "node -e \"console.log('e2e: not implemented until Phase 6')\"",
     "db:types": "supabase gen types typescript --local > src/lib/database.types.ts",
     "serve:dist": "node scripts/serve-dist.mjs dist",
-    "typegen": "expo customize tsconfig.json"
+    "typegen": "expo customize tsconfig.json",
+    "check:functions": "deno check --config supabase/functions/predict-surplus/deno.json supabase/functions/predict-surplus/index.ts && deno lint supabase/functions"
   },
   "private": true
 }
