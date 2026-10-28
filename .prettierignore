@@ -1,0 +1,13 @@
+node_modules
+dist
+.expo
+coverage
+package-lock.json
+src/lib/database.types.ts
+supabase/.temp
+supabase/migrations
+supabase/seed.sql
+supabase/tests
+docs
+CLAUDE.md
+.claude
