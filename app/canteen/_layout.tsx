@@ -1,8 +1,13 @@
+import { Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
-import { RoleTabs } from '@/components/RoleTabs';
-
+/** Canteen tabs, with the create-listing form pushed on top of them. */
 export default function CanteenLayout() {
   const { t } = useTranslation();
-  return <RoleTabs tabs={[{ name: 'index', title: t('nav.dashboard') }]} />;
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="listing/new" options={{ title: t('createListing.title') }} />
+    </Stack>
+  );
 }

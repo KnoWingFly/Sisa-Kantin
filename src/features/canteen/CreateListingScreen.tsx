@@ -1,0 +1,330 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { Button, EmptyState, ErrorState, Loading, Screen, TextField, Title } from '@/components';
+import { useSession } from '@/features/auth/SessionProvider';
+import { ImageDropzone } from '@/features/photos/ImageDropzone';
+import {
+  releasePhoto,
+  removeUploadedPhoto,
+  uploadListingPhoto,
+  type PreparedPhoto,
+} from '@/features/photos/imageProcessing';
+import { discountPercent, formatCount, formatDateTime, formatRupiah } from '@/lib/format';
+import { rpcErrorText } from '@/lib/rpcErrors';
+import { colors, layout, radius, spacing, typography } from '@/theme';
+
+import { canteenKeys, createListing, fetchLogs, fetchMenu, todayJakarta } from './api';
+import {
+  deadlineFromClock,
+  deadlineFromNow,
+  listingFormErrors,
+  listingFormSchema,
+  type ListingFormErrorKey,
+} from './listingForm';
+
+const QUICK_DEADLINES = [30, 60, 120, 180] as const;
+
+export function CreateListingScreen() {
+  const { t, i18n } = useTranslation();
+  const queryClient = useQueryClient();
+  const canteenId = useSession().profile?.canteen_id ?? null;
+  const params = useLocalSearchParams<{ menuItemId?: string; quantity?: string }>();
+  const date = todayJakarta();
+
+  const menu = useQuery({
+    queryKey: canteenKeys.menu,
+    queryFn: () => fetchMenu(canteenId as string),
+    enabled: canteenId !== null,
+  });
+  const logs = useQuery({
+    queryKey: canteenKeys.todayLogs(date),
+    queryFn: () => fetchLogs(canteenId as string, date),
+    enabled: canteenId !== null,
+  });
+
+  const [menuItemId, setMenuItemId] = useState<string>(
+    typeof params.menuItemId === 'string' ? params.menuItemId : '',
+  );
+  const [quantity, setQuantity] = useState<string>(
+    typeof params.quantity === 'string' ? params.quantity.replace(/\D/g, '') : '',
+  );
+  const [discountPrice, setDiscountPrice] = useState('');
+  const [deadline, setDeadline] = useState<Date | null>(null);
+  const [clock, setClock] = useState('');
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [photo, setPhoto] = useState<PreparedPhoto | null>(null);
+  const [errors, setErrors] = useState<Partial<Record<string, ListingFormErrorKey>>>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const items = menu.data?.filter((item) => item.is_active) ?? [];
+  const selected = items.find((item) => item.id === menuItemId) ?? null;
+
+  function selectItem(id: string) {
+    setMenuItemId(id);
+    // Prefill with today's logged leftover when the field is still empty.
+    const leftover = logs.data?.find((l) => l.menu_item_id === id)?.leftover;
+    if (quantity === '' && leftover && leftover > 0) setQuantity(String(leftover));
+  }
+
+  /** `now` is taken in the press handler so the form logic itself stays pure. */
+  async function submit(now: number) {
+    if (submitting) return;
+    setSubmitError(null);
+    const parsed = listingFormSchema(selected?.normal_price ?? 0, now).safeParse({
+      menuItemId,
+      quantity,
+      discountPrice,
+      deadline: deadline ?? undefined,
+      title,
+      description,
+    });
+    if (!parsed.success) {
+      setErrors(listingFormErrors(parsed.error));
+      return;
+    }
+    setErrors({});
+    setSubmitting(true);
+    let photoPath: string | null = null;
+    try {
+      photoPath = photo && canteenId ? await uploadListingPhoto(canteenId, photo) : null;
+      await createListing({ ...parsed.data, photoPath });
+      releasePhoto(photo);
+      void queryClient.invalidateQueries({ queryKey: ['canteen'] });
+      void queryClient.invalidateQueries({ queryKey: ['listings'] });
+      router.replace('/canteen');
+    } catch (error) {
+      // Don't leave an unused photo behind when the listing was rejected.
+      if (photoPath) void removeUploadedPhoto(photoPath).catch(() => undefined);
+      const message = error instanceof Error ? error.message : '';
+      setSubmitError(
+        message === 'photo.errors.tooLarge' || message === 'photo.errors.upload'
+          ? t(message)
+          : rpcErrorText(t, error),
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const back = (
+    <Button
+      label={t('common.back')}
+      variant="link"
+      onPress={() => (router.canGoBack() ? router.back() : router.replace('/canteen'))}
+    />
+  );
+
+  if (menu.isPending || logs.isPending) {
+    return (
+      <Screen>
+        <Loading />
+      </Screen>
+    );
+  }
+  if (menu.isError || logs.isError) {
+    return (
+      <Screen>
+        {back}
+        <ErrorState
+          onRetry={() => {
+            void menu.refetch();
+            void logs.refetch();
+          }}
+        />
+      </Screen>
+    );
+  }
+  if (items.length === 0) {
+    return (
+      <Screen>
+        {back}
+        <EmptyState title={t('menu.emptyTitle')} message={t('menu.emptyMessage')} />
+      </Screen>
+    );
+  }
+
+  const percent =
+    selected && /^\d+$/.test(discountPrice)
+      ? discountPercent(selected.normal_price, Number(discountPrice))
+      : 0;
+
+  return (
+    <Screen>
+      {back}
+      <Title subtitle={t('createListing.subtitle')}>{t('createListing.title')}</Title>
+
+      <Text style={styles.label} nativeID="listing-item-label">
+        {t('createListing.menuItem')}
+      </Text>
+      <View
+        style={styles.chips}
+        accessibilityRole="radiogroup"
+        aria-labelledby="listing-item-label"
+      >
+        {items.map((item) => {
+          const active = item.id === menuItemId;
+          return (
+            <Pressable
+              key={item.id}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: active }}
+              accessibilityLabel={t('createListing.menuItemA11y', {
+                name: item.name,
+                price: formatRupiah(item.normal_price),
+              })}
+              onPress={() => selectItem(item.id)}
+              style={[styles.chip, active && styles.chipActive]}
+              testID={`listing-item-${item.id}`}
+            >
+              <Text style={[styles.chipLabel, active && styles.chipLabelActive]}>{item.name}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {errors.menuItemId ? <FieldError text={t(errors.menuItemId)} /> : null}
+
+      <TextField
+        label={t('createListing.quantity')}
+        value={quantity}
+        onChangeText={(text) => setQuantity(text.replace(/\D/g, ''))}
+        keyboardType="number-pad"
+        inputMode="numeric"
+        maxLength={5}
+        error={
+          errors.quantity
+            ? t(errors.quantity, { max: formatCount(10000, i18n.language) })
+            : undefined
+        }
+        testID="listing-quantity"
+      />
+      <TextField
+        label={
+          selected
+            ? t('createListing.discountPriceWithNormal', {
+                normal: formatRupiah(selected.normal_price),
+              })
+            : t('createListing.discountPrice')
+        }
+        value={discountPrice}
+        onChangeText={(text) => setDiscountPrice(text.replace(/\D/g, ''))}
+        keyboardType="number-pad"
+        inputMode="numeric"
+        maxLength={8}
+        error={
+          errors.discountPrice
+            ? t(errors.discountPrice, { normal: formatRupiah(selected?.normal_price ?? 0) })
+            : undefined
+        }
+        testID="listing-price"
+      />
+      {percent > 0 ? (
+        <Text style={styles.muted}>{t('listings.savePercent', { percent })}</Text>
+      ) : null}
+
+      <Text style={styles.label} nativeID="listing-deadline-label">
+        {t('createListing.deadline')}
+      </Text>
+      <View style={styles.chips} role="group" aria-labelledby="listing-deadline-label">
+        {QUICK_DEADLINES.map((minutes) => (
+          <Pressable
+            key={minutes}
+            accessibilityRole="button"
+            onPress={() => {
+              setDeadline(deadlineFromNow(minutes, Date.now()));
+              setClock('');
+            }}
+            style={styles.chip}
+            testID={`listing-deadline-${minutes}`}
+          >
+            <Text style={styles.chipLabel}>
+              {minutes < 60
+                ? t('createListing.inMinutes', { minutes })
+                : t('createListing.inHours', { count: minutes / 60 })}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      <TextField
+        label={t('createListing.clock')}
+        value={clock}
+        onChangeText={(text) => {
+          setClock(text);
+          setDeadline(deadlineFromClock(text, Date.now()));
+        }}
+        placeholder={t('createListing.clockPlaceholder')}
+        keyboardType="numbers-and-punctuation"
+        maxLength={5}
+        error={errors.deadline ? t(errors.deadline) : undefined}
+        testID="listing-clock"
+      />
+      {deadline ? (
+        <Text style={styles.muted} testID="listing-deadline-preview">
+          {t('createListing.deadlinePreview', {
+            time: formatDateTime(deadline.toISOString(), i18n.language),
+          })}
+        </Text>
+      ) : null}
+
+      <TextField
+        label={t('createListing.titleField')}
+        value={title}
+        onChangeText={setTitle}
+        placeholder={selected?.name}
+        maxLength={120}
+        error={errors.title ? t(errors.title) : undefined}
+      />
+      <TextField
+        label={t('createListing.description')}
+        value={description}
+        onChangeText={setDescription}
+        multiline
+        maxLength={1000}
+        error={errors.description ? t(errors.description) : undefined}
+      />
+
+      <Text style={styles.label}>{t('createListing.photo')}</Text>
+      <ImageDropzone value={photo} onChange={setPhoto} disabled={submitting} />
+
+      {submitError ? <FieldError text={submitError} testID="listing-submit-error" /> : null}
+      <Button
+        label={t('createListing.submit')}
+        onPress={() => void submit(Date.now())}
+        loading={submitting}
+        testID="listing-submit"
+      />
+    </Screen>
+  );
+}
+
+function FieldError({ text, testID }: { text: string; testID?: string }) {
+  return (
+    <Text style={styles.error} role="alert" testID={testID}>
+      {text}
+    </Text>
+  );
+}
+
+const styles = StyleSheet.create({
+  label: { ...typography.label, color: colors.text },
+  muted: { ...typography.caption, color: colors.textMuted },
+  error: { ...typography.body, color: colors.danger },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  chip: {
+    minHeight: layout.minTouchTarget - 4,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipLabel: { ...typography.label, color: colors.text },
+  chipLabelActive: { color: colors.onPrimary },
+});
