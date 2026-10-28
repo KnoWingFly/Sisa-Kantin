@@ -84,6 +84,12 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
+      foreignKeyName: "listings_canteen_id_fkey"
+      columns: ["canteen_id"]
+isOneToOne: false
+      referencedRelation: "canteens"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "listings_menu_item_canteen_fkey"
       columns: ["menu_item_id","canteen_id"]
 isOneToOne: false
@@ -183,7 +189,35 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "cancel_order":
+{ Args: { "p_order_id": string }; Returns: undefined
+                           },
+"confirm_pickup":
+{ Args: { "p_code": string }; Returns: {
+              "listing_title": string,"order_id": string,"quantity": number,"total_due": number,"unit_discount_price": number
+            }[]
+                           },
+"create_listing":
+{ Args: { "p_description"?: string,"p_discount_price": number,"p_menu_item_id": string,"p_photo_path"?: string,"p_pickup_deadline": string,"p_quantity": number,"p_title"?: string }; Returns: string
+                           },
+"get_canteen_today_summary":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "leftover": number,"listed_portions": number,"logged_items": number,"picked_up_portions": number,"produced": number,"reserved_portions": number
+            }[]
+                           },
+"get_my_orders":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "canteen_name": string,"created_at": string,"id": string,"listing_id": string,"listing_title": string,"picked_up_at": string,"pickup_code": string,"pickup_deadline": string,"quantity": number,"status": Database["public"]['Enums']["order_status"],"unit_discount_price": number,"unit_normal_price": number
+            }[]
+                           },
+"reserve_listing":
+{ Args: { "p_listing_id": string,"p_quantity": number }; Returns: {
+              "order_id": string,"pickup_code": string,"quantity": number,"unit_discount_price": number
+            }[]
+                           },
+"upsert_daily_logs":
+{ Args: { "p_entries": Json,"p_log_date": string }; Returns: number
+                           }
           }
           Enums: {
             "app_language": "id"|"en","listing_status": "draft"|"active"|"closed"|"expired","order_status": "reserved"|"picked_up"|"expired"|"cancelled","user_role": "student"|"canteen"|"admin"
