@@ -19,8 +19,10 @@ export function RoleTabs({ tabs }: { tabs: TabDef[] }) {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
-        tabBarLabelStyle: { fontSize: 13, fontWeight: '600' },
+        // 12px keeps five labels (canteen) readable at 375px wide.
+        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
         tabBarIconStyle: { display: 'none' },
+        tabBarItemStyle: { paddingHorizontal: 0 },
         // Screens render their own <Title>, so the navigator header is hidden.
         headerShown: false,
       }}
