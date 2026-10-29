@@ -4,6 +4,8 @@ module.exports = {
     {
       displayName: 'unit',
       preset: 'jest-expo',
+      // Reanimated's documented Jest setup: load its web implementation in tests.
+      resolver: 'react-native-reanimated/jest/resolver',
       testMatch: ['<rootDir>/tests/unit/**/*.test.ts?(x)', '<rootDir>/src/**/*.test.ts?(x)'],
       setupFilesAfterEnv: ['<rootDir>/tests/setup/unit.ts'],
       moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
@@ -12,7 +14,9 @@ module.exports = {
       // Web-only components (*.web.tsx) rendered with react-dom in jsdom.
       displayName: 'web',
       preset: 'jest-expo/web',
+      resolver: 'react-native-reanimated/jest/resolver',
       testMatch: ['<rootDir>/tests/web/**/*.test.ts?(x)'],
+      setupFiles: ['<rootDir>/tests/setup/match-media.ts'],
       setupFilesAfterEnv: ['<rootDir>/tests/setup/unit.ts'],
       moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
     },
