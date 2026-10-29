@@ -9,14 +9,14 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 - [x] Phase 5: Photo-to-listing AI, impact dashboards, feature freeze
 - [x] Phase 6: Hardening, E2E, UAT prep, optional model comparison
 - [ ] Phase 7: Deploy readiness, demo, report, ethics reflection
-- [~] Redesign (DESIGN.md + menu-owned photos): Step 0, D1 and D2 done; D3 next (see "Redesign" below)
+- [x] Redesign (DESIGN.md + menu-owned photos): Step 0 and D1 to D4 done (see "Redesign" below)
 
 **Next:** Phase 7 (waiting for the user to commit Phase 6 and say "continue"). Feature freeze is in effect.
 
 ## Redesign
 
 Stages: [x] Step 0 preflight · [x] D1 design system, shell, auth, settings · [x] D2 student screens ·
-[ ] D3 menu photo feature · [ ] D4 canteen/admin screens, polish. Commit bodies use `Refs: redesign-Dn`.
+[x] D3 menu photo feature · [x] D4 canteen/admin screens, polish. Commit bodies use `Refs: redesign-Dn`.
 
 ### Baseline before any redesign change (2026-10-29)
 
@@ -36,6 +36,97 @@ passed. Not a code regression; if it recurs, check `docker ps` for `supabase_edg
 
 Tooling: `.claude/commands/desgin-check.md` renamed to `design-check.md`; `/resume` now also reads
 DESIGN.md; `/commit-msgs` writes `Refs: redesign-Dn` for redesign stages.
+
+### D3: menu-owned photos (2026-10-29) — done, waiting for commit
+
+**Built**
+
+- SPEC §3, §6, §7B and §11 were updated first.
+- Migration `20261102000100_menu_photos.sql`:
+  - `menu_items.photo_path` and `menu_items.description`, with CHECKs (own canteen folder; at most
+    200 characters, clean text) and column grants;
+  - a backfill from each item's latest listing photo;
+  - `create_listing` without a photo parameter: it snapshots the menu photo, and the menu
+    description is the editable default;
+  - storage allows `<canteen>/menu/`, and a referenced object can no longer be deleted, renamed or
+    overwritten.
+- `generate-listing-draft` accepts `menu/` paths; every check is unchanged.
+- **Menu screen:** 56 px thumbnails, an inline active switch, and "Tambah menu" opening a Sheet
+  (photo first with Replace and Remove, "Isi dari foto", name, price, category, description,
+  active). Nothing is saved until Save.
+- **Create listing:** no upload. It shows the item's photo, prefills the description, and has a live
+  "Hemat X%" preview and a sticky Publish bar.
+- `npm run seed:photos` (local only; `supabase/seed-images/`).
+
+**Verified:** see the final verification below (D3 and D4 were closed together).
+
+### D4: canteen and admin screens, brand, polish (2026-10-29) — done, waiting for commit
+
+**Built**
+
+- **Dashboard:** StatTiles, incoming orders, and offers with thumbnails, a stock meter and a
+  countdown.
+- **Daily log:** thumbnails, −/+ number fields, a leftover chip, and a sticky Save bar with the
+  unsaved count.
+- **Confirm pickup:** a large code field, an error box, and a success card with a check animation.
+- **Predictions:** cards with View-based bars, a discount badge, and the simulated and
+  low-confidence notes.
+- **Admin impact:** StatTiles and per-canteen bars.
+- **Brand mark:** a leaf on a plate (`assets/brand/*.svg`, rendered by
+  `scripts/generate-brand-assets.sh`) for the icon, adaptive icon, splash and favicon. iOS uses the
+  PNG icon.
+- **Docs:** README.md and docs/DEMO.md (new), plus docs/SETUP.md (§0 seed photos and the stack
+  restart, §2a the menu-photo migration and deploy order, §5c the smoke test) and docs/UAT.md
+  (C2, C5, C7, C8).
+
+**Final verification (real output seen, after all D3/D4 fixes)**
+
+| gate | result |
+|---|---|
+| `npm run typecheck` | PASS |
+| `npm run lint` | PASS |
+| `npm test` | PASS, 401 tests in 31 suites (D2: 383) |
+| `npm run test:db` | PASS, 309 pgTAP tests in 10 files (new `010_menu_photos`: 35) |
+| `npm run test:integration` | PASS, 32 tests (Storage API delete/move of referenced photos, the snapshot copy, foreign `menu/` upload) |
+| `npm run check:functions` | PASS |
+| `npm run web:build` | PASS; `dist/` has no service-role, `sk-or-` or OpenRouter key strings (one supabase-js library prefix check only) |
+| `npm run e2e` | PASS, 10 tests: the photo is dropped in the menu form, the offer is created with no upload ("Hemat 43%"), the student sees the real photo, reserve, confirm and impact |
+
+**Not run, by owner instruction:** `npm run shots`, the design-reviewer and /design-check for D3/D4
+(the owner reviews the UI personally).
+
+**Reviews**
+
+- security (D3): every invariant passes after the fixes. Rename and overwrite of referenced
+  objects are now blocked as well, with behavioural Storage API tests. Accepted risks are in
+  DECISIONS.
+- spec-guardian (D3/D4): the three must-fix items (positional daily-log rows, SETUP §5c, PROGRESS)
+  and the smaller ones are fixed; the magic-number lint is recorded as deferred.
+- `npm audit --omit=dev` (report only): 3 high and 11 low, all transitive through the Expo CLI and
+  config chain, Zod (memory use with oversized constrained collections) and deepmerge. Fixing them
+  needs dependency bumps; left for the owner to decide.
+
+**Known limitations**
+
+- Photos that were replaced, removed or uploaded only for the AI become orphans in storage
+  (accepted for the demo).
+- A canteen racing its own delete against create_listing can leave a listing without its object
+  (the student sees the placeholder).
+- The shared description blacklist misses a few invisible code points; see DECISIONS for which.
+- Magic numbers are not lint-enforced yet.
+- After `supabase db reset` the local edge runtime container can stop; restart the stack.
+- Playwright's Chromium had to be reinstalled during this run because the cache was removed.
+
+**Manual steps for you (outside the repo)**
+
+1. Push the new migration to the hosted project (docs/SETUP.md §2 and §2a).
+2. Redeploy the `generate-listing-draft` Edge Function (§5c) so it accepts `menu/` photo paths.
+3. Redeploy the web app on Vercel. Do this together with steps 1 and 2: an old build calls
+   create_listing with the removed photo parameter.
+4. Optional: add real food photos (local demo: `supabase/seed-images/` + `npm run seed:photos`;
+   hosted: upload them in the app's Menu form).
+5. Fix the typo in your own uncommitted edit of `supabase/demo/hosted-demo.sql` line 97
+   (`student1@dem1o.test`).
 
 ### D2: student screens (2026-10-29) — done, waiting for commit
 
@@ -89,7 +180,7 @@ DESIGN.md; `/commit-msgs` writes `Refs: redesign-Dn` for redesign stages.
 - No 360px overflow check was run (the owner reviews the UI); layouts use wrapping rows and `minWidth: 0`.
 - The success ticket shows in the sticky footer, which can be tall on short phones (it scrolls with
   the page content area above it).
-- The duplicate feature `PriceTag`/`CountdownText` remain for the canteen dashboard until D4.
+- The duplicate feature `PriceTag`/`CountdownText` were removed in D4.
 
 ### D1: design system, shell, auth, settings (2026-10-29) — done, waiting for commit
 

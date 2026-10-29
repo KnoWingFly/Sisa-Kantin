@@ -615,3 +615,128 @@ Checked with `npm view` and the official docs on 2026-10-29 before installing an
   motion; screen readers always get the final value). The visual is a row of up to 12 leaf icons,
   with "+N" for more. The impact unit test now waits for the count-up to finish: a timing change, same
   assertions.
+
+## 2026-10-29 (Redesign D3: menu-owned photos)
+
+- **SPEC updated first** (§3, §6, §7B, §11): menu items own the photo and a short description;
+  listings snapshot `photo_path` and take the menu description as an editable default; the AI draft
+  fills the menu form (name, category, description) and nothing is saved until Save.
+- **Migration** `20261102000100_menu_photos.sql`:
+  - `menu_items.photo_path`: a CHECK pins it to the row's own canteen folder, either
+    `<canteen>/menu/<file>` (new) or `<canteen>/<file>` (older listing photos copied by the backfill),
+    image extensions only, and at most one `menu/` level;
+  - `menu_items.description`: at most 200 characters, with the same cleanliness rule as listing
+    descriptions;
+  - column grants for both columns; `canteen_id` is still not updatable;
+  - `listings_photo_path_owner` and the storage insert/update name regex accept the optional `menu/`
+    segment.
+- **create_listing:** the old 7-argument overload is dropped and the new one has no photo
+  parameter. The photo is always the menu item's `photo_path` (still checked to exist in the
+  caller's folder: `PHOTO_MISSING`). The description is `p_description` when it is given (`''` clears
+  it), otherwise the menu description. Validation, error codes, `SECURITY DEFINER`,
+  `search_path = ''` and the grants are unchanged.
+- **Backfill** is a function, `private.backfill_menu_photos()`, so the rule (most recent listing that
+  has a photo; never overwrite an existing menu photo) is testable. The migration runs it once.
+- **Storage reads are unchanged:** students still see only photos referenced by listings they can
+  see (active ones). An unlisted menu photo is private to its canteen and admins.
+- **Never delete a referenced object:** the storage delete policy now also requires that no listing
+  and no menu item references the object, so this is a database rule, not just UI behaviour. The app
+  itself never deletes photos: replaced, removed or AI-only uploads become orphans, which is accepted
+  for this demo (a later cleanup job could remove objects with no references).
+- **Edge Function** `generate-listing-draft` keeps its name and every check; only `PHOTO_PATH` accepts
+  an optional `menu/` segment. The canteen-folder check is unchanged.
+- **Menu form:** a Sheet (full screen on phones, a dialog on desktop). The order is photo
+  (ImageDropzone, or the saved photo with Replace and Remove), "Isi dari foto", name, price,
+  category, description and active. A new photo is uploaded at most once (for the AI draft or on
+  Save). The AI draft's category now fills the category field, so the old "not saved" category note
+  is gone. Remove saves the item without a photo but leaves the stored object alone.
+- **Create listing** has no upload and no AI. It shows the chosen item's photo (or a hint to add one on
+  the Menu page), prefills the description, and shows a live PriceTag "Hemat X%" preview. Its D4
+  visuals (Chips, sticky Publish bar) were done here too, since the screen was being rewritten.
+- **Seed photos:** `npm run seed:photos` (local only) uploads `supabase/seed-images/<slug>.<ext>` to
+  `<canteen>/menu/<slug>.<ext>`, sets the menu photo, and gives simulated offers of that item the
+  photo. Nothing is downloaded. Without files nothing changes and the placeholders show.
+- **Tests whose intent moved:**
+  - "photo must be in the caller's canteen folder" (003) is now checked on `menu_items` (a CHECK
+    violation), because create_listing no longer accepts a path;
+  - the "photo must exist" and "messy text with a real photo" tests (004) set the menu photo first;
+  - `create-listing-ai.test.tsx` was split into `menu-form.test.tsx` (upload, AI success and failure,
+    replace and remove, upload error) and `create-listing.test.tsx` (no upload, default and edited
+    description, the "Hemat" preview).
+- **D3 security review fixes:**
+  - The storage update policy (used for rename/move and overwrite) now has the same "not referenced
+    by a listing or menu item" condition as delete; before, a canteen could move or overwrite a
+    referenced photo.
+  - Behavioural tests through the Storage API: a referenced object survives delete and move, an
+    unreferenced own object can be deleted, and another canteen cannot delete it.
+  - New pgTAP checks: the update policy, a SQL rename of a referenced object, and that API users
+    cannot run the backfill.
+  - The PHOTO_MISSING message now points to re-uploading on the Menu page.
+- **Accepted risks (D3):**
+  - A canteen racing its own delete against `create_listing` (between the existence check and the
+    insert) could leave a listing without its object; the student then sees the placeholder. Only the
+    canteen can do this, to itself. A real fix needs a trigger on `storage.objects`, which hosted
+    Supabase does not allow.
+  - `menu_items_select` lets signed-in users read active items, including the `photo_path` and
+    `description` strings of unlisted items. The image bytes stay private.
+  - The shared description blacklist (listings and menus) does not cover U+2028/2029, C1 controls,
+    U+00AD, U+061C, U+180E or U+2060–2064. Widen it in all three places (the two CHECKs and
+    `private.clean_listing_text`) in a later migration.
+
+## 2026-10-29 (Redesign D4: canteen and admin screens, brand, polish)
+
+- **Owner instruction:** the owner reviews the UI personally, so `npm run shots`, the design-reviewer
+  and /design-check were not run for D3/D4. Every other gate was.
+- **Dashboard:**
+  - four StatTiles (2 × 2 on phones, one row on wide screens);
+  - incoming orders and active offers side by side on desktop, stacked on phones;
+  - offers show their photo thumbnail, a stock meter and the countdown pill.
+- **Daily log:**
+  - each row has the menu thumbnail and a live leftover chip (orange when there is leftover to
+    rescue);
+  - produced and sold use −/+ buttons around a typed number field, because typing "20" is faster
+    than 20 taps; the field keeps its label, keyboard "next" order and testIDs;
+  - the form owns its Screen so the sticky Save bar can show the unsaved row count.
+- **Confirm pickup:** a large code field (the `code` type style), an error box with an icon, and a
+  success card with a check animation (ZoomIn; none with reduced motion) and the amount due on a
+  tinted panel.
+- **Predictions:** cards with two View-based bars (suggested production in blue, expected leftover
+  in decorative orange), the suggested discount as a discount badge, a low-confidence warning with
+  an icon, and the "Belum cukup data" state as a neutral badge.
+- **Admin impact:** StatTiles plus a per-canteen list with a View-based bar relative to the top
+  canteen.
+- **PhotoThumb** renders the placeholder without a signed-URL query when there is no path, so lists
+  of photo-less items make no storage calls.
+- **Removed duplicates:** `features/listings/PriceTag`, `features/listings/CountdownText` and
+  `features/impact/StatTile`; the shared ui components replace them.
+- **Sheet on web** opens without the Modal fade. React Native Web keeps the dialog
+  `visibility: hidden` until a CSS animation ends, which made the menu dialog invisible to
+  Playwright and in paused (background) pages. Native keeps the fade.
+- **Brand assets:**
+  - the mark is a leaf on a plate on the brand blue gradient (no UMN logo), with sources in
+    `assets/brand/*.svg`, rendered by `scripts/generate-brand-assets.sh` (rsvg-convert);
+  - sizes follow the Expo docs (docs.expo.dev/develop/user-interface/splash-screen-and-app-icon):
+    1024 × 1024 opaque `icon.png`; 1024 adaptive foreground, background and monochrome (content
+    inside the safe zone); 1024 transparent splash image with `imageWidth` 120; 48 × 48 favicon;
+  - iOS now uses the PNG icon (allowed by the docs) instead of the template's Icon Composer file
+    (`assets/expo.icon`, which still shows the Expo symbol). The template folder is left in place,
+    unused.
+- **Wide dialog collapse (found by e2e):** React Native Web compiles `flex: 0` to `flex: 0 1 0%`. The
+  zero basis collapsed the desktop Sheet to 0 px high (the scrim showed, the dialog did not). The
+  panel now uses `flexGrow: 0, flexShrink: 1, flexBasis: 'auto'`. No other `flex: 0` remains.
+- **Spec-guardian fixes (D3/D4):**
+  - Daily log values are keyed by menu item id, not by position. Before, adding or switching menu
+    items while the Catatan tab stayed mounted could save numbers under the wrong item; a
+    regression test covers it.
+  - The AI draft description cap is 200 in the Edge Function (prompt and schema) and the client,
+    the same as `menu_items.description`, instead of 300 with a silent cut.
+  - Replace keeps the saved photo until a new one is chosen ("Pakai foto lama" cancels); only
+    Remove clears it. Covered by a test.
+  - A failed load of today's logs no longer blocks Create listing (the logs only prefill the
+    quantity).
+  - The e2e photo checks are scoped to the real image (no `…-placeholder` for that item), because
+    tab screens stay mounted behind the current one.
+  - SETUP §5c and DEMO describe the menu-photo flow and where the local AI key goes.
+- **Deferred again: the magic-number lint.** `no-raw-styles` enforces colours and font names. The
+  screens now use spacing, radius and opacity tokens, but a reliable numeric-literal rule (allowing
+  0, ratios such as 16 / 10, and percentages) is not written yet. It is a known gap, not a claim.

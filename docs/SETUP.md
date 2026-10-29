@@ -51,6 +51,25 @@ npm run e2e
 Local demo accounts (seed only, password `DemoPass123!`): `student1@demo.test`, `student2@demo.test`,
 `canteen.a@demo.test` (Kantin Demo A), `canteen.b@demo.test` (Kantin Demo B), `admin@demo.test`.
 
+Optional real food photos for the local demo: put files named after the menu items in
+`supabase/seed-images/` (see the README there), then run the following after every `demo:reset`.
+It is local only and downloads nothing:
+
+```bash
+npm run seed:photos
+```
+
+If the Edge Function integration tests return HTTP 503 after a `db reset`, the local edge runtime
+container stopped; restart the stack:
+
+```bash
+npx supabase stop
+```
+
+```bash
+npx supabase start
+```
+
 ## 1. Create the hosted Supabase project
 
 1. Create a project at https://supabase.com/dashboard (region close to Jakarta, e.g. Singapore).
@@ -75,6 +94,26 @@ npx supabase db push
 `expire-overdue` job; if the push fails on `create extension pg_cron`, enable **pg_cron** under
 Database > Extensions (or Integrations > Cron) in the dashboard and push again. **Do not** run `supabase/seed.sql` against the hosted project
 (it creates demo accounts with a published password). For demo accounts on the hosted project, see §4b.
+
+### 2a. Redesign migration: menu photos (`20261102000100_menu_photos.sql`)
+
+The push above also applies this migration. It:
+
+- adds `menu_items.photo_path` and `menu_items.description`;
+- copies each menu item's most recent listing photo into its menu photo;
+- changes `create_listing`: there is no photo parameter any more, because the photo comes from
+  the menu item;
+- allows uploads to `<canteen_id>/menu/`, and blocks deleting a photo that a listing or menu item
+  still uses.
+
+Deploy order:
+
+1. push the migration;
+2. redeploy the `generate-listing-draft` Edge Function (§5c), which now accepts `menu/` paths;
+3. redeploy the web app.
+
+An old web build calls `create_listing` with `p_photo_path` and would fail between steps 1 and 3,
+so do them together.
 
 ## 3. Auth settings (dashboard)
 
@@ -201,9 +240,10 @@ runtime caches imported modules. `npm run check:functions` type-checks and lints
    npx supabase functions deploy generate-listing-draft
    ```
    `ALLOWED_ORIGINS` (§5b) applies to this function too.
-4. Smoke test: as canteen staff, open Create offer, add a photo, press "Isi dari foto (AI)". A draft fills the
-   title and description; nothing is published until you press "Terbitkan". Without a key the button shows
-   "Layanan AI sedang tidak tersedia" and the form still works.
+4. Smoke test: as canteen staff, open **Menu** → "Ubah" (or "Tambah menu"), add a photo, and press
+   "Isi dari foto (AI)". A draft fills the name, category and description; nothing is saved until you
+   press "Simpan perubahan" (or "Tambah"). Without a key the button shows "Layanan AI sedang tidak
+   tersedia" and the form still saves by hand. Create offer has no photo upload: it uses the menu photo.
 
 Data note: free models may be run by providers that log or train on inputs. The function sends only the
 photo and the UI language (no names, emails or ids); don't use photos that show people or private notes.
