@@ -99,14 +99,14 @@ isOneToOne: false
                   ]
                 },"menu_items": {
                   Row: {
-                    "canteen_id": string,"category": string,"created_at": string,"id": string,"is_active": boolean,"name": string,"normal_price": number
+                    "canteen_id": string,"category": string,"created_at": string,"description": string | null,"id": string,"is_active": boolean,"name": string,"normal_price": number,"photo_path": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "canteen_id": string,"category"?: string,"created_at"?: string,"id"?: string,"is_active"?: boolean,"name": string,"normal_price": number
+                    "canteen_id": string,"category"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name": string,"normal_price": number,"photo_path"?: string | null
                   }
                   Update: {
-                    "canteen_id"?: string,"category"?: string,"created_at"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"normal_price"?: number
+                    "canteen_id"?: string,"category"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name"?: string,"normal_price"?: number,"photo_path"?: string | null
                   }
                   Relationships: [
                     {
@@ -201,7 +201,7 @@ isOneToOne: false
 { Args: { "p_kind": string,"p_limit": number,"p_user_id": string }; Returns: boolean
                            },
 "create_listing":
-{ Args: { "p_description"?: string,"p_discount_price": number,"p_menu_item_id": string,"p_photo_path"?: string,"p_pickup_deadline": string,"p_quantity": number,"p_title"?: string }; Returns: string
+{ Args: { "p_description"?: string,"p_discount_price": number,"p_menu_item_id": string,"p_pickup_deadline": string,"p_quantity": number,"p_title"?: string }; Returns: string
                            },
 "get_campus_impact":
 { Args: Record<PropertyKey, never>; Returns: {

@@ -40,7 +40,7 @@ insert into public.listings (id, menu_item_id, canteen_id, title, quantity_total
 -- ---------------------------------------------------------------------------
 select ok(not has_function_privilege('anon', 'public.reserve_listing(uuid, integer)', 'EXECUTE'), 'anon cannot reserve');
 select ok(not has_function_privilege('anon', 'public.cancel_order(uuid)', 'EXECUTE'), 'anon cannot cancel');
-select ok(not has_function_privilege('anon', 'public.create_listing(uuid, integer, integer, timestamptz, text, text, text)', 'EXECUTE'), 'anon cannot create listings');
+select ok(not has_function_privilege('anon', 'public.create_listing(uuid, integer, integer, timestamptz, text, text)', 'EXECUTE'), 'anon cannot create listings');
 select ok(not has_function_privilege('anon', 'public.get_my_orders()', 'EXECUTE'), 'anon cannot read orders');
 select ok(not has_function_privilege('authenticated', 'private.expire_overdue()', 'EXECUTE'), 'API users cannot run the expiry job');
 select ok(has_function_privilege('authenticated', 'public.reserve_listing(uuid, integer)', 'EXECUTE'), 'signed-in users can call reserve_listing');
@@ -200,9 +200,10 @@ select throws_ok($$select public.create_listing('e2000000-0000-4000-8000-0000000
 select throws_ok($$select public.create_listing('e2000000-0000-4000-8000-0000000000a1', 0, 10000, now() + interval '1 hour')$$, 'P0001', 'INVALID_QUANTITY', 'quantity must be positive');
 select throws_ok($$select public.create_listing('e2000000-0000-4000-8000-0000000000a1', 5, 10000, now() - interval '1 minute')$$, 'P0001', 'DEADLINE_PASSED', 'deadline must be in the future');
 select throws_ok($$select public.create_listing('e2000000-0000-4000-8000-0000000000a2', 5, 10000, now() + interval '1 hour')$$, 'P0001', 'INVALID_INPUT', 'inactive menu items cannot be listed');
+-- Photos now belong to menu items; a canteen cannot point its menu photo into another folder.
 select throws_ok(
-  $$select public.create_listing('e2000000-0000-4000-8000-0000000000a1', 5, 10000, now() + interval '1 hour', null, null, 'c2000000-0000-4000-8000-0000000000b1/x.jpg')$$,
-  'P0001', 'INVALID_INPUT', 'photo must be in the caller''s canteen folder'
+  $$update public.menu_items set photo_path = 'c2000000-0000-4000-8000-0000000000b1/menu/x.jpg' where id = 'e2000000-0000-4000-8000-0000000000a1'$$,
+  '23514', null, 'photo must be in the caller''s canteen folder'
 );
 select lives_ok(
   $$select public.create_listing('e2000000-0000-4000-8000-0000000000a1', 5, 10000, now() + interval '1 hour')$$,

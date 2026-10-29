@@ -67,7 +67,7 @@ values ('a3000000-0000-4000-8000-0000000000c1', 'f3000000-0000-4000-8000-0000000
 -- Privileges and publication
 -- ---------------------------------------------------------------------------
 select ok(has_function_privilege('authenticated', 'public.cancel_order(uuid)', 'EXECUTE'), 'signed-in users can cancel');
-select ok(has_function_privilege('authenticated', 'public.create_listing(uuid, integer, integer, timestamptz, text, text, text)', 'EXECUTE'), 'signed-in users can call create_listing');
+select ok(has_function_privilege('authenticated', 'public.create_listing(uuid, integer, integer, timestamptz, text, text)', 'EXECUTE'), 'signed-in users can call create_listing');
 select ok(has_function_privilege('authenticated', 'public.get_my_orders()', 'EXECUTE'), 'signed-in users can read their orders');
 select is(
   (select count(*)::int from pg_proc p, aclexplode(p.proacl) a
@@ -160,11 +160,14 @@ select throws_ok(
 );
 
 insert into storage.objects (bucket_id, name) values ('listing-photos', 'c3000000-0000-4000-8000-0000000000a1/real.jpg');
+-- The listing photo comes from the menu item; point it at an object that does not exist.
+update public.menu_items set photo_path = 'c3000000-0000-4000-8000-0000000000a1/menu/missing.jpg'
+  where id = 'e3000000-0000-4000-8000-0000000000a1';
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"d3000000-0000-4000-8000-000000000003","role":"authenticated"}';
 select is(
-  pg_temp.error_of($$select public.create_listing('e3000000-0000-4000-8000-0000000000a1', 3, 10000, now() + interval '1 hour', null, null, 'c3000000-0000-4000-8000-0000000000a1/missing.jpg')$$),
+  pg_temp.error_of($$select public.create_listing('e3000000-0000-4000-8000-0000000000a1', 3, 10000, now() + interval '1 hour')$$),
   'INVALID_INPUT|PHOTO_MISSING', 'the photo must exist in storage'
 );
 select is(
@@ -179,8 +182,13 @@ select is(
   pg_temp.error_of($$select public.create_listing('e3000000-0000-4000-8000-0000000000a2', 3, 10000, now() + interval '1 hour')$$),
   'INVALID_INPUT|MENU_ITEM_INACTIVE', 'inactive items carry their own hint'
 );
+reset role;
+update public.menu_items set photo_path = 'c3000000-0000-4000-8000-0000000000a1/real.jpg'
+  where id = 'e3000000-0000-4000-8000-0000000000a1';
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"d3000000-0000-4000-8000-000000000003","role":"authenticated"}';
 select lives_ok(
-  E'select public.create_listing(''e3000000-0000-4000-8000-0000000000a1'', 3, 10000, now() + interval ''1 hour'', E''\\u202E Nasi\\u0007 Spesial '', E''Enak\\r\\n\\n\\n\\n\\u200BPedas'', ''c3000000-0000-4000-8000-0000000000a1/real.jpg'')',
+  E'select public.create_listing(''e3000000-0000-4000-8000-0000000000a1'', 3, 10000, now() + interval ''1 hour'', E''\\u202E Nasi\\u0007 Spesial '', E''Enak\\r\\n\\n\\n\\n\\u200BPedas'')',
   'create_listing accepts and cleans messy text with a real photo'
 );
 reset role;
