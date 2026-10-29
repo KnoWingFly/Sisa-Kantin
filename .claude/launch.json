@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web-local",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/serve-dist.mjs", "dist-e2e"],
+      "port": 4175,
+      "env": { "PORT": "4175" }
+    }
+  ]
+}
