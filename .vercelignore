@@ -1,0 +1,7 @@
+# Local-only build and test output (dist-e2e holds a build for the local stack).
+dist-e2e/
+test-results/
+playwright-report/
+coverage/
+supabase/.temp/
+supabase/.branches/

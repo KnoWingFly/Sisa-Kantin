@@ -37,6 +37,7 @@ supabase/.branches
 coverage/
 test-results/
 playwright-report/
+dist-e2e/
 
 # misc
 npm-debug.*
