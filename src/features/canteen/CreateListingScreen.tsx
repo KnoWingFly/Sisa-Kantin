@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -16,7 +16,7 @@ import {
   type PreparedPhoto,
 } from '@/features/photos/imageProcessing';
 import { discountPercent, formatCount, formatDateTime, formatRupiah } from '@/lib/format';
-import { rpcErrorText } from '@/lib/rpcErrors';
+import { rpcErrorKey, rpcErrorText } from '@/lib/rpcErrors';
 import { colors, layout, radius, spacing, typography } from '@/theme';
 
 import { canteenKeys, createListing, fetchLogs, fetchMenu, todayJakarta } from './api';
@@ -108,8 +108,11 @@ export function CreateListingScreen() {
   }
 
   /** `now` is taken in the press handler so the form logic itself stays pure. */
+  // A ref, not state: two taps in one frame must not publish two offers.
+  const submitInFlight = useRef(false);
+
   async function submit(now: number) {
-    if (submitting) return;
+    if (submitting || submitInFlight.current) return;
     setSubmitError(null);
     const parsed = listingFormSchema(selected?.normal_price ?? 0, now).safeParse({
       menuItemId,
@@ -124,6 +127,7 @@ export function CreateListingScreen() {
       return;
     }
     setErrors({});
+    submitInFlight.current = true;
     setSubmitting(true);
     let uploadedNow: string | null = null;
     try {
@@ -137,6 +141,14 @@ export function CreateListingScreen() {
       void queryClient.invalidateQueries({ queryKey: ['listings'] });
       router.replace('/canteen');
     } catch (error) {
+      if (rpcErrorKey(error) === 'errors.NETWORK') {
+        // The offer may have been created before the connection dropped, so keep
+        // its photo; remember the upload so a retry doesn't upload it again.
+        if (uploadedNow) setUploadedPath(uploadedNow);
+        void queryClient.invalidateQueries({ queryKey: ['canteen'] });
+        setSubmitError(t('createListing.checkDashboard'));
+        return;
+      }
       // Don't leave an unused photo behind when the listing was rejected.
       if (uploadedNow) void removeUploadedPhoto(uploadedNow).catch(() => undefined);
       const message = error instanceof Error ? error.message : '';
@@ -146,6 +158,7 @@ export function CreateListingScreen() {
           : rpcErrorText(t, error),
       );
     } finally {
+      submitInFlight.current = false;
       setSubmitting(false);
     }
   }
@@ -170,6 +183,7 @@ export function CreateListingScreen() {
       <Screen>
         {back}
         <ErrorState
+          message={rpcErrorText(t, menu.error ?? logs.error)}
           onRetry={() => {
             void menu.refetch();
             void logs.refetch();
@@ -373,7 +387,7 @@ const styles = StyleSheet.create({
   error: { ...typography.body, color: colors.danger },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: {
-    minHeight: layout.minTouchTarget - 4,
+    minHeight: layout.minTouchTarget,
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
     borderRadius: radius.pill,

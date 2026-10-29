@@ -42,11 +42,17 @@ export const predictionKeys = { tomorrow: ['canteen', 'predictions'] as const };
  * mapping turns them into translated text.
  */
 export async function fetchPredictions(): Promise<PredictionsResponse> {
-  const { data, error } = await supabase.functions.invoke('predict-surplus', { body: {} });
+  const { data, error } = await supabase.functions.invoke('predict-surplus', {
+    body: {},
+    timeout: 30_000,
+  });
   if (error) {
     let code = 'UNKNOWN';
     if (error instanceof FunctionsHttpError) {
-      const body: unknown = await (error.context as Response).json().catch(() => null);
+      const response = error.context as Response;
+      // The gateway (verify_jwt) rejects an expired session before the function runs.
+      if (response.status === 401) code = 'UNAUTHENTICATED';
+      const body: unknown = await response.json().catch(() => null);
       const parsed = z.object({ error: z.enum(FUNCTION_ERRORS) }).safeParse(body);
       // The screen has no inputs, so a rejected request is reported as "could not calculate".
       if (parsed.success) {

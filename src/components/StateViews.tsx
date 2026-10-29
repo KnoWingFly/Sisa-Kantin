@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
@@ -5,13 +6,34 @@ import { colors, spacing, typography } from '@/theme';
 
 import { Button } from './Button';
 
+/** After this long, the spinner explains that the connection may be slow. */
+export const SLOW_AFTER_MS = 8_000;
+
 export function Loading({ label }: { label?: string }) {
   const { t } = useTranslation();
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, []);
   const text = label ?? t('common.loading');
   return (
-    <View style={styles.center} accessibilityRole="progressbar" accessibilityLabel={text}>
-      <ActivityIndicator size="large" color={colors.primary} />
-      <Text style={styles.message}>{text}</Text>
+    <View style={styles.center}>
+      <View style={styles.progress} accessibilityRole="progressbar" accessibilityLabel={text}>
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={styles.message}>{text}</Text>
+      </View>
+      {/* Outside the progressbar so screen readers announce it. */}
+      {slow ? (
+        <Text
+          style={styles.message}
+          role="status"
+          accessibilityLiveRegion="polite"
+          testID="loading-slow"
+        >
+          {t('common.slow')}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -49,6 +71,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingVertical: spacing.xxl,
   },
+  progress: { alignItems: 'center', gap: spacing.md },
   title: { ...typography.heading, color: colors.text, textAlign: 'center' },
   errorTitle: { color: colors.danger },
   message: { ...typography.body, color: colors.textMuted, textAlign: 'center' },

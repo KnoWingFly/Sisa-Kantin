@@ -22,14 +22,18 @@ export function ConfirmPickupForm({ confirm }: ConfirmPickupFormProps) {
   const inputRef = useRef<TextInputInstance>(null);
   const code = normalizePickupCode(input);
 
+  // A ref, not state: two taps (or Enter + tap) in one frame must send one request.
+  const inFlight = useRef(false);
+
   async function submit() {
-    if (submitting) return;
+    if (submitting || inFlight.current) return;
     setError(null);
     if (!isValidPickupCode(code)) {
       setError(t('confirm.errors.format'));
       return;
     }
     setSubmitting(true);
+    inFlight.current = true;
     try {
       setResult(await confirm(code));
       setInput('');
@@ -42,6 +46,7 @@ export function ConfirmPickupForm({ confirm }: ConfirmPickupFormProps) {
           : rpcErrorText(t, e),
       );
     } finally {
+      inFlight.current = false;
       setSubmitting(false);
     }
   }

@@ -24,6 +24,7 @@ jest.mock('@/features/listings/useListingRealtime', () => ({ useListingRealtime:
 
 jest.mock('@/features/auth/SessionProvider', () => ({
   SessionProvider: ({ children }: PropsWithChildren) => children,
+  useSessionExpired: () => false,
   useSession: () => ({
     session: mockSession.signedIn ? { user: { id: 'u1' } } : null,
     profile:

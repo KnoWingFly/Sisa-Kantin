@@ -3,20 +3,31 @@ import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { Button, EmptyState, ErrorState, Loading, Screen } from '@/components';
+import { Button, EmptyState, ErrorState, Loading, OfflineBanner, Screen } from '@/components';
 import { getRouteAccess } from '@/features/auth/guards';
 import { SessionProvider, useSession } from '@/features/auth/SessionProvider';
 // Importing '@/i18n' also initialises i18next before any screen renders.
 import { loadStoredLanguage } from '@/i18n';
+// Web only: a visible keyboard focus ring for every control.
+import '@/lib/focusStyle';
 import { isSupabaseConfigured } from '@/lib/supabase';
 
 void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [queryClient] = useState(
-    () => new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000 } } }),
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: { retry: 1, staleTime: 30_000 },
+          // Actions (reserve, confirm, save) fail fast offline instead of waiting
+          // silently and firing later; the user sees the connection message.
+          mutations: { networkMode: 'always' },
+        },
+      }),
   );
   const [languageReady, setLanguageReady] = useState(false);
 
@@ -32,7 +43,10 @@ export default function RootLayout() {
       {isSupabaseConfigured ? (
         <QueryClientProvider client={queryClient}>
           <SessionProvider>
-            <RootNavigator />
+            <View style={styles.root}>
+              <OfflineBanner />
+              <RootNavigator />
+            </View>
           </SessionProvider>
         </QueryClientProvider>
       ) : (
@@ -103,3 +117,5 @@ function RootNavigator() {
     </Stack>
   );
 }
+
+const styles = StyleSheet.create({ root: { flex: 1 } });

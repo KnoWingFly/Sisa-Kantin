@@ -36,6 +36,8 @@ const ERROR_CODES = [
 export async function generateListingDraft(photoPath: string): Promise<ListingDraft> {
   const { data, error } = await supabase.functions.invoke('generate-listing-draft', {
     body: { photoPath },
+    // The function may take up to ~50 s (25 s per attempt, one retry).
+    timeout: 60_000,
   });
   if (error) {
     let code: string = 'AI_UNAVAILABLE';

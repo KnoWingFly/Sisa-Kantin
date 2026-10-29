@@ -6,6 +6,7 @@ import { AppState, Platform } from 'react-native';
 
 import type { Database } from './database.types';
 import { readPublicConfig } from './config';
+import { fetchWithTimeout } from './fetchWithTimeout';
 
 const config = readPublicConfig();
 
@@ -25,6 +26,8 @@ export const supabase = createClient<Database>(
       persistSession: true,
       detectSessionInUrl: false,
     },
+    // A hung request fails after 30 s with the "connection problem" message.
+    global: { fetch: fetchWithTimeout() },
   },
 );
 

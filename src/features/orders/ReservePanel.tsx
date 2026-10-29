@@ -1,12 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components';
 import { formatRupiah } from '@/lib/format';
-import { rpcErrorText } from '@/lib/rpcErrors';
+import { rpcErrorKey, rpcErrorText } from '@/lib/rpcErrors';
 import { colors, layout, radius, spacing, typography } from '@/theme';
 
 import { MAX_PORTIONS_PER_ORDER, orderKeys, reserveListing, type ReserveResult } from './api';
@@ -35,9 +35,17 @@ export function ReservePanel({
   const [quantity, setQuantity] = useState(1);
   const effectiveQuantity = Math.min(Math.max(quantity, 1), Math.max(maxQuantity, 1));
 
+  // A ref, not state: two taps in the same frame must still send one request.
+  const inFlight = useRef(false);
   const mutation = useMutation({
     mutationFn: () => reserve(listingId, effectiveQuantity),
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: orderKeys.mine });
+      void queryClient.invalidateQueries({ queryKey: ['listings'] });
+    },
+    // A dropped connection may hide a reservation that did go through: refresh.
+    onError: (error) => {
+      if (rpcErrorKey(error) !== 'errors.NETWORK') return;
       void queryClient.invalidateQueries({ queryKey: orderKeys.mine });
       void queryClient.invalidateQueries({ queryKey: ['listings'] });
     },
@@ -88,7 +96,9 @@ export function ReservePanel({
 
       {mutation.error ? (
         <Text style={styles.error} role="alert" testID="reserve-error">
-          {rpcErrorText(t, mutation.error)}
+          {rpcErrorKey(mutation.error) === 'errors.NETWORK'
+            ? t('reserve.checkOrders')
+            : rpcErrorText(t, mutation.error)}
         </Text>
       ) : null}
 
@@ -101,7 +111,15 @@ export function ReservePanel({
                 total: formatRupiah(discountPrice * effectiveQuantity),
               })
         }
-        onPress={() => mutation.mutate()}
+        onPress={() => {
+          if (inFlight.current) return;
+          inFlight.current = true;
+          mutation.mutate(undefined, {
+            onSettled: () => {
+              inFlight.current = false;
+            },
+          });
+        }}
         loading={mutation.isPending}
         disabled={disabled}
         testID="reserve-submit"

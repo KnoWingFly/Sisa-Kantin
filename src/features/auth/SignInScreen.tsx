@@ -10,6 +10,7 @@ import { LanguageToggle } from '@/features/settings/LanguageToggle';
 import { colors, typography } from '@/theme';
 
 import { authErrorKey } from './errors';
+import { useSessionExpired } from './SessionProvider';
 import { authFieldErrors, signInSchema, type AuthFieldErrors, type SignInInput } from './schemas';
 
 export function SignInScreen() {
@@ -19,6 +20,7 @@ export function SignInScreen() {
   const [fieldErrors, setFieldErrors] = useState<AuthFieldErrors<SignInInput>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const sessionExpired = useSessionExpired();
   const passwordRef = useRef<TextInputInstance>(null);
 
   async function submit() {
@@ -46,6 +48,11 @@ export function SignInScreen() {
     <Screen>
       <LanguageToggle onChange={(language) => void setAppLanguage(language)} />
       <Title subtitle={t('auth.signInSubtitle')}>{t('auth.signInTitle')}</Title>
+      {sessionExpired ? (
+        <Text style={styles.notice} role="alert" testID="session-expired">
+          {t('errors.UNAUTHENTICATED')}
+        </Text>
+      ) : null}
       <View style={styles.form}>
         <TextField
           label={t('auth.email')}
@@ -96,4 +103,13 @@ export function SignInScreen() {
 const styles = StyleSheet.create({
   form: { gap: 16 },
   formError: { ...typography.body, color: colors.danger },
+  notice: {
+    ...typography.body,
+    color: colors.text,
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 12,
+  },
 });

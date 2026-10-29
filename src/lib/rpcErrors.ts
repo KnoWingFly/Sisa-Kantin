@@ -67,7 +67,7 @@ const MESSAGE_PARAMS = {
   maxAi: 10, // AI_DAILY_LIMIT in supabase/functions/_shared/ai/listingDraft.ts
 };
 
-function field(error: unknown, name: 'message' | 'hint'): string | null {
+function field(error: unknown, name: 'message' | 'hint' | 'code'): string | null {
   if (typeof error !== 'object' || error === null || !(name in error)) return null;
   const value = (error as Record<string, unknown>)[name];
   return typeof value === 'string' ? value : null;
@@ -87,7 +87,14 @@ export function rpcErrorKey(error: unknown): RpcErrorKey {
     if (hint && allowed.includes(hint)) return `errors.${code}_${hint}` as Hinted;
   }
   if (code) return `errors.${code}`;
-  if (/fetch|network/i.test(field(error, 'message') ?? '')) return 'errors.NETWORK';
+  // PostgREST rejects an expired or invalid session with PGRST301-303 ("JWT expired").
+  if (
+    /^PGRST30[1-3]$/.test(field(error, 'code') ?? '') ||
+    /JWT expired/i.test(field(error, 'message') ?? '')
+  ) {
+    return 'errors.UNAUTHENTICATED';
+  }
+  if (/fetch|network|timed out/i.test(field(error, 'message') ?? '')) return 'errors.NETWORK';
   return 'errors.UNKNOWN';
 }
 
