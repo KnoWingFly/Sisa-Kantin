@@ -74,7 +74,7 @@ npx supabase db push
 `db push` applies migrations only. The Phase 2 migration enables `pg_cron` and schedules the
 `expire-overdue` job; if the push fails on `create extension pg_cron`, enable **pg_cron** under
 Database > Extensions (or Integrations > Cron) in the dashboard and push again. **Do not** run `supabase/seed.sql` against the hosted project
-(it creates demo accounts with a published password).
+(it creates demo accounts with a published password). For demo accounts on the hosted project, see §4b.
 
 ## 3. Auth settings (dashboard)
 
@@ -118,6 +118,32 @@ where id = (select id from auth.users where email = 'admin@example.com');
 ```
 
 A canteen account must have a `canteen_id`; other roles must not (a database constraint enforces this).
+
+## 4b. Demo data on the hosted project (optional, for demos and UAT)
+
+`npm run demo:reset` only resets the **local** database. For demo accounts on your deployed app, use
+`supabase/demo/hosted-demo.sql` instead. Never use `supabase/seed.sql` on the hosted project: its password
+is public.
+
+1. Open `supabase/demo/hosted-demo.sql` and copy its contents.
+2. Dashboard > SQL Editor > New query, then paste.
+3. On the line marked `CHANGE ME`, replace `CHANGE-ME-to-your-own-password` with a password of your own
+   (12+ characters). The script refuses to run until you do.
+4. Press **Run**. The result shows "Demo data ready: 5 accounts, 2 canteens, 7 menu items, 5 offers."
+5. Sign in on your web app with `student1@demo.test`, `student2@demo.test`, `canteen.a@demo.test`,
+   `canteen.b@demo.test` or `admin@demo.test` and the password you chose.
+
+It creates Kantin Demo A and B with their menus and 28 days of simulated logs (shown with the
+"Data simulasi" badge), five offers that expire 20 minutes to 4 hours after the run, and the five accounts.
+The canteen accounts get their canteen and the admin gets the admin role.
+
+**Before each demo, run the same script again.** It closes the old demo offers (their orders and impact
+stay), adds five fresh ones, fills in missing logs up to yesterday, and sets the password again. Nothing is
+duplicated. Everything runs in one block, so if a check fails nothing changes.
+
+Anyone who knows that password can sign in to your public site as these accounts, including **admin**.
+Don't reuse a personal password, and don't save the edited query with the password in it. To remove the demo
+accounts after the course, delete them under Authentication > Users.
 
 ## 5. Vercel project
 

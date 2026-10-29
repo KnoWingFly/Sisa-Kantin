@@ -444,3 +444,18 @@ Authorization: Bearer $OPENROUTER_API_KEY        (Supabase secret, Edge Function
 - The predictor comparison depends on the reset date (simulated values hash the date); the numbers above are
   from a reset on 2026-10-28.
 
+
+### Follow-ups after Phase 6 (2026-10-29)
+
+- **Auth rate-limit message names the wait.** Supabase Auth's error carries no retry time, so the message
+  names the limit window, the longest possible wait. Defaults are the same locally (`[auth.rate_limit]`) and
+  hosted: sign-ins + sign-ups are limited per IP address over 5 minutes, confirmation e-mails per hour.
+  The text is "Coba lagi dalam 5 menit" (`AUTH_RATE_WINDOW_MINUTES` / `EMAIL_RATE_WINDOW_MINUTES` in
+  `src/features/auth/errors.ts`; keep them in step with the dashboard if you change the limits). It says
+  "from this network" because a shared campus Wi-Fi shares one counter.
+- **Hosted demo data:** `supabase/demo/hosted-demo.sql` is run by the owner in the SQL Editor (never by
+  Claude). It recreates the local demo world on the hosted project with a password the owner chooses; the
+  public local password and the placeholder are refused. It can be rerun: old demo offers are closed, not
+  deleted, so orders and impact survive. All demo logs and offers are `is_simulated` and show the badge.
+  Tested on a fresh local database without the seed: placeholder refused; two runs gave no duplicates;
+  all five accounts signed in with the new password and the right role; the public password was rejected.

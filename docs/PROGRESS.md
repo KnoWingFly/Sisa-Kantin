@@ -455,3 +455,16 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 - Before `npm run e2e`: the local stack must be running (`npx supabase start`).
 - Before a demo or UAT session: `npm run demo:reset`.
 - Hosted (recommended): JWT expiry 900 s (docs/SETUP.md §3).
+
+**Follow-up fixes (2026-10-29, after the Phase 6 close)**
+
+- Sign-in/sign-up rate-limit messages now say how long to wait: 5 minutes for attempts, 60 minutes for
+  confirmation e-mails, per network. Unit-tested in id and en.
+- Hosted demo data: `supabase/demo/hosted-demo.sql` (docs/SETUP.md §4b) gives the deployed app the same demo
+  accounts and data, with a password you choose. `npm run demo:reset` stays local-only. Tested end to end on
+  the local stack.
+- Manual step for you: run the script in the hosted project's SQL Editor after setting your password.
+- Verified: typecheck, lint PASS; `npm test` 281/281 on two consecutive full runs. One earlier full run had
+  a single timeout (5 s) in `resilience.test.tsx` › session expiry, and that run also reported a
+  force-exited worker. The file passes in 1.6 s in isolation (3/3). Known flaky under memory pressure; the
+  root cause is not found yet. `test:db` 274/274 PASS. `web:build` PASS.

@@ -14,9 +14,12 @@ feedback form at the end. The app is in Indonesian by default; the button names 
    npm run demo:reset
    ```
    (Seeded offers expire 20 minutes to 4 hours after the reset. Run it again if Home is empty.)
-2. Serve the app locally (`npx expo start --web`). The demo accounts exist only in the local seed. For a
-   test on the deployed Vercel app, first create the accounts there (docs/SETUP.md §4).
-3. Hand out accounts (password `DemoPass123!`, **local demo only**):
+2. Choose where testers work:
+   - **Locally:** `npx expo start --web`, with `npm run demo:reset` (step 1). The password is `DemoPass123!`.
+   - **On the deployed Vercel app:** run `supabase/demo/hosted-demo.sql` in the hosted project's SQL Editor
+     (docs/SETUP.md §4b). The password is the one you set there. Run it again before each session to get
+     fresh offers.
+3. Hand out accounts (password as in step 2):
 
    | Role | Account |
    |---|---|
