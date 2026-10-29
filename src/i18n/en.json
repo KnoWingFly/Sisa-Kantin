@@ -44,12 +44,15 @@
       "invalidCredentials": "Wrong email or password.",
       "userExists": "This email is already registered. Please sign in.",
       "weakPassword": "Password is too weak. Try mixing letters, numbers and symbols.",
-      "rateLimited": "Too many attempts. Wait a moment and try again.",
       "network": "Cannot reach the server. Check your internet connection.",
       "emailNotConfirmed": "Your email is not confirmed yet. Check your inbox first.",
       "signupDisabled": "Sign-ups are currently closed.",
       "invalidEmail": "This email address cannot be used. Try another one.",
-      "unknown": "Could not process the request. Please try again."
+      "unknown": "Could not process the request. Please try again.",
+      "rateLimited_one": "Too many sign-in or sign-up attempts from this network. Try again in {{count}} minute.",
+      "rateLimited_other": "Too many sign-in or sign-up attempts from this network. Try again in {{count}} minutes.",
+      "emailRateLimited_one": "Too many confirmation e-mails were sent. Try again in {{count}} minute.",
+      "emailRateLimited_other": "Too many confirmation e-mails were sent. Try again in {{count}} minutes."
     }
   },
   "settings": {

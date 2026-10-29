@@ -44,12 +44,13 @@
       "invalidCredentials": "Email atau kata sandi salah.",
       "userExists": "Email ini sudah terdaftar. Silakan masuk.",
       "weakPassword": "Kata sandi terlalu lemah. Coba gabungkan huruf, angka, dan simbol.",
-      "rateLimited": "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.",
       "network": "Tidak bisa terhubung ke server. Cek koneksi internet kamu.",
       "emailNotConfirmed": "Email kamu belum dikonfirmasi. Cek kotak masuk email kamu dulu.",
       "signupDisabled": "Pendaftaran sedang ditutup.",
       "invalidEmail": "Alamat email ini tidak bisa dipakai. Coba alamat lain.",
-      "unknown": "Gagal memproses permintaan. Coba lagi, ya."
+      "unknown": "Gagal memproses permintaan. Coba lagi, ya.",
+      "rateLimited_other": "Terlalu banyak percobaan masuk atau daftar dari jaringan ini. Coba lagi dalam {{count}} menit, ya.",
+      "emailRateLimited_other": "Terlalu banyak email konfirmasi terkirim. Coba lagi dalam {{count}} menit, ya."
     }
   },
   "settings": {

@@ -1,8 +1,20 @@
+import type { TFunction } from 'i18next';
+
+/**
+ * Supabase Auth limit windows (defaults, the same locally in supabase/config.toml
+ * [auth.rate_limit] and on hosted projects): sign-ins + sign-ups are counted per
+ * IP address over 5 minutes, confirmation e-mails per hour. The API does not say
+ * how long is left, so the message names the window (the longest wait).
+ */
+export const AUTH_RATE_WINDOW_MINUTES = 5;
+export const EMAIL_RATE_WINDOW_MINUTES = 60;
+
 type AuthErrorKey =
   | 'auth.errors.invalidCredentials'
   | 'auth.errors.userExists'
   | 'auth.errors.weakPassword'
   | 'auth.errors.rateLimited'
+  | 'auth.errors.emailRateLimited'
   | 'auth.errors.network'
   | 'auth.errors.emailNotConfirmed'
   | 'auth.errors.signupDisabled'
@@ -27,8 +39,9 @@ export function authErrorKey(error: unknown): AuthErrorKey {
     case 'weak_password':
       return 'auth.errors.weakPassword';
     case 'over_request_rate_limit':
-    case 'over_email_send_rate_limit':
       return 'auth.errors.rateLimited';
+    case 'over_email_send_rate_limit':
+      return 'auth.errors.emailRateLimited';
     case 'email_not_confirmed':
       return 'auth.errors.emailNotConfirmed';
     case 'signup_disabled':
@@ -44,4 +57,16 @@ export function authErrorKey(error: unknown): AuthErrorKey {
     return 'auth.errors.network';
   }
   return 'auth.errors.unknown';
+}
+
+/** Translated text for an Auth error, with the wait time for rate limits. */
+export function authErrorText(t: TFunction, error: unknown): string {
+  const key = authErrorKey(error);
+  if (key === 'auth.errors.rateLimited') {
+    return t(key, { count: AUTH_RATE_WINDOW_MINUTES });
+  }
+  if (key === 'auth.errors.emailRateLimited') {
+    return t(key, { count: EMAIL_RATE_WINDOW_MINUTES });
+  }
+  return t(key);
 }

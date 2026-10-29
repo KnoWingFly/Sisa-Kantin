@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase';
 import { LanguageToggle } from '@/features/settings/LanguageToggle';
 import { colors, typography } from '@/theme';
 
-import { authErrorKey } from './errors';
+import { authErrorText } from './errors';
 import {
   DISPLAY_NAME_MAX,
   authFieldErrors,
@@ -54,12 +54,12 @@ export function SignUpScreen() {
         },
       });
       if (error) {
-        setFormMessage({ text: t(authErrorKey(error)), isError: true });
+        setFormMessage({ text: authErrorText(t, error), isError: true });
       } else if (!data.session) {
         setFormMessage({ text: t('auth.confirmEmailSent'), isError: false });
       }
     } catch (error) {
-      setFormMessage({ text: t(authErrorKey(error)), isError: true });
+      setFormMessage({ text: authErrorText(t, error), isError: true });
     } finally {
       setSubmitting(false);
     }

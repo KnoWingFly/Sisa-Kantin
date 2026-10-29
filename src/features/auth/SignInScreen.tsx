@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase';
 import { LanguageToggle } from '@/features/settings/LanguageToggle';
 import { colors, typography } from '@/theme';
 
-import { authErrorKey } from './errors';
+import { authErrorText } from './errors';
 import { useSessionExpired } from './SessionProvider';
 import { authFieldErrors, signInSchema, type AuthFieldErrors, type SignInInput } from './schemas';
 
@@ -35,10 +35,10 @@ export function SignInScreen() {
     setSubmitting(true);
     try {
       const { error } = await supabase.auth.signInWithPassword(parsed.data);
-      if (error) setFormError(t(authErrorKey(error)));
+      if (error) setFormError(authErrorText(t, error));
       // On success the session provider updates and the route guards redirect.
     } catch (error) {
-      setFormError(t(authErrorKey(error)));
+      setFormError(authErrorText(t, error));
     } finally {
       setSubmitting(false);
     }

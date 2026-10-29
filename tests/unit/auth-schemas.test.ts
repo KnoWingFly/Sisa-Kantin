@@ -1,4 +1,5 @@
-import { authErrorKey } from '@/features/auth/errors';
+import { authErrorKey, authErrorText } from '@/features/auth/errors';
+import i18n from '@/i18n';
 import { authFieldErrors, signInSchema, signUpSchema } from '@/features/auth/schemas';
 import { readPublicConfig } from '@/lib/config';
 
@@ -57,6 +58,7 @@ describe('authErrorKey', () => {
     [{ code: 'email_exists' }, 'auth.errors.userExists'],
     [{ code: 'weak_password' }, 'auth.errors.weakPassword'],
     [{ code: 'over_request_rate_limit' }, 'auth.errors.rateLimited'],
+    [{ code: 'over_email_send_rate_limit' }, 'auth.errors.emailRateLimited'],
     [{ code: 'email_not_confirmed' }, 'auth.errors.emailNotConfirmed'],
     [{ code: 'signup_disabled' }, 'auth.errors.signupDisabled'],
     [{ code: 'email_address_invalid' }, 'auth.errors.invalidEmail'],
@@ -65,6 +67,25 @@ describe('authErrorKey', () => {
     ['not an object', 'auth.errors.unknown'],
   ])('%j -> %s', (error, key) => {
     expect(authErrorKey(error)).toBe(key);
+  });
+});
+
+describe('authErrorText', () => {
+  it('tells how long to wait after hitting a rate limit', () => {
+    const id = i18n.getFixedT('id');
+    expect(authErrorText(id, { code: 'over_request_rate_limit' })).toBe(
+      'Terlalu banyak percobaan masuk atau daftar dari jaringan ini. Coba lagi dalam 5 menit, ya.',
+    );
+    expect(authErrorText(id, { code: 'over_email_send_rate_limit' })).toBe(
+      'Terlalu banyak email konfirmasi terkirim. Coba lagi dalam 60 menit, ya.',
+    );
+    const en = i18n.getFixedT('en');
+    expect(authErrorText(en, { code: 'over_request_rate_limit' })).toBe(
+      'Too many sign-in or sign-up attempts from this network. Try again in 5 minutes.',
+    );
+    expect(authErrorText(en, { code: 'invalid_credentials' })).toBe(
+      en('auth.errors.invalidCredentials'),
+    );
   });
 });
 
