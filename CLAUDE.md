@@ -29,7 +29,7 @@ app/ routes · src/features/<feature>/ · src/lib/ · src/i18n/{id,en}.json · s
 
 ## Hard rules: security
 1. RLS on every public table; default deny; no USING (true) on writes.
-2. No secrets in the client. Only EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY may be public. The service-role key and the OpenRouter key never appear in app code.
+2. No secrets in the client. Only EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY may be public, plus the non-secret dev-only flag EXPO_PUBLIC_DEV_GALLERY (set only by the screenshot build, never on Vercel). The service-role key and the OpenRouter key never appear in app code.
 3. No SQL string building. Use supabase-js builders or parameterized RPC. SQL functions: SET search_path = '', schema-qualified objects, SECURITY DEFINER only when needed, REVOKE ALL ... FROM PUBLIC then grant narrowly.
 4. Roles are never self-selected. New users are student. Users cannot change their own role or canteen_id (trigger or column privileges, with a test).
 5. Business rules (stock, deadline, status transitions, ownership) live in the database or Edge Functions, never only in the UI.
@@ -56,3 +56,15 @@ type(scope): imperative summary, max 72 chars; blank line; bullet body (what cha
 Types: feat, fix, test, docs, chore, refactor, build, ci, perf, style, security.
 Scopes: auth, db, rls, orders, listings, logs, predictions, ai, impact, i18n, ui, web, config, docs, tests, security.
 Group changes into logical commits, one concern each. For each commit print the exact `git add` paths and the message in a code block, in the order to run them.
+
+## Design (see DESIGN.md)
+- Read DESIGN.md before any UI work and after any context compaction. It is the source of truth for look and motion.
+- All colors, fonts, spacing, radii and shadows come from src/theme. No raw hex colors, font names or magic numbers in app/ or src/ outside src/theme (a Jest test enforces this).
+- Use the shared components in src/components/ui. Use the single Icon wrapper; never import an icon package directly in screens.
+- Every screen must work in light and dark, in Indonesian and English, at 390px and 1280px width.
+- Run /design-check before closing any UI work. Review the Playwright screenshots (npm run shots) with Read and fix visible problems.
+
+## Updated product decisions (redesign)
+- Menu items own the photo. The Tambah menu / Ubah menu form has the ImageDropzone and the AI "Isi dari foto" action. Create listing (Buat penawaran) has NO photo upload; it uses the menu item's photo.
+- listings.photo_path stays as a snapshot copied from the menu item when the listing is created, so existing student photo access rules keep working. Never delete a storage object that any listing references.
+- menu_items gains photo_path and description (nullable, max 200 chars). The listing description is prefilled from the menu item and editable.
