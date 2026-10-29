@@ -75,7 +75,8 @@
     "check:functions": "deno check --config supabase/functions/predict-surplus/deno.json supabase/functions/predict-surplus/index.ts && deno check --config supabase/functions/generate-listing-draft/deno.json supabase/functions/generate-listing-draft/index.ts && deno lint supabase/functions",
     "eval:predictor": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/evaluate-predictor.ts",
     "demo:reset": "node scripts/reset-demo.mjs",
-    "shots": "playwright test -c playwright.shots.config.ts"
+    "shots": "playwright test -c playwright.shots.config.ts",
+    "seed:photos": "node scripts/seed-menu-photos.mjs"
   },
   "private": true
 }
