@@ -1,12 +1,27 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, EmptyState, ErrorState, Loading, Screen, Title } from '@/components';
+import {
+  AppText,
+  Badge,
+  Button,
+  Card,
+  CountdownPill,
+  EmptyState,
+  ErrorState,
+  FadeIn,
+  Icon,
+  PhotoThumb,
+  Screen,
+  ScreenHeader,
+  SkeletonCard,
+  StatTile,
+  StockMeter,
+} from '@/components';
 import { SimulatedBadge } from '@/components/SimulatedBadge';
 import { useSession } from '@/features/auth/SessionProvider';
-import { CountdownText } from '@/features/listings/CountdownText';
 import {
   formatCount,
   formatDateTime,
@@ -14,8 +29,8 @@ import {
   formatTime,
   isTodayInJakarta,
 } from '@/lib/format';
-import { makeStyles } from '@/theme';
 import { rpcErrorText } from '@/lib/rpcErrors';
+import { makeStyles } from '@/theme';
 
 import { canteenKeys, fetchCanteenListings, fetchIncomingOrders, fetchTodaySummary } from './api';
 import { useCanteenRealtime } from './useCanteenRealtime';
@@ -51,23 +66,32 @@ export function DashboardScreen() {
     void listings.refetch();
     void incoming.refetch();
   };
+  const count = (value: number | undefined) => formatCount(value ?? 0, i18n.language);
 
   return (
-    <Screen>
-      <Title>{t('canteen.dashboardTitle')}</Title>
-      <Button
-        label={t('canteen.createListing')}
-        onPress={() => router.push('/canteen/listing/new')}
-        testID="dashboard-create-listing"
-      />
-      <Button
-        label={t('predictions.open')}
-        variant="secondary"
-        onPress={() => router.push('/canteen/predictions')}
-        testID="dashboard-predictions"
-      />
+    <Screen refreshing={summary.isRefetching} onRefresh={retry}>
+      <ScreenHeader title={t('canteen.dashboardTitle')} />
+      <View style={styles.actions}>
+        <Button
+          label={t('canteen.createListing')}
+          icon="plus"
+          onPress={() => router.push('/canteen/listing/new')}
+          testID="dashboard-create-listing"
+        />
+        <Button
+          label={t('predictions.open')}
+          icon="sparkles"
+          variant="secondary"
+          onPress={() => router.push('/canteen/predictions')}
+          testID="dashboard-predictions"
+        />
+      </View>
+
       {anyPending ? (
-        <Loading />
+        <View style={styles.grid} aria-hidden>
+          <SkeletonCard />
+          <SkeletonCard />
+        </View>
       ) : anyError ? (
         <ErrorState
           message={rpcErrorText(t, summary.error ?? listings.error ?? incoming.error)}
@@ -76,129 +100,155 @@ export function DashboardScreen() {
       ) : (
         <>
           <View style={styles.tiles} accessibilityRole="summary">
-            <Tile label={t('canteen.summary.logged')} value={summary.data?.logged_items ?? 0} />
-            <Tile label={t('canteen.summary.listed')} value={summary.data?.listed_portions ?? 0} />
-            <Tile
-              label={t('canteen.summary.reserved')}
-              value={summary.data?.reserved_portions ?? 0}
-            />
-            <Tile
-              label={t('canteen.summary.pickedUp')}
-              value={summary.data?.picked_up_portions ?? 0}
-            />
+            <View style={styles.tileCell}>
+              <StatTile
+                label={t('canteen.summary.logged')}
+                value={count(summary.data?.logged_items)}
+                icon="clipboard-list"
+              />
+            </View>
+            <View style={styles.tileCell}>
+              <StatTile
+                label={t('canteen.summary.listed')}
+                value={count(summary.data?.listed_portions)}
+                icon="store"
+              />
+            </View>
+            <View style={styles.tileCell}>
+              <StatTile
+                label={t('canteen.summary.reserved')}
+                value={count(summary.data?.reserved_portions)}
+                icon="ticket"
+              />
+            </View>
+            <View style={styles.tileCell}>
+              <StatTile
+                label={t('canteen.summary.pickedUp')}
+                value={count(summary.data?.picked_up_portions)}
+                icon="circle-check"
+              />
+            </View>
           </View>
 
-          <Text style={styles.section} role="heading" aria-level={2}>
-            {t('canteen.incomingTitle')}
-          </Text>
-          {incoming.data && incoming.data.length > 0 ? (
-            incoming.data.map((order) => (
-              <View key={order.id} style={styles.row}>
-                <View style={styles.flex}>
-                  <Text style={styles.rowTitle}>{order.listings.title}</Text>
-                  <Text style={styles.muted}>
-                    {t('canteen.incomingLine', {
-                      count: order.quantity,
-                      total: formatRupiah(order.quantity * order.unit_discount_price),
-                      // Deadlines can be up to 24 h ahead: show the date when it is not today.
-                      time: isTodayInJakarta(order.listings.pickup_deadline, incoming.dataUpdatedAt)
-                        ? formatTime(order.listings.pickup_deadline, i18n.language)
-                        : formatDateTime(order.listings.pickup_deadline, i18n.language),
-                    })}
-                  </Text>
-                </View>
-              </View>
-            ))
-          ) : (
-            <EmptyState title={t('canteen.incomingEmpty')} />
-          )}
+          <View style={styles.columns}>
+            <View style={styles.column}>
+              <AppText variant="title2" role="heading" aria-level={2}>
+                {t('canteen.incomingTitle')}
+              </AppText>
+              {incoming.data && incoming.data.length > 0 ? (
+                <Card padding="none" style={styles.list}>
+                  {incoming.data.map((order, index) => (
+                    <FadeIn key={order.id} index={index}>
+                      <View style={[styles.row, index > 0 ? styles.divider : null]}>
+                        <View style={styles.rowIcon}>
+                          <Icon name="ticket" color="primary" />
+                        </View>
+                        <View style={styles.flex}>
+                          <AppText variant="bodyStrong" numberOfLines={2}>
+                            {order.listings.title}
+                          </AppText>
+                          <AppText variant="caption" color="textMuted">
+                            {t('canteen.incomingLine', {
+                              count: order.quantity,
+                              total: formatRupiah(order.quantity * order.unit_discount_price),
+                              // Deadlines can be up to 24 h ahead: show the date when not today.
+                              time: isTodayInJakarta(
+                                order.listings.pickup_deadline,
+                                incoming.dataUpdatedAt,
+                              )
+                                ? formatTime(order.listings.pickup_deadline, i18n.language)
+                                : formatDateTime(order.listings.pickup_deadline, i18n.language),
+                            })}
+                          </AppText>
+                        </View>
+                        <Badge label={t('orders.status.reserved')} tone="info" icon="clock" />
+                      </View>
+                    </FadeIn>
+                  ))}
+                </Card>
+              ) : (
+                <EmptyState icon="ticket" title={t('canteen.incomingEmpty')} />
+              )}
+            </View>
 
-          <Text style={styles.section} role="heading" aria-level={2}>
-            {t('canteen.listingsTitle')}
-          </Text>
-          {listings.data && listings.data.length > 0 ? (
-            listings.data.map((listing) => (
-              <View key={listing.id} style={styles.row}>
-                <View style={styles.flex}>
-                  <Text style={styles.rowTitle}>{listing.title}</Text>
-                  <View style={styles.badges}>
-                    {listing.status === 'draft' ? (
-                      <Text style={styles.draft}>{t('canteen.listingStatus.draft')}</Text>
-                    ) : null}
-                    {listing.is_simulated ? <SimulatedBadge /> : null}
-                  </View>
-                  <Text style={styles.muted}>
-                    {t('canteen.stockLine', {
-                      available: listing.quantity_available,
-                      total: listing.quantity_total,
-                      price: formatRupiah(listing.discount_price),
-                    })}
-                  </Text>
-                </View>
-                <CountdownText deadline={listing.pickup_deadline} />
-              </View>
-            ))
-          ) : (
-            <EmptyState title={t('canteen.listingsEmpty')} />
-          )}
+            <View style={styles.column}>
+              <AppText variant="title2" role="heading" aria-level={2}>
+                {t('canteen.listingsTitle')}
+              </AppText>
+              {listings.data && listings.data.length > 0 ? (
+                <Card padding="none" style={styles.list}>
+                  {listings.data.map((listing, index) => (
+                    <View
+                      key={listing.id}
+                      style={[styles.row, index > 0 ? styles.divider : null]}
+                      testID={`dashboard-listing-${listing.id}`}
+                    >
+                      <PhotoThumb path={listing.photo_path} label={listing.title} variant="thumb" />
+                      <View style={styles.flex}>
+                        <AppText variant="bodyStrong" numberOfLines={2}>
+                          {listing.title}
+                        </AppText>
+                        <View style={styles.badges}>
+                          {listing.status === 'draft' ? (
+                            <Badge label={t('canteen.listingStatus.draft')} />
+                          ) : null}
+                          {listing.is_simulated ? <SimulatedBadge /> : null}
+                        </View>
+                        <AppText variant="caption" color="textMuted">
+                          {formatRupiah(listing.discount_price)}
+                        </AppText>
+                        <StockMeter
+                          available={listing.quantity_available}
+                          total={listing.quantity_total}
+                        />
+                      </View>
+                      <CountdownPill deadline={listing.pickup_deadline} />
+                    </View>
+                  ))}
+                </Card>
+              ) : (
+                <EmptyState
+                  icon="store"
+                  title={t('canteen.listingsEmpty')}
+                  action={{
+                    label: t('canteen.createListing'),
+                    onPress: () => router.push('/canteen/listing/new'),
+                  }}
+                />
+              )}
+            </View>
+          </View>
         </>
       )}
     </Screen>
   );
 }
 
-function Tile({ label, value }: { label: string; value: number }) {
-  const styles = useStyles();
-  const { t, i18n } = useTranslation();
-  const shown = formatCount(value, i18n.language);
-  return (
-    <View
-      style={styles.tile}
-      accessible
-      accessibilityLabel={t('canteen.summary.tileA11y', { label, value: shown })}
-    >
-      <Text style={styles.tileValue}>{shown}</Text>
-      <Text style={styles.tileLabel}>{label}</Text>
-    </View>
-  );
-}
-
 const useStyles = makeStyles((t) => ({
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
-  tile: {
-    flexGrow: 1,
-    flexBasis: 140,
-    padding: t.spacing.md,
-    borderRadius: t.radius.lg,
-    backgroundColor: t.colors.surface,
-    borderWidth: 1,
-    borderColor: t.colors.border,
-    gap: t.spacing.xs,
-  },
-  tileValue: { ...t.type.title1, color: t.colors.primary },
-  tileLabel: { ...t.type.caption, color: t.colors.textMuted },
-  section: { ...t.type.title3, color: t.colors.text, marginTop: t.spacing.sm },
+  flex: { flex: 1, minWidth: 0, gap: t.spacing.xs },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
+  grid: { gap: t.spacing.lg },
+  // 2 x 2 on phones, 4 in a row when there is room.
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.md },
+  tileCell: { flexGrow: 1, flexBasis: t.layout.statTileMin, minWidth: '40%' },
+  columns: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.xl },
+  column: { flexGrow: 1, flexBasis: t.layout.listingCardMin, gap: t.spacing.md },
+  list: { gap: 0 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: t.spacing.sm,
+    flexWrap: 'wrap',
+    gap: t.spacing.md,
     padding: t.spacing.md,
-    borderRadius: t.radius.md,
-    backgroundColor: t.colors.surface,
-    borderWidth: 1,
-    borderColor: t.colors.border,
   },
-  flex: { flex: 1, gap: 2 },
-  rowTitle: { ...t.type.label, color: t.colors.text },
+  divider: { borderTopWidth: t.layout.hairline, borderTopColor: t.colors.border },
+  rowIcon: {
+    width: t.layout.thumbSize,
+    height: t.layout.thumbSize,
+    borderRadius: t.radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: t.colors.primarySoft,
+  },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.xs },
-  draft: {
-    ...t.type.caption,
-    fontWeight: '700',
-    color: t.colors.textMuted,
-    backgroundColor: t.colors.surfaceAlt,
-    borderRadius: t.radius.pill,
-    paddingHorizontal: t.spacing.sm,
-    overflow: 'hidden',
-  },
-  muted: { ...t.type.caption, color: t.colors.textMuted },
 }));

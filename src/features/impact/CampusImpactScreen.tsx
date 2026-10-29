@@ -1,14 +1,23 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { EmptyState, ErrorState, Loading, Screen, Title } from '@/components';
+import {
+  AppText,
+  Card,
+  EmptyState,
+  ErrorState,
+  FadeIn,
+  Loading,
+  Screen,
+  ScreenHeader,
+  StatTile,
+} from '@/components';
 import { formatCount, formatRupiah } from '@/lib/format';
 import { rpcErrorText } from '@/lib/rpcErrors';
 import { makeStyles } from '@/theme';
 
 import { type CanteenImpact, fetchCampusImpact, impactKeys, totalsOf } from './api';
-import { StatTile } from './StatTile';
 
 /** Admin dashboard: campus totals and a per-canteen breakdown. */
 export function CampusImpactScreen() {
@@ -28,16 +37,18 @@ export function CampusImpactScreen() {
       formatted: formatCount(row.picked_up_orders, i18n.language),
     }),
   });
+  const most = Math.max(1, ...(impact.data ?? []).map((row) => row.portions_saved));
 
   return (
-    <Screen>
-      <Title subtitle={t('admin.subtitle')}>{t('admin.dashboardTitle')}</Title>
+    <Screen refreshing={impact.isRefetching} onRefresh={() => void impact.refetch()}>
+      <ScreenHeader title={t('admin.dashboardTitle')} subtitle={t('admin.subtitle')} />
       {impact.isPending ? (
         <Loading />
       ) : impact.isError ? (
         <ErrorState message={rpcErrorText(t, impact.error)} onRetry={() => void impact.refetch()} />
       ) : !totals || totals.picked_up_orders === 0 ? (
         <EmptyState
+          icon="chart-column"
           title={t('admin.dashboardEmptyTitle')}
           message={t('admin.dashboardEmptyMessage')}
         />
@@ -47,35 +58,58 @@ export function CampusImpactScreen() {
             <StatTile
               label={t('impact.portions')}
               value={formatCount(totals.portions_saved, i18n.language)}
+              icon="leaf"
               testID="campus-portions"
             />
             <StatTile
               label={t('admin.rupiahSaved')}
               value={formatRupiah(totals.rupiah_saved)}
+              icon="wallet"
               testID="campus-rupiah"
             />
             <StatTile
               label={t('impact.orders')}
               value={formatCount(totals.picked_up_orders, i18n.language)}
+              icon="ticket"
               testID="campus-orders"
             />
           </View>
-          <Text style={styles.section} role="heading" aria-level={2}>
+          <AppText variant="title2" role="heading" aria-level={2}>
             {t('admin.perCanteen')}
-          </Text>
-          {impact.data.map((row) => (
-            <View
-              key={row.canteen_id}
-              style={styles.row}
-              accessible
-              accessibilityLabel={t('admin.rowA11y', { canteen: row.canteen_name, ...parts(row) })}
-              testID={`campus-row-${row.canteen_id}`}
-            >
-              <Text style={styles.rowTitle}>{row.canteen_name}</Text>
-              <Text style={styles.muted}>{t('admin.rowLine', parts(row))}</Text>
-            </View>
-          ))}
-          <Text style={styles.muted}>{t('impact.note')}</Text>
+          </AppText>
+          <Card>
+            {impact.data.map((row, index) => (
+              <FadeIn key={row.canteen_id} index={index}>
+                <View
+                  style={styles.row}
+                  accessible
+                  accessibilityLabel={t('admin.rowA11y', {
+                    canteen: row.canteen_name,
+                    ...parts(row),
+                  })}
+                  testID={`campus-row-${row.canteen_id}`}
+                >
+                  <View style={styles.rowText}>
+                    <AppText variant="bodyStrong" style={styles.flex} numberOfLines={2}>
+                      {row.canteen_name}
+                    </AppText>
+                    <AppText variant="caption" color="textMuted">
+                      {t('admin.rowLine', parts(row))}
+                    </AppText>
+                  </View>
+                  {/* A simple bar (Views, no chart library): portions relative to the top canteen. */}
+                  <View style={styles.track}>
+                    <View
+                      style={[styles.fill, { width: `${(row.portions_saved / most) * 100}%` }]}
+                    />
+                  </View>
+                </View>
+              </FadeIn>
+            ))}
+          </Card>
+          <AppText variant="caption" color="textMuted">
+            {t('impact.note')}
+          </AppText>
         </>
       )}
     </Screen>
@@ -83,16 +117,15 @@ export function CampusImpactScreen() {
 }
 
 const useStyles = makeStyles((t) => ({
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
-  section: { ...t.type.title3, color: t.colors.text, marginTop: t.spacing.sm },
-  row: {
-    gap: 2,
-    padding: t.spacing.md,
-    borderRadius: t.radius.md,
-    backgroundColor: t.colors.surface,
-    borderWidth: 1,
-    borderColor: t.colors.border,
+  flex: { flex: 1, minWidth: 0 },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.md },
+  row: { gap: t.spacing.sm, paddingVertical: t.spacing.sm },
+  rowText: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: t.spacing.sm },
+  track: {
+    height: t.spacing.md,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.surfaceAlt,
+    overflow: 'hidden',
   },
-  rowTitle: { ...t.type.label, color: t.colors.text },
-  muted: { ...t.type.caption, color: t.colors.textMuted },
+  fill: { height: '100%', borderRadius: t.radius.pill, backgroundColor: t.colors.primary },
 }));

@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import { Screen, Title } from '@/components';
+import { Screen, ScreenHeader } from '@/components';
 
 import { confirmPickup } from './api';
 import { ConfirmPickupForm } from './ConfirmPickupForm';
@@ -11,7 +11,7 @@ export function ConfirmPickupScreen() {
   const queryClient = useQueryClient();
   return (
     <Screen width="form">
-      <Title subtitle={t('confirm.subtitle')}>{t('confirm.title')}</Title>
+      <ScreenHeader title={t('confirm.title')} subtitle={t('confirm.subtitle')} />
       <ConfirmPickupForm
         confirm={async (code) => {
           const result = await confirmPickup(code);

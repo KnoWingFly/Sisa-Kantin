@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, TextInput, View, type TextInputInstance } from 'react-native';
+import { View, type TextInputInstance } from 'react-native';
+import Animated, { ZoomIn } from 'react-native-reanimated';
 
-import { Button } from '@/components';
+import { AppText, Button, Card, Icon, TextField, useMotionEnabled } from '@/components';
 import { formatPickupCode, formatRupiah } from '@/lib/format';
 import { rpcErrorCode, rpcErrorText } from '@/lib/rpcErrors';
 import { makeStyles } from '@/theme';
@@ -16,6 +17,7 @@ type ConfirmPickupFormProps = { confirm: (code: string) => Promise<PickupResult>
 export function ConfirmPickupForm({ confirm }: ConfirmPickupFormProps) {
   const styles = useStyles();
   const { t } = useTranslation();
+  const motionEnabled = useMotionEnabled();
   const [input, setInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,28 +63,32 @@ export function ConfirmPickupForm({ confirm }: ConfirmPickupFormProps) {
 
   if (result) {
     return (
-      <View style={styles.success} testID="confirm-success">
-        <Text style={styles.successTitle} role="alert">
+      <Card style={styles.result} testID="confirm-success">
+        <Animated.View entering={motionEnabled ? ZoomIn : undefined} style={styles.check}>
+          <Icon name="check" color="onPrimary" size="xl" />
+        </Animated.View>
+        <AppText variant="title2" color="success" align="center" role="alert">
           {t('confirm.success')}
-        </Text>
-        <Text style={styles.body}>
+        </AppText>
+        <AppText align="center">
           {t('confirm.summary', { title: result.listing_title, count: result.quantity })}
-        </Text>
-        <Text style={styles.due} testID="confirm-due">
-          {t('confirm.amountDue', { total: formatRupiah(result.total_due) })}
-        </Text>
-        <Button label={t('confirm.next')} onPress={next} testID="confirm-next" />
-      </View>
+        </AppText>
+        <View style={styles.dueBox}>
+          <AppText variant="display" align="center" testID="confirm-due">
+            {t('confirm.amountDue', { total: formatRupiah(result.total_due) })}
+          </AppText>
+        </View>
+        <Button label={t('confirm.next')} icon="hash" onPress={next} block testID="confirm-next" />
+      </Card>
     );
   }
 
   return (
-    <View style={styles.form}>
-      <Text style={styles.label} nativeID="confirm-label">
-        {t('confirm.codeLabel')}
-      </Text>
-      <TextInput
+    <Card style={styles.form}>
+      <TextField
         ref={inputRef}
+        label={t('confirm.codeLabel')}
+        size="large"
         value={input}
         onChangeText={(text) => {
           setInput(text.slice(0, 16));
@@ -96,57 +102,60 @@ export function ConfirmPickupForm({ confirm }: ConfirmPickupFormProps) {
         returnKeyType="done"
         maxLength={16}
         placeholder={t('confirm.codePlaceholder')}
-        accessibilityLabel={t('confirm.codeLabel')}
         aria-invalid={error ? true : undefined}
-        style={[styles.input, error ? styles.inputError : null]}
         testID="confirm-input"
         autoFocus
       />
       {code.length > 0 ? (
-        <Text style={styles.preview} testID="confirm-preview">
+        <AppText variant="title3" color="textMuted" align="center" testID="confirm-preview">
           {formatPickupCode(code)}
-        </Text>
+        </AppText>
       ) : null}
       {error ? (
-        <Text style={styles.error} role="alert" testID="confirm-error">
-          {error}
-        </Text>
+        <View style={styles.errorBox}>
+          <Icon name="triangle-alert" color="danger" />
+          <AppText color="danger" role="alert" style={styles.flex} testID="confirm-error">
+            {error}
+          </AppText>
+        </View>
       ) : null}
       <Button
         label={t('confirm.submit')}
+        icon="check"
         onPress={() => void submit()}
         loading={submitting}
         disabled={code.length === 0}
+        block
         testID="confirm-submit"
       />
-    </View>
+    </Card>
   );
 }
 
 const useStyles = makeStyles((t) => ({
-  form: { gap: t.spacing.md },
-  label: { ...t.type.label, color: t.colors.text },
-  input: {
-    ...t.type.code,
-    fontSize: 28,
-    minHeight: t.layout.minTouchTarget + 16,
-    textAlign: 'center',
-    borderWidth: 2,
-    borderColor: t.colors.border,
-    borderRadius: t.radius.md,
-    backgroundColor: t.colors.surface,
-    color: t.colors.text,
+  flex: { flex: 1 },
+  form: { gap: t.spacing.lg, padding: t.spacing.xl },
+  result: { alignItems: 'center', gap: t.spacing.md, padding: t.spacing.xl },
+  check: {
+    width: t.layout.thumbSize + t.spacing.lg,
+    height: t.layout.thumbSize + t.spacing.lg,
+    borderRadius: t.radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: t.colors.success,
   },
-  inputError: { borderColor: t.colors.danger },
-  preview: { ...t.type.caption, color: t.colors.textMuted, textAlign: 'center' },
-  error: { ...t.type.body, color: t.colors.danger },
-  success: {
-    gap: t.spacing.md,
+  dueBox: {
+    alignSelf: 'stretch',
     padding: t.spacing.lg,
-    borderRadius: t.radius.lg,
+    borderRadius: t.radius.md,
     backgroundColor: t.colors.successSoft,
   },
-  successTitle: { ...t.type.title3, color: t.colors.success },
-  body: { ...t.type.body, color: t.colors.text },
-  due: { ...t.type.title1, color: t.colors.text },
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: t.spacing.sm,
+    padding: t.spacing.md,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.dangerSoft,
+  },
 }));
