@@ -38,6 +38,8 @@ coverage/
 test-results/
 playwright-report/
 dist-e2e/
+dist-shots/
+design-shots/
 
 # misc
 npm-debug.*
