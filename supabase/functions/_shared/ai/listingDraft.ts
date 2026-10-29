@@ -24,7 +24,8 @@ export const DEFAULT_MODEL = 'openrouter/free';
 export const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
 export const NAME_MAX = 80;
-export const DESCRIPTION_MAX = 300;
+// Same cap as menu_items.description (the draft fills the menu form).
+export const DESCRIPTION_MAX = 200;
 export const CATEGORY_MAX = 40;
 
 export type Language = 'id' | 'en';
@@ -39,7 +40,8 @@ export type DraftErrorCode =
   | 'AI_INVALID_OUTPUT'
   | 'UNKNOWN';
 
-const PHOTO_PATH = /^([0-9a-f-]{36})\/[A-Za-z0-9_-]{1,180}\.(jpg|jpeg|png|webp)$/;
+// "<canteen>/<file>" (older listing photos) or "<canteen>/menu/<file>" (menu photos).
+const PHOTO_PATH = /^([0-9a-f-]{36})\/(?:menu\/)?[A-Za-z0-9_-]{1,180}\.(jpg|jpeg|png|webp)$/;
 
 export const draftBodySchema = z
   .object({ photoPath: z.string().max(260).regex(PHOTO_PATH) })

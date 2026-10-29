@@ -9,7 +9,7 @@ const draftSchema = z
     draft: z
       .object({
         name: z.string().min(1).max(80),
-        description: z.string().max(300),
+        description: z.string().max(200),
         category: z.string().max(40),
       })
       .strict(),

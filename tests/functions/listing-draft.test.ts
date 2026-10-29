@@ -109,7 +109,7 @@ describe('generate-listing-draft: model output handling (mocked OpenRouter)', ()
     ['oversized name', JSON.stringify({ name: 'x'.repeat(81), description: '', category: '' })],
     [
       'oversized description',
-      JSON.stringify({ name: 'A', description: 'x'.repeat(301), category: '' }),
+      JSON.stringify({ name: 'A', description: 'x'.repeat(201), category: '' }),
     ],
     ['wrong types', JSON.stringify({ name: 1, description: 'B', category: 'C' })],
     ['an array', JSON.stringify([GOOD])],
@@ -288,9 +288,28 @@ describe('generate-listing-draft: access, limits and input', () => {
     expect(d.downloadPhoto).not.toHaveBeenCalled();
   });
 
+  it("accepts a menu photo in the caller's own menu folder", async () => {
+    const d = deps();
+    const menuPath = `${CANTEEN}/menu/3f2c1c6e-2b1a-4c3d-8e9f-0a1b2c3d4e5f.jpg`;
+    await call(d, request({ photoPath: menuPath }));
+    expect(d.downloadPhoto).toHaveBeenCalledWith(menuPath, expect.any(Number));
+  });
+
+  it("rejects a menu photo in another canteen's folder", async () => {
+    const d = deps();
+    const res = await call(
+      d,
+      request({ photoPath: `${OTHER}/menu/3f2c1c6e-2b1a-4c3d-8e9f-0a1b2c3d4e5f.jpg` }),
+    );
+    expect(res).toEqual({ status: 403, body: { error: 'NOT_ALLOWED' } });
+    expect(d.downloadPhoto).not.toHaveBeenCalled();
+  });
+
   it.each([
     [{ photoPath: '../secret.jpg' }],
     [{ photoPath: `${CANTEEN}/sub/dir.jpg` }],
+    [{ photoPath: `${CANTEEN}/menu/sub/dir.jpg` }],
+    [{ photoPath: `${CANTEEN}/menus/dir.jpg` }],
     [{ photoPath: `${CANTEEN}/script.html` }],
     [{ photoPath: PATH, extra: 1 }],
     [{}],
