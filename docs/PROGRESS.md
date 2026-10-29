@@ -9,8 +9,115 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 - [x] Phase 5: Photo-to-listing AI, impact dashboards, feature freeze
 - [x] Phase 6: Hardening, E2E, UAT prep, optional model comparison
 - [ ] Phase 7: Deploy readiness, demo, report, ethics reflection
+- [~] Redesign (DESIGN.md + menu-owned photos): Step 0 and D1 done; D2 next (see "Redesign" below)
 
 **Next:** Phase 7 (waiting for the user to commit Phase 6 and say "continue"). Feature freeze is in effect.
+
+## Redesign
+
+Stages: [x] Step 0 preflight · [x] D1 design system, shell, auth, settings · [ ] D2 student screens ·
+[ ] D3 menu photo feature · [ ] D4 canteen/admin screens, polish. Commit bodies use `Refs: redesign-Dn`.
+
+### Baseline before any redesign change (2026-10-29)
+
+| gate | result |
+|---|---|
+| `npm run typecheck` | PASS |
+| `npm run lint` | PASS |
+| `npm test` | PASS, 281 tests in 22 suites |
+| `npm run test:db` | PASS, 274 pgTAP tests in 9 files |
+| `npm run test:integration` | PASS, 32 tests in 7 suites (see note) |
+| `npm run web:build` | PASS |
+| `npm run e2e` | PASS, 10 tests (2.5 min) |
+
+Note: the first integration run failed 10 Edge Function tests with HTTP 503 because the local stack had
+been started without its edge runtime container. After `npx supabase stop && npx supabase start` all 32
+passed. Not a code regression; if it recurs, check `docker ps` for `supabase_edge_runtime_*`.
+
+Tooling: `.claude/commands/desgin-check.md` renamed to `design-check.md`; `/resume` now also reads
+DESIGN.md; `/commit-msgs` writes `Refs: redesign-Dn` for redesign stages.
+
+### D1: design system, shell, auth, settings (2026-10-29) — done, waiting for commit
+
+**Built**
+
+- `src/theme/`:
+  - `tokens.ts` holds the DESIGN.md §3 colours for light and dark, the spacing, radius and type scale,
+    elevation, motion, opacity, and layout values (1120 content, 640 form, 480 auth, 1024 breakpoint,
+    240 sidebar).
+  - `ThemeProvider` offers System/Light/Dark, saved as `app.theme`.
+  - `makeStyles` and `useTheme`; `ThemeScope` is used by the gallery.
+  - Plus Jakarta Sans is loaded with the splash screen held until it, the language and the theme are
+    ready, so the first frame never shows the wrong theme.
+  - On web the provider sets theme-color, the page background and the focus-ring colour.
+  - `app.json` now has `userInterfaceStyle: automatic` and the brand theme-color.
+- `src/components/ui/`:
+  - Controls: Button, IconButton, Chip, Badge, Card, TextField, Switch, SegmentedControl, Stepper.
+  - States and feedback: Toast, Skeleton/SkeletonCard, EmptyState/ErrorState/Loading, Sheet.
+  - Food and data: PhotoThumb (no-photo placeholder), CountdownPill, PriceTag, StatTile.
+  - Layout and brand: HeroCard, Wordmark, ScreenHeader, Screen, TabBar, Sidebar.
+  - The single `Icon` wraps Lucide (`@react-native-vector-icons/lucide`).
+  - Press and entrance animations are skipped under reduced motion.
+- Every existing screen was migrated to themed styles, so dark mode works everywhere; the screens
+  themselves are redesigned in D2 to D4.
+- Shell:
+  - a bottom tab bar with a pill below 1024px, and a sidebar with language and theme controls at
+    1024px and up;
+  - listing detail, create listing and predictions are hidden tabs (same URLs), so the navigation
+    stays visible, and `FreshOnFocus` mounts them fresh on each visit;
+  - each route sets its own browser tab title.
+- The auth screens use one centred card with a hero header. Settings has a profile card, language and
+  theme SegmentedControls, and sign-out.
+- `/dev/gallery` shows every component in light and dark. It works in development and in the shots
+  build only.
+- `npm run shots` writes design-shots/ at 390 and 1280, light and dark, plus English and a keyboard
+  focus check.
+
+**Verified (real output seen)**
+
+- `npm run typecheck` PASS · `npm run lint` PASS.
+- `npm test` PASS: 373 tests in 29 suites (281 at baseline). New suites:
+  - `theme-contrast`: every pair DESIGN.md §3 lists, plus the pairs the components actually use.
+  - `no-raw-styles`: no hex, rgb or font names outside src/theme.
+  - `theme-persistence`.
+  - `ui-components`: Button, TextField, Switch, EmptyState, ErrorState.
+  - `ui-logic`: the countdown 30-minute threshold and Stepper bounds.
+  - `hidden-routes`.
+  - `dev-gallery-guard`.
+  - Extra router-guard cases.
+- `npm run test:db` PASS: 274 pgTAP tests in 9 files. Nothing under `supabase/` changed.
+- `npm run test:integration`:
+  - PASS, 32/32, in the qa-verifier run during the phase close.
+  - The final rerun had 10 failures, all Edge Function HTTP 503, because the local
+    `supabase_edge_runtime_*` container had stopped. That is an environment issue, not a regression.
+- `npm run web:build` PASS. The production bundle compiles the gallery flag to false.
+- `npm run e2e` PASS: 10 tests, including the layout audit (now 1120 cap plus a sidebar / tab bar
+  check) and the keyboard focus-ring test.
+- `npm run shots`: 26/26 in the design-check run; the final rerun was stopped by the user.
+- Reviews:
+  - design-reviewer: three passes, ending with no high or medium D1 findings.
+  - security: no blocking issues. Guard tests and the e2e-prepare output allowlist were added.
+  - i18n: parity is fine. Five unused keys were removed and three strings were translated.
+  - spec-guardian: a stale-state regression in hidden routes was fixed and tested; the smaller gaps
+    were fixed or recorded in DECISIONS.md.
+
+**Known limitations**
+
+- The magic-number lint (spacing, size and opacity literals) is enforced only from D4 on. The feature
+  screens still contain some literal values until D2 to D4.
+- The "focus ring never clipped" check is a screenshot plus a computed outline style, not a geometry
+  check.
+- `EXPO_PUBLIC_DEV_GALLERY` is a third public variable (not a secret). The owner kept it, and CLAUDE.md
+  rule 2 now allows it.
+- The Jest worker force-exit warning is still there (known since Phase 6).
+- The local edge runtime container can stop after `supabase db reset`. If integration tests return
+  503, run `npx supabase stop && npx supabase start`.
+
+**Manual steps for you**
+
+- Run `npm run shots` and `npm run test:integration` yourself (restart the stack first if the
+  Edge Functions return 503).
+- Never set `EXPO_PUBLIC_DEV_GALLERY` on Vercel.
 
 ## Toolchain (recorded at scaffold, 2026-10-28)
 

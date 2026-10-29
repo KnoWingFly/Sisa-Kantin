@@ -459,3 +459,126 @@ Authorization: Bearer $OPENROUTER_API_KEY        (Supabase secret, Edge Function
   deleted, so orders and impact survive. All demo logs and offers are `is_simulated` and show the badge.
   Tested on a fresh local database without the seed: placeholder refused; two runs gave no duplicates;
   all five accounts signed in with the new password and the right role; the public password was rejected.
+
+## 2026-10-29 (Redesign, Step 0: package verification)
+
+Checked with `npm view` and the official docs on 2026-10-29 before installing anything.
+
+- **Font:** `@expo-google-fonts/plus-jakarta-sans` exists (0.4.2), so DESIGN.md's first choice is used;
+  the Inter fallback (also 0.4.2) is not needed. Loaded with `useFonts` from the already installed
+  `expo-font`; the splash screen is held until fonts, language and theme are ready. If loading fails the
+  app falls back to system fonts (font family is resolved through the theme, never hardcoded in screens).
+- **Icons:** docs.expo.dev/guides/icons says `@expo/vector-icons` "will be deprecated and is not
+  recommended" and links to the `@react-native-vector-icons` migration. That project's README lists
+  Lucide as actively maintained; `@react-native-vector-icons/lucide` 14.0.0 (peer: expo, react,
+  react-native; uses expo-font at runtime with the default import, no config plugin needed; Expo SDK >= 52).
+  It is wrapped in one `Icon` component (src/components/ui/Icon.tsx). Web rendering is verified in D1 in a
+  real browser; if the font does not render on Metro web, fallback is `lucide-react-native` +
+  `react-native-svg` behind the same `Icon` API (decision recorded either way).
+- **Animation:** react-native-reanimated 4.7.1 (with react-native-worklets 0.13.0) is already installed.
+  Its docs: web is supported in plain JS (lower efficiency, fine for our short UI animations); the
+  Worklets Babel plugin must stay on (babel-preset-expo includes it). Reduced motion: `ReduceMotion.System`
+  is the default for `withTiming`/`withSpring`, layout animations jump to the final state when reduced
+  motion is on, and `useReducedMotion()` gives a boolean for choosing simpler effects. We use
+  `useReducedMotion()` to skip press scale, entrance rise and count-up entirely.
+- **Images:** expo-image (installed, 58.0.17) supports web, including `contentFit: 'cover'`, `placeholder`,
+  `transition` (cross-dissolve), `onError` and `cachePolicy` (`memory-disk`). `recyclingKey` is native only.
+  HEIC is not supported on web, which matches our client-side re-encode to JPEG.
+- **Gradients:** `expo-linear-gradient` 58.0.3 is the Expo-SDK-matched package for the hero gradient and
+  the no-photo placeholder; installed with `npx expo install`.
+- **Haptics:** `expo-haptics` 58.0.7 exists but is native-only and the main target is web. Skipped (not
+  worth a dependency for a demo); no haptics are used.
+
+## 2026-10-29 (Redesign D1: design system, shell, auth, settings)
+
+- **Icons verified on web:** `@react-native-vector-icons/lucide` renders on the static web build
+  (checked in the in-app browser on the dev gallery and the tab bar; no console errors). The default
+  (dynamic) import is used, so `npx expo install` added a config plugin that we removed: the plugin is
+  only for the `/static` import and would ship the font twice in native builds.
+- **Theming pattern:** `makeStyles((theme) => ({...}))` returns a hook that builds one StyleSheet per
+  theme object (cached in a WeakMap). Theme objects are cached per scheme and font state, so switching
+  theme rebuilds each sheet once. Every file that used the old static `colors` export was migrated
+  mechanically (old names mapped: background→bg, surfaceMuted→surfaceAlt, primaryPressed→primaryStrong,
+  heading→title3, title→title1); the D2/D4 redesign then restyles each screen.
+- **No wrong-theme flash:** the root layout keeps the splash screen until the saved language, the saved
+  theme (`app.theme` in AsyncStorage, which is localStorage on web) and the fonts are known, so the first
+  painted frame is already right. Web output is `single`, so `app/+html.tsx` is not used. On web the
+  provider also sets `<html>` color-scheme and background, `--focus-ring` and `<meta name="theme-color">`.
+- **Focus ring:** one global `:focus-visible` rule (2px solid, 2px offset) colored by `--focus-ring`.
+  Containers that clip (`overflow: hidden`: the auth card, the wide Sheet panel, photo frames) keep at
+  least 16px padding around focusable controls, and nav items keep padding inside the bar and the
+  sidebar list (4px = 2px ring + 2px offset), so rings stay inside. On web, text inputs use the same
+  global outline; on native, TextField draws its focus as a primary border plus a 1px inset shadow. Verified by the
+  `focus ring on the Menu tab` shot test (keyboard Tab, computed outline `solid`, screenshot).
+- **Token fix from the contrast test:** light `borderStrong` #7A8BB0 measured 2.96:1 on `surfaceAlt`
+  (where it outlines the off Switch track), below 3:1. Changed to #6E82A8 (3.35:1 on surfaceAlt,
+  3.87:1 on surface). All other DESIGN.md pairs, including the previously unverified dark ones, pass.
+- **Extra tokens:** `label` (14/20, 600) for form labels and chips, hero text colors (`onHero`,
+  `onHeroMuted`), `scrim` and `shimmer`. Layout gains `maxFormWidth` 640: forms, settings and auth use a
+  narrower column inside the 1120 content area.
+- **Content width check:** `tests/e2e/layout-a11y.spec.ts` mirrored the old 720px cap; it now mirrors
+  `layout.maxContentWidth` 1120 (same check, new value from DESIGN.md section 5).
+- **Navigation:** expo-router's JS tabs with a custom `tabBar`: our `TabBar` below 1024px and `Sidebar`
+  (`tabBarPosition: 'left'`) at 1024px and up. Tab presses go through the router's `emitter` and
+  `navigateToTab`, exactly like the stock bar. The sidebar footer has short language (ID/EN) and
+  icon-only theme controls; their accessible names stay the full labels.
+- **Document titles:** the router keeps the app name as the tab title in single-page output, so
+  `ScreenHeader`, `Title` and the auth shell set `document.title` to "<screen> · Sisa Kantin" on web.
+- **Dev gallery:** `/dev/gallery` renders every shared component in light and dark side by side. It is
+  enabled in development and in the screenshot build only (`EXPO_PUBLIC_DEV_GALLERY=1`); production
+  builds redirect it to `/`. Its sample text is not translated (developer-only page, never shown to
+  users), which is the one exception to the i18n rule.
+- **Reanimated in Jest:** the documented setup (`resolver: 'react-native-reanimated/jest/resolver'`,
+  `setUpTests()`), plus a `matchMedia` stub for jsdom, which Reanimated reads at import time.
+- **Shared values** use `.get()`/`.set()` (Reanimated 4 API) because the React Compiler lint rule
+  rejects `.value` writes.
+- **Screenshots:** `npm run shots` (playwright.shots.config.ts) builds `dist-shots/` against the local
+  stack, resets the DB like the E2E test, and saves `design-shots/<role>/<route>-<theme>-<width>.png`
+  with reduced motion so animations never appear half-finished. Both folders are gitignored.
+- **Hidden routes inside the tabs (design review fix):** listing detail (`/student/listing/[id]`),
+  create listing (`/canteen/listing/new`) and predictions (`/canteen/predictions`) moved into the
+  `(tabs)` groups as hidden tabs, so the sidebar and tab bar stay on every signed-in screen; URLs are
+  unchanged because `(tabs)` is a route group. The parent item (Home or Dashboard) stays highlighted
+  and `backBehavior="history"` keeps Back working. `app/student/_layout.tsx` and
+  `app/canteen/_layout.tsx` must stay: the root `Stack.Protected` guards match these layout routes by
+  name. Removing them briefly left the role areas unguarded, which `route-guards-router.test.tsx`
+  caught (3 failures) before anything shipped.
+- **Screen columns:** every signed-in screen starts at the same left edge. `form` screens cap at 640px
+  without re-centring, so the title no longer jumps between tabs. `auth` is a centred 480px column.
+- **Shots capture the full page:** React Native Web scrolls inside its own container, so the script grows
+  the viewport to the tallest scroll content (max 6000px) before each capture. Every capture waits for
+  a heading, so a blank or crashed page fails the run. English shots (light theme) are included.
+- **Phase-close reviews (D1):**
+  - **Security:** no blocking defects; nothing under `supabase/` changed. Added router tests for the
+    moved hidden routes (`/canteen/listing/new` and `/canteen/predictions` for a student), for
+    signed-out access to every role area, and for a signed-in user whose profile has not loaded. Added
+    a test that `/dev/gallery` redirects when the flag is off. `scripts/e2e-prepare.mjs` now only
+    accepts `dist-e2e` or `dist-shots` as its output folder, so it can never overwrite the deployable
+    `dist/`.
+  - **Accepted:** the gallery chunk still ships, dead and without data, in the production bundle (the
+    route redirects). Setting `EXPO_PUBLIC_DEV_GALLERY=1` in a deploy environment would enable it, and it
+    would still show only static samples. Never set that variable on Vercel.
+  - **i18n:** removed 5 unused keys (`settings.account/profile/appearance`, `common.copy/copied`);
+    translated the StatTile screen-reader label, the "ID"/"EN" short labels and the document-title
+    pattern; the admin nav item is now "Dampak kampus" / "Campus impact" so it differs from the
+    student "Dampak" tab.
+- **Hidden routes start fresh (spec-guardian fix):** tab screens stay mounted, unlike the old stack
+  screens, so create listing kept stale form state and prefill params, and listing detail could show
+  the previous listing's reservation result. `FreshOnFocus` (src/components/FreshOnFocus.tsx) renders a
+  hidden route only while it is focused and keys it by its params, so every visit mounts fresh and
+  polling and Realtime stop on leave. `ReservePanel` is also keyed by listing id.
+  `tests/unit/hidden-routes.test.tsx` opens create listing twice with different params.
+- **Deferred to later stages (recorded, not forgotten):**
+  - no-raw-styles enforces colours and fonts now; magic-number enforcement (spacing, size, opacity
+    literals) is added in D4, when the D2–D4 screens have been moved to tokens;
+  - the focus-ring "never clipped" check is visual (a screenshot plus a computed outline check), with
+    no geometric check against clipping ancestors;
+  - tab labels use the micro size without uppercase (uppercase short labels read as shouting in
+    Indonesian);
+  - Skeleton pulses its opacity instead of a moving shimmer (cheaper on web, and still under
+    reduced motion), so the `shimmer` token is unused for now.
+- **Layout e2e:** at 1280px the 1120 content cap cannot be exceeded next to the 240px sidebar, so the
+  layout audit now also asserts the shell: a sidebar at 1024px and up, a bottom tab bar below.
+- **`EXPO_PUBLIC_DEV_GALLERY` kept (owner decision, 2026-10-29):** CLAUDE.md rule 2 now allows this
+  non-secret, dev-only flag as a third public variable. Only `playwright.shots.config.ts` sets it;
+  production builds compile it to false. Never set it on Vercel.
