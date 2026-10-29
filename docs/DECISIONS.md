@@ -196,7 +196,8 @@
 - **Web component tests:** a `web` Jest project (`jest-expo/web`, jsdom) renders `ImageDropzone.web.tsx` with
   react-dom and real DOM drop/keyboard events; `npm test` runs `unit` and `web`.
 - **Canteen navigation:** Stack + `(tabs)` like the student area; tabs Dasbor / Catatan / Kode / Menu /
-  Pengaturan (12 px labels, no item padding so all five fit at 375 px). Create listing is pushed on top and
+  Setelan (12 px labels, no item padding so all five fit at 375 px; renamed from "Pengaturan" in Phase 6, see
+  below). Create listing is pushed on top and
   can be opened prefilled from a daily-log row ("Tawarkan N porsi sisa").
 - **IDR always uses Indonesian grouping ("Rp 10.000")** in both languages; other counts use the language's
   grouping (`formatCount`).
@@ -359,3 +360,87 @@ Authorization: Bearer $OPENROUTER_API_KEY        (Supabase secret, Edge Function
 ### Feature freeze
 
 - Phase 5 ends feature work. Phases 6–7 only harden, test, document and prepare the demo.
+
+## 2026-11-02 (Phase 6)
+
+### Predictor comparison (SPEC 7A, optional stage 2): baseline kept
+
+- `npm run eval:predictor` (`scripts/evaluate-predictor.ts` + pure `scripts/predictor-eval.ts`, unit-tested)
+  runs a walk-forward test: for each menu item and each of the last 14 log dates, every method predicts the
+  leftover from logs strictly before that date; methods are compared on the same (item, date) pairs.
+- Candidate: recency-weighted same-weekday average (weights 4/3/2/1 over the last 4 same-weekday logs, at
+  least 2 of them; otherwise the mean of all earlier logs).
+- Adoption rule, fixed before running: at least 10% lower MAE than the baseline **and** lower MAE on a
+  majority of items.
+- Result on the local seed (196 logs, 7 items, held out 2026-10-14..2026-10-27): baseline MAE **1.675**,
+  candidate **1.619** (3.3% lower), candidate better on 4 of 7 items. Not clearly better → **baseline
+  kept**.
+- Caveat: all 196 logs are simulated (a deterministic hash rule plus a Friday bump), only 4 weeks long, so
+  this measures the generator more than real canteens. Rerun the script on a few months of real logs before
+  drawing conclusions.
+
+### E2E (Playwright)
+
+- `npm run e2e` builds the web app against the **local** stack into `dist-e2e/` (`scripts/e2e-prepare.mjs`
+  reads the local URL and public anon key from `supabase status`; refuses non-local URLs), serves it like
+  Vercel (`scripts/serve-dist.mjs`) and resets the local DB in global setup (deterministic, re-runnable).
+  Chromium headless shell from Playwright 1.64.1; runs headless, one worker.
+- `rescue-flow.spec.ts`: canteen logs production → creates an offer with a fixture photo **dropped** on the
+  dropzone (a real `DataTransfer` drop event) → student reserves 2 → canteen types the code in lowercase → student impact shows 2 portions,
+  Rp 14.000.
+- `layout-a11y.spec.ts`: the main screen of every route per role (incl. listing detail and not-found) at 375 px
+  and 1280 px: no sideways scrolling, every control has a non-empty accessible name, touch targets ≥ 44 × 44
+  px, content centred within 720 px on desktop; plus a keyboard-only sign-in that checks the focus ring.
+  Not covered automatically: error/empty/offline variants of each screen, the quality of accessible names and
+  reading order (UAT S12 with a real screen reader), and colour contrast (theme pairs estimated ≥ 4.5:1, not
+  measured by a tool).
+
+### Resilience
+
+- Requests: the Supabase client's fetch fails after 30 s (`src/lib/fetchWithTimeout.ts`) with the
+  "connection problem" message instead of spinning forever; Edge Function calls set their own timeout
+  (predictions 30 s, AI draft 60 s, matching the server's worst case).
+- Offline (web): a banner from TanStack Query's `onlineManager` (browser online/offline events). Queries
+  pause and resume; mutations use `networkMode: 'always'`, so actions fail fast offline rather than firing
+  later by surprise. Native has no connectivity listener (no NetInfo dependency); requests still time out.
+- Slow loading: after 8 s the spinner adds "connection seems slow".
+- Double taps: reserve and confirm also guard with a ref (two presses in one frame send one request); the
+  server is the real guard (atomic stock, one-time codes).
+- Optimistic UI: none. Stock, reservations and pickups are always shown from server responses.
+- Session expiry: PostgREST `PGRST301–303` / "JWT expired" map to "session ended"; when the session ends
+  without the user signing out, the sign-in screen says so and the query cache is cleared.
+
+### Bug-bash fixes and interpretations
+
+- Touch targets: chips on Home (canteen filter) and Create offer were 40 px tall; now `layout.minTouchTarget`.
+- Keyboard focus: a 3 px `:focus-visible` ring in `colors.focus` (#1B5E9E) on every control (web only,
+  `src/lib/focusStyle.web.ts`); the browser default was a 1 px outline.
+- Settings is called **"Setelan"** in Indonesian everywhere (tab, screen title, accessible name): "Pengaturan"
+  did not fit five tabs at 375 px, and a short visible label with a different spoken name would break WCAG
+  2.5.3. English stays "Settings". The canteen "Kode" tab is "Code" in English.
+- Deadline wording unified to "batas waktu ambil". Rolling limits say "dalam 24 jam / 7 hari terakhir"
+  because the database counts rolling windows, not calendar days.
+- IDR keeps dot grouping ("Rp 10.000") in both languages while plain counts follow the language ("10,000" in
+  English). Accepted.
+- Every screen's error view now shows the mapped message (session ended, connection problem, …) instead of
+  a generic one; the predictions function maps a gateway 401 to "session ended" like the AI draft.
+- Confirm pickup placeholder reads "mis. ABCD 2345" so it is not mistaken for a typed code.
+
+### Resilience follow-ups from the security review
+
+- Writes that time out may still have succeeded on the server. After a connection error, reserve refreshes
+  the student's orders and says to check "Pesanan saya" before retrying; Create offer refreshes the
+  dashboard, keeps the uploaded photo (the offer may exist) and says to check the dashboard. No idempotency
+  key (would need a schema change during the freeze); duplicates stay bounded by the 3-order limit, stock and
+  one-time codes.
+- Storage requests get 120 s (2 MiB on slow links); database/auth requests 30 s.
+- The query cache is also cleared when the signed-in user id changes (e.g. another tab), not only on sign-out.
+- A signed-out access token keeps working against PostgREST until it expires (normal Supabase behaviour);
+  the Edge Functions refuse it. Recommended for the hosted project: JWT expiry 900 s (docs/SETUP.md §3).
+- Storage checks the declared content type, not the bytes. Accepted: the bucket is private, files are served
+  with the declared image type, and the AI function sniffs bytes before use.
+- `.vercelignore` keeps `dist-e2e/` and test output out of CLI deploys; E2E global setup refuses non-local
+  stacks like the other scripts.
+- The predictor comparison depends on the reset date (simulated values hash the date); the numbers above are
+  from a reset on 2026-10-28.
+

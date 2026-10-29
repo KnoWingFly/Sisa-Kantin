@@ -7,10 +7,10 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 - [x] Phase 3: Canteen tools (menu, daily log, listings with image upload, confirm pickup, dashboard)
 - [x] Phase 4: Surplus Predictor (baseline) and predictions screen
 - [x] Phase 5: Photo-to-listing AI, impact dashboards, feature freeze
-- [ ] Phase 6: Hardening, E2E, UAT prep, optional model comparison
+- [x] Phase 6: Hardening, E2E, UAT prep, optional model comparison
 - [ ] Phase 7: Deploy readiness, demo, report, ethics reflection
 
-**Next:** Phase 6 (waiting for the user to commit Phase 5 and say "continue"). Feature freeze is in effect.
+**Next:** Phase 7 (waiting for the user to commit Phase 6 and say "continue"). Feature freeze is in effect.
 
 ## Toolchain (recorded at scaffold, 2026-10-28)
 
@@ -363,3 +363,95 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
   browsers to call either function. See docs/SETUP.md §5b and §5c.
 - Local AI testing: put the key in `supabase/functions/.env` and serve the functions with that env file
   (docs/SETUP.md §5c). After adding a function or changing `_shared`, restart the stack.
+
+### Phase 6: Hardening, E2E, UAT prep (2026-11-02) — done
+
+**Built (no new features)**
+
+- E2E with Playwright 1.64.1, run by `npm run e2e`:
+  - `scripts/e2e-prepare.mjs` builds `dist-e2e/` against the local stack only.
+  - Global setup resets the local DB, after refusing any non-local stack.
+  - `rescue-flow.spec.ts`: log production → offer with a photo **dropped** on the dropzone → student
+    reserves 2 → cashier types the code in lowercase → impact 2 / Rp 14.000 / 1.
+  - `layout-a11y.spec.ts`: every route of every role, including listing detail and not-found, at 375 and
+    1280 px. Checks: no sideways scroll, named controls, 44 px targets, 720 px content cap. Plus a
+    keyboard-only sign-in that checks the focus ring.
+- Bug bash fixes:
+  - Touch targets: chips were 40 px.
+  - Visible 3 px keyboard focus ring (web).
+  - "Setelan" replaces "Pengaturan" everywhere, so five tabs fit at 375 px and the spoken name matches the
+    label.
+  - Confirm-code placeholder reads "mis. ABCD 2345".
+  - Every screen's error view shows the mapped message.
+  - Wording: deadline term unified, rolling-window limits phrased accurately, unused keys removed.
+- Resilience:
+  - Requests time out: 30 s (database/auth), 120 s (storage), with per-call budgets for Edge Functions
+    (predictions 30 s, AI draft 60 s).
+  - Offline banner (web); slow-loading hint after 8 s.
+  - Actions fail fast offline (`networkMode: 'always'`).
+  - Ref-based double-tap guards on reserve, confirm and publish.
+  - After a connection drop, reserve and publish refresh the data and say "check before retrying"; publish
+    keeps the photo.
+  - No optimistic UI.
+  - Session expiry: "Sesi kamu sudah berakhir" on sign-in. The cache is cleared on sign-out and on an
+    account change.
+- Security: `tests/integration/security-negative.test.ts` attacks the real HTTP API with signed-in clients,
+  with positive controls and exact error reasons:
+  - role/canteen escalation by a student, through sign-up metadata, and by staff;
+  - students calling canteen/admin RPCs and writing tables directly;
+  - cross-tenant orders, pickup codes, daily logs and AI usage; anon refused (42501);
+  - expired deadline for reserve and confirm; replayed code; cancel after pickup;
+  - uploads: oversized, non-image, another canteen's folder, student;
+  - functions with no token, the anon key, a forged token, or a signed-out token.
+
+  Also added: `.vercelignore`, and a recommendation to set JWT expiry to 900 s (SETUP §3).
+- Model comparison (`npm run eval:predictor`): a walk-forward test over the last 14 days of the seed.
+  Baseline MAE 1.675 vs recency-weighted weekday average 1.619 (3.3% lower, better on 4 of 7 items). That
+  misses the rule fixed in advance (≥ 10% lower MAE and a majority of items), so the **baseline is kept**.
+  All data is simulated (DECISIONS.md).
+- `docs/UAT.md`: student, canteen and admin cases (steps, expected on-screen text, P/F/? column) and a
+  feedback form. `npm run demo:reset` resets local demo data (local only).
+
+**Verified (real output seen)**
+
+- `npm run typecheck` PASS · `npm run lint` PASS · `npm run check:functions` PASS.
+- prettier: all files pass except the untouched scaffold asset `assets/expo.icon/icon.json` (not a gate).
+- `npm test` PASS: 279 tests in 22 suites. New: resilience (timeout, expired-session mapping, offline
+  banner, slow hint, session-expired notice on its own and after a normal sign-out); evaluator (no peeking,
+  trend case, adoption rule); confirm Enter+tap double press; settings label.
+- `npm run test:db` PASS: 9 files, 274 pgTAP tests.
+- `npm run test:integration` PASS: 32 tests in 7 suites (12 new in security-negative).
+- `npm run web:build` PASS. The `dist/` grep found no OpenRouter, service-role, DB URL, JWT secret, `sk-or-`
+  or JWT strings, and no local stack URL.
+- `npm run e2e` PASS headless: 10 tests (1.9 min). **Run twice in a row, both passed**, so it is
+  deterministic and re-runnable.
+- Visual pass: screenshots of every screen at 375 and 1280 px were reviewed. The 40 px chips and the
+  truncated settings tab were fixed. Focus ring confirmed in the browser (3 px #1B5E9E on keyboard focus).
+- Reviews:
+  - security: **no Critical/High**. Fixed: one Medium (negative tests could pass falsely) and the Lows
+    (write timeouts, cache keyed to the user, fetch wrapper URL/signal, global-setup check,
+    `.vercelignore`). Content-type sniffing in storage and the token window are accepted and documented.
+  - i18n: all findings fixed.
+  - spec-guardian: all gaps fixed (real drop event; listing detail and not-found audited; keyboard/focus
+    test; confirm double-tap test; UAT cases C6, C12, S7–S9, S11 and the hosted line corrected; evaluator
+    pages past 1000 rows).
+
+**Known limitations**
+
+- Not automated:
+  - real screen-reader checks (UAT S12);
+  - colour contrast measurement (theme pairs estimated ≥ 4.5:1);
+  - error/empty/offline variants in the layout audit.
+- The offline banner is web only (no NetInfo on native; requests still time out).
+- No idempotency key: a write that times out may have succeeded. The app says to check first, and the
+  3-order limit, stock and one-time codes bound any duplicates.
+- A signed-out token works against PostgREST until it expires (shorten JWT expiry on hosted).
+- The predictor comparison uses simulated data only. Rerun on real logs.
+- Phase 5 gaps carried over (orphan AI photo, no live OpenRouter test, confirm_pickup throttle, etc.).
+
+**Manual steps for the user**
+
+- Once: `npx playwright install chromium` (downloads Playwright's Chromium, about 120 MB).
+- Before `npm run e2e`: the local stack must be running (`npx supabase start`).
+- Before a demo or UAT session: `npm run demo:reset`.
+- Hosted (recommended): JWT expiry 900 s (docs/SETUP.md §3).

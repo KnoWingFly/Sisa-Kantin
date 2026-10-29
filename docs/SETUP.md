@@ -34,8 +34,19 @@ Then run the web app:
 npx expo start --web
 ```
 
-Seeded listings have deadlines relative to the reset time (20 min to 4 h), so run `npx supabase db reset`
-again before a demo if Home is empty.
+Seeded listings have deadlines relative to the reset time (20 min to 4 h), so run `npm run demo:reset`
+(a local-only wrapper around `npx supabase db reset` that prints the demo accounts) before a demo or a UAT
+session (docs/UAT.md).
+
+End-to-end tests (needs the local stack running; downloads Playwright's Chromium once):
+
+```bash
+npx playwright install chromium
+```
+
+```bash
+npm run e2e
+```
 
 Local demo accounts (seed only, password `DemoPass123!`): `student1@demo.test`, `student2@demo.test`,
 `canteen.a@demo.test` (Kantin Demo A), `canteen.b@demo.test` (Kantin Demo B), `admin@demo.test`.
@@ -74,6 +85,10 @@ Authentication > Sign In / Providers > Email:
   but not the number of accounts).
 - Authentication > Policies (or Providers > Email): set minimum password length to **8** (the app enforces 8
   client-side; the server must too) and enable **Secure password change**.
+- Recommended: set the access token (JWT) expiry to **900** seconds (Project Settings > JWT, or
+  Authentication > Sessions, depending on the dashboard version). After sign-out, an already-issued token
+  keeps working against the database API until it expires; a shorter expiry shortens that window. The app
+  refreshes tokens automatically.
 
 Authentication > URL Configuration:
 
