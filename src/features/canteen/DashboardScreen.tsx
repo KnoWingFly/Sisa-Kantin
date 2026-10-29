@@ -15,6 +15,7 @@ import {
   isTodayInJakarta,
 } from '@/lib/format';
 import { colors, radius, spacing, typography } from '@/theme';
+import { rpcErrorText } from '@/lib/rpcErrors';
 
 import { canteenKeys, fetchCanteenListings, fetchIncomingOrders, fetchTodaySummary } from './api';
 import { useCanteenRealtime } from './useCanteenRealtime';
@@ -67,7 +68,10 @@ export function DashboardScreen() {
       {anyPending ? (
         <Loading />
       ) : anyError ? (
-        <ErrorState onRetry={retry} />
+        <ErrorState
+          message={rpcErrorText(t, summary.error ?? listings.error ?? incoming.error)}
+          onRetry={retry}
+        />
       ) : (
         <>
           <View style={styles.tiles} accessibilityRole="summary">

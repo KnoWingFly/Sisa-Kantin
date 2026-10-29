@@ -5,7 +5,9 @@
     "retry": "Try again",
     "genericError": "Something went wrong. Please try again.",
     "simulatedBadge": "Simulated data",
-    "back": "Back"
+    "back": "Back",
+    "offline": "You're offline. Data will load again when the connection is back.",
+    "slow": "The connection seems slow. Please wait a moment."
   },
   "nav": {
     "home": "Home",
@@ -13,7 +15,7 @@
     "dashboard": "Dashboard",
     "orders": "Orders",
     "dailyLog": "Log",
-    "confirm": "Pickup",
+    "confirm": "Code",
     "menu": "Menu",
     "impact": "Impact"
   },
@@ -71,8 +73,6 @@
   },
   "canteen": {
     "dashboardTitle": "Canteen dashboard",
-    "dashboardEmptyTitle": "No activity today yet",
-    "dashboardEmptyMessage": "Orders and offer stock will appear here.",
     "createListing": "Create offer",
     "summary": {
       "logged": "Items logged today",
@@ -89,8 +89,7 @@
     "stockLine": "{{available}} of {{total}} left · {{price}}",
     "listingsEmpty": "No active offers yet. Tap \"Create offer\" to start.",
     "listingStatus": {
-      "draft": "Draft",
-      "active": "Live"
+      "draft": "Draft"
     }
   },
   "admin": {
@@ -148,7 +147,8 @@
     "quantityValue_one": "{{count}} portion",
     "quantityValue_other": "{{count}} portions",
     "button_one": "Reserve {{count}} portion · {{total}}",
-    "button_other": "Reserve {{count}} portions · {{total}}"
+    "button_other": "Reserve {{count}} portions · {{total}}",
+    "checkOrders": "The connection dropped, so your order may have gone through. Check \"My orders\" before trying again."
   },
   "orders": {
     "title": "My orders",
@@ -188,9 +188,9 @@
     "LIMIT_REACHED": "Limit reached.",
     "LIMIT_REACHED_ACTIVE_ORDERS": "You already have {{max}} active orders. Pick up or cancel one first.",
     "LIMIT_REACHED_PORTIONS_PER_ORDER": "Up to {{max}} portions per order.",
-    "LIMIT_REACHED_DAILY_ORDERS": "You made {{maxPerDay}} orders in the last 24 hours. Try again tomorrow.",
-    "LIMIT_REACHED_NO_SHOWS": "You missed {{maxNoShows}} pickups this week, so reservations are paused for now.",
-    "LIMIT_REACHED_DAILY_CANCELS": "You cancelled {{maxCancels}} orders today. This order can no longer be cancelled.",
+    "LIMIT_REACHED_DAILY_ORDERS": "You made {{maxPerDay}} orders in the last 24 hours. Try again later.",
+    "LIMIT_REACHED_NO_SHOWS": "You missed {{maxNoShows}} pickups in the last 7 days, so reservations are paused for now.",
+    "LIMIT_REACHED_DAILY_CANCELS": "You cancelled {{maxCancels}} orders in the last 24 hours. This order can no longer be cancelled.",
     "LIMIT_REACHED_ACTIVE_LISTINGS": "This canteen already has {{maxListings}} active offers.",
     "INVALID_INPUT_PHOTO_MISSING": "The photo was not uploaded. Please upload it again.",
     "INVALID_INPUT_DEADLINE_TOO_SOON": "The pickup deadline must be at least 10 minutes from now.",
@@ -250,7 +250,7 @@
       "DEADLINE_PASSED": "This order is past its pickup deadline. Do not hand it over.",
       "INVALID_STATUS": "This order was cancelled. Do not hand it over."
     },
-    "codePlaceholder": "ABCD 2345"
+    "codePlaceholder": "e.g. ABCD 2345"
   },
   "menu": {
     "title": "Menu",
@@ -303,7 +303,8 @@
     },
     "clockPlaceholder": "17:30",
     "menuItemA11y": "{{name}}, normal price {{price}}",
-    "suggestedDiscount": "Price filled from a suggested discount of about {{percent}}% (rounded to Rp 100). You can change it before publishing."
+    "suggestedDiscount": "Price filled from a suggested discount of about {{percent}}% (rounded to Rp 100). You can change it before publishing.",
+    "checkDashboard": "The connection dropped, so the offer may have been published. Check the Dashboard before publishing again."
   },
   "photo": {
     "hintNative": "Choose a photo of the food from your gallery.",

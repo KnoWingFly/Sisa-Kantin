@@ -134,7 +134,7 @@ export function MenuScreen() {
       {menu.isPending ? (
         <Loading />
       ) : menu.isError ? (
-        <ErrorState onRetry={() => void menu.refetch()} />
+        <ErrorState message={rpcErrorText(t, menu.error)} onRetry={() => void menu.refetch()} />
       ) : menu.data.length === 0 ? (
         <EmptyState title={t('menu.emptyTitle')} message={t('menu.emptyMessage')} />
       ) : (

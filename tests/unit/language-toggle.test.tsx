@@ -24,7 +24,7 @@ describe('LanguageToggle', () => {
   it('defaults to Indonesian and switches the UI to English', async () => {
     const user = userEvent.setup();
     await render(<Harness />);
-    expect(screen.getByText('Pengaturan')).toBeOnTheScreen();
+    expect(screen.getByText('Setelan')).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: 'Bahasa Indonesia' })).toBeChecked();
 
     await user.press(screen.getByRole('radio', { name: 'English' }));

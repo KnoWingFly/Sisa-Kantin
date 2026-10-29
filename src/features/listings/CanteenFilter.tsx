@@ -48,7 +48,7 @@ export function CanteenFilter({ canteens, selected, onSelect }: CanteenFilterPro
 const styles = StyleSheet.create({
   row: { gap: spacing.sm, paddingVertical: spacing.xs },
   chip: {
-    minHeight: layout.minTouchTarget - 8,
+    minHeight: layout.minTouchTarget,
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
     borderRadius: radius.pill,

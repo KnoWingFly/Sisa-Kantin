@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState, ErrorState, Loading, Screen, Title } from '@/components';
 import { fetchMyOrders, orderKeys } from '@/features/orders/api';
 import { OrderCard } from '@/features/orders/OrderCard';
+import { rpcErrorText } from '@/lib/rpcErrors';
 
 export default function MyOrders() {
   const { t } = useTranslation();
@@ -26,7 +27,7 @@ export default function MyOrders() {
       {orders.isPending ? (
         <Loading />
       ) : orders.isError ? (
-        <ErrorState onRetry={() => void orders.refetch()} />
+        <ErrorState message={rpcErrorText(t, orders.error)} onRetry={() => void orders.refetch()} />
       ) : sorted.length === 0 ? (
         <EmptyState title={t('orders.emptyTitle')} message={t('orders.emptyMessage')} />
       ) : (

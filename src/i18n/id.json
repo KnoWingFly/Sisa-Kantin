@@ -5,11 +5,13 @@
     "retry": "Coba lagi",
     "genericError": "Terjadi kesalahan. Coba lagi, ya.",
     "simulatedBadge": "Data simulasi",
-    "back": "Kembali"
+    "back": "Kembali",
+    "offline": "Kamu sedang offline. Data akan dimuat lagi setelah koneksi kembali.",
+    "slow": "Koneksinya sepertinya lambat. Tunggu sebentar, ya."
   },
   "nav": {
     "home": "Beranda",
-    "settings": "Pengaturan",
+    "settings": "Setelan",
     "dashboard": "Dasbor",
     "orders": "Pesanan",
     "dailyLog": "Catatan",
@@ -51,7 +53,7 @@
     }
   },
   "settings": {
-    "title": "Pengaturan",
+    "title": "Setelan",
     "language": "Bahasa",
     "languageId": "Bahasa Indonesia",
     "languageEn": "English",
@@ -71,8 +73,6 @@
   },
   "canteen": {
     "dashboardTitle": "Dasbor kantin",
-    "dashboardEmptyTitle": "Belum ada aktivitas hari ini",
-    "dashboardEmptyMessage": "Pesanan dan stok penawaran akan muncul di sini.",
     "createListing": "Buat penawaran",
     "summary": {
       "logged": "Menu tercatat hari ini",
@@ -88,8 +88,7 @@
     "stockLine": "Sisa {{available}} dari {{total}} · {{price}}",
     "listingsEmpty": "Belum ada penawaran aktif. Tekan \"Buat penawaran\" untuk mulai.",
     "listingStatus": {
-      "draft": "Draf",
-      "active": "Tayang"
+      "draft": "Draf"
     }
   },
   "admin": {
@@ -123,7 +122,7 @@
     "priceA11y": "Harga {{price}}, harga normal {{normal}}",
     "countdownHours": "{{hours}} jam {{minutes}} menit lagi",
     "countdownMinutes": "{{minutes}} menit {{seconds}} detik lagi",
-    "countdownExpired": "Waktu ambil sudah lewat",
+    "countdownExpired": "Batas waktu ambil sudah lewat",
     "pickupBefore": "Ambil sebelum {{time}} WIB",
     "photoA11y": "Foto {{title}}",
     "notFound": "Penawaran tidak ditemukan atau sudah berakhir.",
@@ -142,7 +141,8 @@
     "success": "Pesanan berhasil dibuat!",
     "viewOrders": "Lihat pesanan saya",
     "quantityValue_other": "{{count}} porsi",
-    "button_other": "Pesan {{count}} porsi · {{total}}"
+    "button_other": "Pesan {{count}} porsi · {{total}}",
+    "checkOrders": "Koneksi terputus, jadi pesananmu mungkin sudah masuk. Cek \"Pesanan saya\" dulu sebelum mencoba lagi."
   },
   "orders": {
     "title": "Pesanan saya",
@@ -181,13 +181,13 @@
     "LIMIT_REACHED": "Batas sudah tercapai.",
     "LIMIT_REACHED_ACTIVE_ORDERS": "Kamu sudah punya {{max}} pesanan aktif. Ambil atau batalkan salah satu dulu, ya.",
     "LIMIT_REACHED_PORTIONS_PER_ORDER": "Maksimal {{max}} porsi per pesanan.",
-    "LIMIT_REACHED_DAILY_ORDERS": "Kamu sudah membuat {{maxPerDay}} pesanan dalam 24 jam terakhir. Coba lagi besok, ya.",
-    "LIMIT_REACHED_NO_SHOWS": "Kamu tidak mengambil {{maxNoShows}} pesanan minggu ini, jadi pemesanan dijeda sementara.",
-    "LIMIT_REACHED_DAILY_CANCELS": "Kamu sudah membatalkan {{maxCancels}} pesanan hari ini. Pesanan ini tidak bisa dibatalkan lagi.",
+    "LIMIT_REACHED_DAILY_ORDERS": "Kamu sudah membuat {{maxPerDay}} pesanan dalam 24 jam terakhir. Coba lagi nanti, ya.",
+    "LIMIT_REACHED_NO_SHOWS": "Kamu tidak mengambil {{maxNoShows}} pesanan dalam 7 hari terakhir, jadi pemesanan dijeda sementara.",
+    "LIMIT_REACHED_DAILY_CANCELS": "Kamu sudah membatalkan {{maxCancels}} pesanan dalam 24 jam terakhir. Pesanan ini tidak bisa dibatalkan lagi.",
     "LIMIT_REACHED_ACTIVE_LISTINGS": "Kantin ini sudah punya {{maxListings}} penawaran aktif.",
     "INVALID_INPUT_PHOTO_MISSING": "Foto belum terunggah. Unggah ulang fotonya, ya.",
-    "INVALID_INPUT_DEADLINE_TOO_SOON": "Batas ambil minimal 10 menit dari sekarang.",
-    "INVALID_INPUT_DEADLINE_TOO_FAR": "Batas ambil maksimal 24 jam dari sekarang.",
+    "INVALID_INPUT_DEADLINE_TOO_SOON": "Batas waktu ambil minimal 10 menit dari sekarang.",
+    "INVALID_INPUT_DEADLINE_TOO_FAR": "Batas waktu ambil maksimal 24 jam dari sekarang.",
     "INVALID_INPUT_MENU_ITEM_INACTIVE": "Menu ini sedang tidak aktif.",
     "INVALID_INPUT_TEXT_TOO_LONG": "Teksnya terlalu panjang.",
     "INVALID_CODE": "Kode tidak ditemukan untuk kantin ini. Cek lagi kodenya.",
@@ -206,7 +206,7 @@
   },
   "dailyLog": {
     "title": "Catat produksi",
-    "subtitle": "{{date}}. Isi jumlah yang dibuat dan terjual, sisanya dihitung otomatis.",
+    "subtitle": "{{date}}. Isi jumlah yang dibuat dan terjual, jumlah sisa dihitung otomatis.",
     "produced": "Dibuat",
     "sold": "Terjual",
     "leftover": "Sisa",
@@ -228,7 +228,7 @@
   },
   "confirm": {
     "title": "Konfirmasi ambil",
-    "subtitle": "Ketik kode dari mahasiswa. Spasi, strip, atau huruf kecil boleh.",
+    "subtitle": "Ketik kode dari mahasiswa. Boleh pakai spasi, tanda strip, atau huruf kecil.",
     "codeLabel": "Kode ambil",
     "submit": "Konfirmasi",
     "success": "Berhasil! Serahkan pesanannya.",
@@ -237,10 +237,10 @@
     "next": "Konfirmasi kode lain",
     "errors": {
       "format": "Kode terdiri dari 8 huruf/angka (tanpa 0, O, 1, atau I). Cek lagi kodenya, ya.",
-      "DEADLINE_PASSED": "Pesanan ini sudah lewat batas ambil. Jangan diserahkan.",
+      "DEADLINE_PASSED": "Pesanan ini sudah lewat batas waktu ambil. Jangan diserahkan.",
       "INVALID_STATUS": "Pesanan ini sudah dibatalkan. Jangan diserahkan."
     },
-    "codePlaceholder": "ABCD 2345"
+    "codePlaceholder": "mis. ABCD 2345"
   },
   "menu": {
     "title": "Menu",
@@ -287,12 +287,13 @@
       "price": "Isi harga diskon berupa angka rupiah.",
       "priceTooHigh": "Harga diskon harus di bawah harga normal ({{normal}}).",
       "deadline": "Pilih batas waktu ambil.",
-      "deadlineRange": "Batas ambil harus 10 menit sampai 24 jam dari sekarang.",
+      "deadlineRange": "Batas waktu ambil harus 10 menit sampai 24 jam dari sekarang.",
       "textTooLong": "Teksnya terlalu panjang."
     },
     "clockPlaceholder": "17.30",
     "menuItemA11y": "{{name}}, harga normal {{price}}",
-    "suggestedDiscount": "Harga diisi dari saran diskon sekitar {{percent}}% (dibulatkan ke Rp 100). Kamu masih bisa mengubahnya sebelum diterbitkan."
+    "suggestedDiscount": "Harga diisi dari saran diskon sekitar {{percent}}% (dibulatkan ke Rp 100). Kamu masih bisa mengubahnya sebelum diterbitkan.",
+    "checkDashboard": "Koneksi terputus, jadi penawaran mungkin sudah terbit. Cek Dasbor dulu sebelum menerbitkan lagi."
   },
   "photo": {
     "hintNative": "Pilih foto makanan dari galeri.",

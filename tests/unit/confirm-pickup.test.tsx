@@ -1,4 +1,4 @@
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native';
 
 import type { PickupResult } from '@/features/canteen/api';
 import { ConfirmPickupForm } from '@/features/canteen/ConfirmPickupForm';
@@ -65,7 +65,7 @@ describe('ConfirmPickupForm', () => {
   it.each([
     ['ALREADY_PICKED_UP', 'Pesanan ini sudah diambil sebelumnya.'],
     ['INVALID_CODE', 'Kode tidak ditemukan untuk kantin ini. Cek lagi kodenya.'],
-    ['DEADLINE_PASSED', 'Pesanan ini sudah lewat batas ambil. Jangan diserahkan.'],
+    ['DEADLINE_PASSED', 'Pesanan ini sudah lewat batas waktu ambil. Jangan diserahkan.'],
     ['INVALID_STATUS', 'Pesanan ini sudah dibatalkan. Jangan diserahkan.'],
   ])('shows a translated message for %s', async (code, text) => {
     const user = userEvent.setup();
@@ -83,5 +83,29 @@ describe('ConfirmPickupForm', () => {
     await user.press(screen.getByTestId('confirm-submit'));
     await user.press(await screen.findByTestId('confirm-next'));
     expect(screen.getByTestId('confirm-input')).toHaveDisplayValue('');
+  });
+
+  it('sends one request when Enter and the button are pressed together', async () => {
+    const user = userEvent.setup();
+    let resolve: (value: PickupResult) => void = () => undefined;
+    const confirm = jest.fn(
+      () =>
+        new Promise<PickupResult>((r) => {
+          resolve = r;
+        }),
+    );
+    await render(<ConfirmPickupForm confirm={confirm} />);
+    const input = screen.getByTestId('confirm-input');
+    await user.type(input, 'MV33YT9W');
+    // Both events in the same tick, before React re-renders the busy state.
+    await act(async () => {
+      fireEvent(input, 'submitEditing');
+      fireEvent.press(screen.getByTestId('confirm-submit'));
+    });
+    expect(confirm).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      resolve(result);
+    });
+    expect(await screen.findByTestId('confirm-success')).toBeOnTheScreen();
   });
 });

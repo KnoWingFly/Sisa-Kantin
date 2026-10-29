@@ -15,6 +15,7 @@ import { ReservePanel } from '@/features/orders/ReservePanel';
 import { useNow } from '@/hooks/useNow';
 import { formatDateTime } from '@/lib/format';
 import { colors, radius, spacing, typography } from '@/theme';
+import { rpcErrorText } from '@/lib/rpcErrors';
 
 export default function ListingDetail() {
   const { t, i18n } = useTranslation();
@@ -67,7 +68,10 @@ export default function ListingDetail() {
   if (listing.isError) {
     return (
       <Screen>
-        <ErrorState onRetry={() => void listing.refetch()} />
+        <ErrorState
+          message={rpcErrorText(t, listing.error)}
+          onRetry={() => void listing.refetch()}
+        />
         {back}
       </Screen>
     );

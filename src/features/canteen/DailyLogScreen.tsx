@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState, ErrorState, Loading, Screen, Title } from '@/components';
 import { useSession } from '@/features/auth/SessionProvider';
 import { formatDate } from '@/lib/format';
+import { rpcErrorText } from '@/lib/rpcErrors';
 
 import { canteenKeys, fetchLogs, fetchMenu, saveLogs, todayJakarta } from './api';
 import { DailyLogForm } from './DailyLogForm';
@@ -36,6 +37,7 @@ export function DailyLogScreen() {
         <Loading />
       ) : menu.isError || logs.isError ? (
         <ErrorState
+          message={rpcErrorText(t, menu.error ?? logs.error)}
           onRetry={() => {
             void menu.refetch();
             void logs.refetch();

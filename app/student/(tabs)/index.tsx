@@ -7,6 +7,7 @@ import { fetchActiveListings, fetchCanteens, listingKeys } from '@/features/list
 import { CanteenFilter } from '@/features/listings/CanteenFilter';
 import { ListingCard } from '@/features/listings/ListingCard';
 import { useListingRealtime } from '@/features/listings/useListingRealtime';
+import { rpcErrorText } from '@/lib/rpcErrors';
 
 export default function StudentHome() {
   const { t } = useTranslation();
@@ -30,7 +31,10 @@ export default function StudentHome() {
       {listings.isPending ? (
         <Loading />
       ) : listings.isError ? (
-        <ErrorState onRetry={() => void listings.refetch()} />
+        <ErrorState
+          message={rpcErrorText(t, listings.error)}
+          onRetry={() => void listings.refetch()}
+        />
       ) : listings.data.length === 0 ? (
         <EmptyState title={t('student.homeEmptyTitle')} message={t('student.homeEmptyMessage')} />
       ) : (
