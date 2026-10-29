@@ -582,3 +582,36 @@ Checked with `npm view` and the official docs on 2026-10-29 before installing an
 - **`EXPO_PUBLIC_DEV_GALLERY` kept (owner decision, 2026-10-29):** CLAUDE.md rule 2 now allows this
   non-secret, dev-only flag as a third public variable. Only `playwright.shots.config.ts` sets it;
   production builds compile it to false. Never set it on Vercel.
+
+## 2026-10-29 (Redesign D2: student screens)
+
+- **Owner instruction:** for D2 the owner reviews the UI personally, so `npm run shots`, the
+  design-reviewer and /design-check were not run. typecheck, lint, unit tests, web build and e2e were.
+- **Listings carry the menu category** (`menu_items.category` joined in the existing listings query)
+  so the no-photo placeholder can show a fitting icon. There is no backend change: `authenticated`
+  already has table-level SELECT on `menu_items`, and the inner join already existed.
+- **Home:**
+  - The hero card shows the student's saved portions and rupiah from `get_my_impact`, or an
+    encouraging line before the first pickup.
+  - The grid has 1 to 3 columns, adding one per `layout.listingCardMin` (300px) of content width,
+    computed from the measured width (`gridColumns`).
+  - The filter chips bleed to the screen edge on phones and keep 4px vertical padding for the focus
+    ring.
+- **Listing card:** the photo or placeholder comes first, with a solid "-40%" badge (orange =
+  discount) and the countdown pill on the photo. The card's price hides its own "Hemat" badge so the
+  discount is not shown twice; the detail screen shows it in full.
+- **Stock change animation:** `StockMeter` briefly scales the stock text (1.2, 120 ms + 200 ms) when
+  Realtime changes `quantity_available`; there is no movement with reduced motion.
+- **Sticky reserve bar:** `ReservePanel` sits in the Screen footer. On success the bar becomes the
+  pickup ticket with a check animation. The existing selectors and button names are unchanged
+  ("Tambah porsi", `reserve-quantity`, `reserve-submit`, `reserve-success`, the "Pesan N porsi · Rp X"
+  label), so the reserve tests and the e2e need no change. Stock, limits and the deadline are still
+  enforced only by `reserve_listing`.
+- **Orders:** split into Active (reserved) and History sections, each with a count badge. Each order is
+  a ticket card with a dashed tear line and notches, the code in the `code` style on a tinted panel,
+  and a Copy button. The status badge has an icon and text, never colour alone. Cancel is a quiet link
+  that still asks for confirmation.
+- **Impact:** portions and rupiah count up once (900 ms, ease-out; final value at once with reduced
+  motion; screen readers always get the final value). The visual is a row of up to 12 leaf icons,
+  with "+N" for more. The impact unit test now waits for the count-up to finish: a timing change, same
+  assertions.

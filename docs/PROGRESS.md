@@ -9,13 +9,13 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 - [x] Phase 5: Photo-to-listing AI, impact dashboards, feature freeze
 - [x] Phase 6: Hardening, E2E, UAT prep, optional model comparison
 - [ ] Phase 7: Deploy readiness, demo, report, ethics reflection
-- [~] Redesign (DESIGN.md + menu-owned photos): Step 0 and D1 done; D2 next (see "Redesign" below)
+- [~] Redesign (DESIGN.md + menu-owned photos): Step 0, D1 and D2 done; D3 next (see "Redesign" below)
 
 **Next:** Phase 7 (waiting for the user to commit Phase 6 and say "continue"). Feature freeze is in effect.
 
 ## Redesign
 
-Stages: [x] Step 0 preflight · [x] D1 design system, shell, auth, settings · [ ] D2 student screens ·
+Stages: [x] Step 0 preflight · [x] D1 design system, shell, auth, settings · [x] D2 student screens ·
 [ ] D3 menu photo feature · [ ] D4 canteen/admin screens, polish. Commit bodies use `Refs: redesign-Dn`.
 
 ### Baseline before any redesign change (2026-10-29)
@@ -36,6 +36,60 @@ passed. Not a code regression; if it recurs, check `docker ps` for `supabase_edg
 
 Tooling: `.claude/commands/desgin-check.md` renamed to `design-check.md`; `/resume` now also reads
 DESIGN.md; `/commit-msgs` writes `Refs: redesign-Dn` for redesign stages.
+
+### D2: student screens (2026-10-29) — done, waiting for commit
+
+**Built**
+
+- **Home** (`src/features/listings/StudentHomeScreen.tsx`):
+  - a greeting and a hero card with saved portions and rupiah;
+  - canteen filter chips;
+  - a responsive grid of 1 to 3 columns of photo-first `ListingCard`s, each with a discount badge,
+    countdown pill, PriceTag and stock meter;
+  - skeleton loading, empty ("Belum ada penawaran hari ini") and error states;
+  - pull to refresh on native.
+- **Listing detail** (`ListingDetailScreen.tsx`):
+  - a hero photo (4:3 on phones, 16:10 on desktop) or the category placeholder;
+  - a large PriceTag and a savings callout;
+  - a pickup card with the deadline, countdown and stock meter;
+  - the description;
+  - a sticky reserve bar (Stepper plus Reserve button with the total) that becomes the pickup ticket
+    on success.
+- **My orders:** Active and History sections of ticket cards with the large code, Copy, a countdown
+  and confirmed cancel.
+- **My impact:** count-up portions and rupiah on the hero card, a leaf visual, the orders StatTile and
+  a short cheer.
+- **New ui pieces:**
+  - `CountUp`;
+  - `StockMeter` (pulses when Realtime changes the stock);
+  - Stepper options for custom button names and value testIDs.
+- The listings query also reads the menu category (for placeholder icons).
+
+**Verified (real output seen)**
+
+- `npx tsc --noEmit` PASS · `npm run lint` PASS.
+- `npm test` PASS: 383 tests in 30 suites. `student-redesign.test.tsx` covers:
+  - PriceTag maths: whole-percent rounding down from integer IDR, no badge without a saving;
+  - the no-photo fallback, both with no path and when no signed URL can be made;
+  - the ListingCard content and sold-out state;
+  - grid columns and the active/history split.
+- `ui-logic` covers the countdown urgency thresholds (29:59 is urgent, 30:00 is not). The reserve,
+  order-card and impact suites pass with their existing assertions; the impact suite now waits for the
+  count-up.
+- `npm run web:build` PASS · `npm run e2e` PASS, 10 tests (2.6 min): the rescue flow runs through the
+  new Home, detail reserve bar, Orders ticket and Impact count-up; the layout audit covers every
+  student screen at 375 and 1280 (overflow, names, 44px targets, sidebar or tab bar).
+- Reviews: the security, i18n and spec-guardian subagents were not run for D2 (UI-only stage; the
+  owner reviews it). The i18n parity test in `npm test` passes.
+- Not run, by owner instruction: `npm run shots`, the design-reviewer and /design-check. Not rerun:
+  test:db and test:integration, because nothing under `supabase/` changed.
+
+**Known limitations**
+
+- No 360px overflow check was run (the owner reviews the UI); layouts use wrapping rows and `minWidth: 0`.
+- The success ticket shows in the sticky footer, which can be tall on short phones (it scrolls with
+  the page content area above it).
+- The duplicate feature `PriceTag`/`CountdownText` remain for the canteen dashboard until D4.
 
 ### D1: design system, shell, auth, settings (2026-10-29) — done, waiting for commit
 
