@@ -27,27 +27,55 @@ type PhotoThumbProps = {
  * Food photo through the signed-URL helper, with a skeleton while loading and a tinted gradient
  * with the category icon when there is no photo (never a broken image or a blank box).
  */
-export function PhotoThumb({
-  path,
-  label,
-  category,
-  variant = 'card',
-  wide = false,
-  style,
-  testID,
-}: PhotoThumbProps) {
+export function PhotoThumb(props: PhotoThumbProps) {
+  // No path: the placeholder needs no signed URL (and no query client).
+  return props.path ? <RemotePhoto {...props} path={props.path} /> : <Placeholder {...props} />;
+}
+
+function useFrame({ variant = 'card', wide = false, style }: PhotoThumbProps) {
+  const styles = useStyles();
+  return [
+    styles.frame,
+    variant === 'thumb' ? styles.thumb : variant === 'hero' && !wide ? styles.hero : styles.card,
+    style,
+  ];
+}
+
+function Placeholder(props: PhotoThumbProps) {
+  const { label, category, variant = 'card', testID } = props;
   const styles = useStyles();
   const theme = useTheme();
+  const frame = useFrame(props);
+  return (
+    <LinearGradient
+      colors={[theme.colors.primarySoft, theme.colors.surfaceAlt]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={[frame, styles.placeholder]}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={label}
+      testID={testID ? `${testID}-placeholder` : 'photo-placeholder'}
+    >
+      <Icon
+        name={categoryIcon(category)}
+        size={variant === 'thumb' ? 'default' : 'xl'}
+        color="primary"
+      />
+    </LinearGradient>
+  );
+}
+
+function RemotePhoto(props: PhotoThumbProps & { path: string }) {
+  const { path, label, variant = 'card', testID } = props;
+  const styles = useStyles();
+  const theme = useTheme();
+  const frame = useFrame(props);
   const { url, loading, refresh } = usePhotoUrl(path);
   // The URL that failed to load and whether a fresh URL was already requested once.
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const [retried, setRetried] = useState(false);
   const failed = url !== null && url === failedUrl;
-  const frame = [
-    styles.frame,
-    variant === 'thumb' ? styles.thumb : variant === 'hero' && !wide ? styles.hero : styles.card,
-    style,
-  ];
 
   if (loading) {
     return (
@@ -56,27 +84,7 @@ export function PhotoThumb({
       </View>
     );
   }
-
-  if (!url || failed) {
-    return (
-      <LinearGradient
-        colors={[theme.colors.primarySoft, theme.colors.surfaceAlt]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={[frame, styles.placeholder]}
-        accessible
-        accessibilityRole="image"
-        accessibilityLabel={label}
-        testID={testID ? `${testID}-placeholder` : 'photo-placeholder'}
-      >
-        <Icon
-          name={categoryIcon(category)}
-          size={variant === 'thumb' ? 'default' : 'xl'}
-          color="primary"
-        />
-      </LinearGradient>
-    );
-  }
+  if (!url || failed) return <Placeholder {...props} />;
 
   return (
     <View style={frame} testID={testID}>

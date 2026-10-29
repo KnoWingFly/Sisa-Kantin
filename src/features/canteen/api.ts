@@ -5,9 +5,12 @@ import type { LogEntry } from './dailyLogLogic';
 
 export type MenuItem = Pick<
   Database['public']['Tables']['menu_items']['Row'],
-  'id' | 'name' | 'normal_price' | 'category' | 'is_active'
+  'id' | 'name' | 'normal_price' | 'category' | 'is_active' | 'photo_path' | 'description'
 >;
-export type MenuItemInput = Pick<MenuItem, 'name' | 'normal_price' | 'category' | 'is_active'>;
+export type MenuItemInput = Pick<
+  MenuItem,
+  'name' | 'normal_price' | 'category' | 'is_active' | 'photo_path' | 'description'
+>;
 export type TodayLog = { menu_item_id: string; produced: number; sold: number; leftover: number };
 export type TodaySummary =
   Database['public']['Functions']['get_canteen_today_summary']['Returns'][number];
@@ -22,6 +25,7 @@ export type CanteenListing = {
   pickup_deadline: string;
   status: Database['public']['Enums']['listing_status'];
   is_simulated: boolean;
+  photo_path: string | null;
 };
 
 export type IncomingOrder = {
@@ -54,7 +58,7 @@ export function todayJakarta(nowMs: number = Date.now()): string {
 export async function fetchMenu(canteenId: string): Promise<MenuItem[]> {
   const { data, error } = await supabase
     .from('menu_items')
-    .select('id, name, normal_price, category, is_active')
+    .select('id, name, normal_price, category, is_active, photo_path, description')
     .eq('canteen_id', canteenId)
     .order('is_active', { ascending: false })
     .order('name');
@@ -69,6 +73,12 @@ export async function createMenuItem(canteenId: string, input: MenuItemInput): P
 
 export async function updateMenuItem(id: string, input: MenuItemInput): Promise<void> {
   const { error } = await supabase.from('menu_items').update(input).eq('id', id);
+  if (error) throw error;
+}
+
+/** The inline active switch on the menu list. */
+export async function setMenuItemActive(id: string, isActive: boolean): Promise<void> {
+  const { error } = await supabase.from('menu_items').update({ is_active: isActive }).eq('id', id);
   if (error) throw error;
 }
 
@@ -114,7 +124,7 @@ export async function fetchCanteenListings(canteenId: string): Promise<CanteenLi
   const { data, error } = await supabase
     .from('listings')
     .select(
-      'id, title, quantity_total, quantity_available, discount_price, pickup_deadline, status, is_simulated',
+      'id, title, quantity_total, quantity_available, discount_price, pickup_deadline, status, is_simulated, photo_path',
     )
     .eq('canteen_id', canteenId)
     .in('status', ['active', 'draft'])
@@ -149,8 +159,8 @@ export async function createListing(input: {
   discountPrice: number;
   deadline: Date;
   title: string;
+  /** Prefilled from the menu item; '' clears it. The photo always comes from the menu item. */
   description: string;
-  photoPath: string | null;
 }): Promise<string> {
   const { data, error } = await supabase.rpc('create_listing', {
     p_menu_item_id: input.menuItemId,
@@ -158,8 +168,7 @@ export async function createListing(input: {
     p_discount_price: input.discountPrice,
     p_pickup_deadline: input.deadline.toISOString(),
     p_title: input.title || undefined,
-    p_description: input.description || undefined,
-    p_photo_path: input.photoPath ?? undefined,
+    p_description: input.description,
   });
   if (error) throw error;
   return data;

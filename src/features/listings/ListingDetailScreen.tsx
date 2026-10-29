@@ -105,6 +105,7 @@ export function ListingDetailScreen() {
         category={l.category}
         variant="hero"
         wide={width >= theme.layout.wideBreakpoint}
+        testID="detail-photo"
       />
       {l.is_simulated ? <SimulatedBadge /> : null}
 

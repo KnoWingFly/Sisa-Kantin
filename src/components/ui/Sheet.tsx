@@ -1,6 +1,6 @@
 import type { PropsWithChildren } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { makeStyles, useTheme } from '@/theme';
@@ -27,11 +27,31 @@ export function Sheet({ visible, title, onClose, footer, testID, children }: She
   const theme = useTheme();
   const { width } = useWindowDimensions();
   const wide = width >= theme.layout.wideBreakpoint;
+  const content = (
+    <>
+      <View style={styles.header}>
+        <AppText variant="title2" role="heading" aria-level={2} style={styles.title}>
+          {title}
+        </AppText>
+        <IconButton icon="x" accessibilityLabel={t('common.close')} onPress={onClose} />
+      </View>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
+        {children}
+      </ScrollView>
+      {footer ? <View style={styles.footer}>{footer}</View> : null}
+    </>
+  );
   return (
     <Modal
       visible={visible}
       onRequestClose={onClose}
-      animationType="fade"
+      // Web: no Modal animation. RN Web keeps the dialog hidden until a CSS animation ends,
+      // which never happens in a paused (background) page.
+      animationType={Platform.OS === 'web' ? 'none' : 'fade'}
       transparent
       statusBarTranslucent
     >
@@ -44,29 +64,29 @@ export function Sheet({ visible, title, onClose, footer, testID, children }: She
             accessibilityLabel={t('common.close')}
           />
         ) : null}
-        <SafeAreaView
-          style={[styles.panel, wide ? styles.panelWide : null]}
-          edges={wide ? [] : ['top', 'bottom', 'left', 'right']}
-          role="dialog"
-          aria-modal
-          aria-label={title}
-          testID={testID}
-        >
-          <View style={styles.header}>
-            <AppText variant="title2" role="heading" aria-level={2} style={styles.title}>
-              {title}
-            </AppText>
-            <IconButton icon="x" accessibilityLabel={t('common.close')} onPress={onClose} />
-          </View>
-          <ScrollView
-            style={styles.scroll}
-            contentContainerStyle={styles.content}
-            keyboardShouldPersistTaps="handled"
+        {wide ? (
+          // A plain View on wide screens: a centred dialog sized by its content (max 100%).
+          <View
+            style={[styles.panel, styles.panelWide]}
+            role="dialog"
+            aria-modal
+            aria-label={title}
+            testID={testID}
           >
-            {children}
-          </ScrollView>
-          {footer ? <View style={styles.footer}>{footer}</View> : null}
-        </SafeAreaView>
+            {content}
+          </View>
+        ) : (
+          <SafeAreaView
+            style={styles.panel}
+            edges={['top', 'bottom', 'left', 'right']}
+            role="dialog"
+            aria-modal
+            aria-label={title}
+            testID={testID}
+          >
+            {content}
+          </SafeAreaView>
+        )}
       </View>
     </Modal>
   );
@@ -82,11 +102,16 @@ const useStyles = makeStyles((t) => ({
   },
   backdropPress: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   panel: { flex: 1, backgroundColor: t.colors.bg },
+  // Not `flex: 0`: React Native Web turns that into `flex: 0 1 0%`, a zero basis that collapses
+  // the dialog to 0px high. Size by content instead, capped at the screen.
   panelWide: {
-    flex: 0,
+    flexGrow: 0,
+    flexShrink: 1,
+    flexBasis: 'auto',
     width: '100%',
     maxWidth: t.layout.maxFormWidth,
     maxHeight: '100%',
+    minHeight: 0,
     borderRadius: t.radius.xl,
     overflow: 'hidden',
     ...t.elevation,

@@ -22,7 +22,7 @@ async function signIn(browser: Browser, email: string, home: RegExp): Promise<Pa
   return page;
 }
 
-test('rescue flow: log, offer with photo, reserve, confirm code, impact rises', async ({
+test('rescue flow: log, menu photo, offer, reserve, confirm code, impact rises', async ({
   browser,
 }) => {
   const canteen = await signIn(browser, CANTEEN, /\/canteen$/);
@@ -40,14 +40,10 @@ test('rescue flow: log, offer with photo, reserve, confirm code, impact rises', 
   await canteen.getByTestId('log-save').click();
   await expect(canteen.getByTestId('log-saved')).toBeVisible();
 
-  // 2. Canteen creates an offer with a photo dropped into the upload zone.
-  await canteen.goto('/canteen/listing/new');
-  await canteen.getByTestId(`listing-item-${ITEM}`).click();
-  // Quantity is prefilled from today's leftover.
-  await expect(canteen.getByTestId('listing-quantity')).toHaveValue('6');
-  await canteen.getByTestId('listing-price').fill('9000');
-  await canteen.getByTestId('listing-deadline-60').click();
-  await canteen.getByLabel('Judul (opsional)').fill(TITLE);
+  // 2. The photo belongs to the menu item: edit it, drop a photo, save (no AI key locally).
+  await canteen.goto('/canteen/menu');
+  await canteen.getByTestId(`menu-edit-${ITEM}`).click();
+  await expect(canteen.getByTestId('menu-form')).toBeVisible();
   // A real drag-and-drop: the file is dropped on the zone (not set on the hidden input).
   const bytes = readFileSync(PHOTO).toString('base64');
   const dataTransfer = await canteen.evaluateHandle((b64) => {
@@ -60,13 +56,38 @@ test('rescue flow: log, offer with photo, reserve, confirm code, impact rises', 
   await zone.dispatchEvent('dragover', { dataTransfer });
   await zone.dispatchEvent('drop', { dataTransfer });
   await expect(canteen.getByTestId('photo-preview')).toBeVisible();
+  await canteen.getByTestId('menu-save').click();
+  await expect(canteen.getByTestId('menu-form')).toBeHidden();
+  // The list now shows the item's photo (signed URL loaded), not the no-photo placeholder.
+  await canteen.waitForLoadState('networkidle');
+  await expect(canteen.getByRole('img', { name: 'Nasi Goreng Spesial' }).first()).toBeVisible();
+  await expect(canteen.getByTestId(`menu-thumb-${ITEM}-placeholder`)).toHaveCount(0);
+
+  // 3. Canteen creates an offer from that item: no upload here, the menu photo is used.
+  await canteen.goto('/canteen/listing/new');
+  await canteen.getByTestId(`listing-item-${ITEM}`).click();
+  await expect(canteen.getByTestId('photo-dropzone')).toHaveCount(0);
+  await expect(canteen.getByTestId('listing-selected')).toContainText(
+    'Foto diambil dari menu ini.',
+  );
+  // Quantity is prefilled from today's leftover.
+  await expect(canteen.getByTestId('listing-quantity')).toHaveValue('6');
+  await canteen.getByTestId('listing-price').fill('9000');
+  await expect(canteen.getByTestId('listing-price-preview')).toContainText('Hemat 43%');
+  await canteen.getByTestId('listing-deadline-60').click();
+  await canteen.getByLabel('Judul (opsional)').fill(TITLE);
   await canteen.getByTestId('listing-submit').click();
   await expect(canteen).toHaveURL(/\/canteen$/);
 
-  // 3. The student finds the offer, reserves 2 portions and gets a code.
+  // 4. The student finds the offer (with the menu photo), reserves 2 portions and gets a code.
   await student.goto('/student');
   await student.getByText(TITLE).click();
   await expect(student).toHaveURL(/\/student\/listing\//);
+  // The listing shows the menu photo (signed URL loaded), not the no-photo placeholder.
+  await student.waitForLoadState('networkidle');
+  await expect(student.getByRole('img', { name: `Foto ${TITLE}` }).first()).toBeVisible();
+  await expect(student.getByTestId('detail-photo')).toBeVisible();
+  await expect(student.getByTestId('detail-photo-placeholder')).toHaveCount(0);
   await student.getByLabel('Tambah porsi').click();
   await student.getByTestId('reserve-submit').click();
   await expect(student.getByTestId('reserve-success')).toBeVisible();
@@ -74,14 +95,14 @@ test('rescue flow: log, offer with photo, reserve, confirm code, impact rises', 
   const code = (await student.getByTestId('pickup-code').first().innerText()).trim();
   expect(code).toMatch(/^[A-HJ-NP-Z2-9]{4} [A-HJ-NP-Z2-9]{4}$/);
 
-  // 4. The cashier types the code (lowercase, as people do) and sees the amount due.
+  // 5. The cashier types the code (lowercase, as people do) and sees the amount due.
   await canteen.goto('/canteen/confirm');
   await canteen.getByTestId('confirm-input').fill(code.toLowerCase());
   await canteen.getByTestId('confirm-submit').click();
   await expect(canteen.getByTestId('confirm-success')).toBeVisible();
   await expect(canteen.getByTestId('confirm-due')).toContainText('Rp 18.000');
 
-  // 5. The student's impact rises: 2 portions, 2 × (16.000 − 9.000) saved.
+  // 6. The student's impact rises: 2 portions, 2 × (16.000 − 9.000) saved.
   await student.goto('/student/impact');
   await expect(student.getByTestId('impact-portions')).toContainText('2');
   await expect(student.getByTestId('impact-rupiah')).toContainText('Rp 14.000');

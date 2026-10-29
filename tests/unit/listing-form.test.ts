@@ -76,29 +76,64 @@ describe('deadline helpers (Asia/Jakarta)', () => {
 describe('menu form', () => {
   it('parses a valid item', () => {
     expect(
-      parseMenuForm({ name: ' Soto ', price: '17000', category: 'Kuah', isActive: true }),
+      parseMenuForm({
+        name: ' Soto ',
+        price: '17000',
+        category: 'Kuah',
+        description: ' Kuah bening. ',
+        isActive: true,
+      }),
     ).toEqual({
       ok: true,
-      value: { name: 'Soto', normal_price: 17000, category: 'Kuah', is_active: true },
+      value: {
+        name: 'Soto',
+        normal_price: 17000,
+        category: 'Kuah',
+        description: 'Kuah bening.',
+        is_active: true,
+      },
     });
   });
 
   it('reports each invalid field', () => {
     expect(
-      parseMenuForm({ name: '', price: '0', category: 'x'.repeat(61), isActive: true }),
+      parseMenuForm({
+        name: '',
+        price: '0',
+        category: 'x'.repeat(61),
+        description: 'x'.repeat(201),
+        isActive: true,
+      }),
     ).toEqual({
       ok: false,
       errors: {
         name: 'menu.errors.name',
         price: 'menu.errors.price',
         category: 'menu.errors.category',
+        description: 'menu.errors.description',
       },
     });
   });
 
+  it('keeps line breaks in the description but rejects hidden characters and blank-line runs', () => {
+    const base = { name: 'Soto', price: '17000', category: '', isActive: true };
+    const ok = parseMenuForm({ ...base, description: 'Kuah bening.\r\nPedas.' });
+    expect(ok.ok && ok.value.description).toBe('Kuah bening.\nPedas.');
+    expect(parseMenuForm({ ...base, description: 'a\u200Bb' }).ok).toBe(false);
+    expect(parseMenuForm({ ...base, description: 'a\n\n\nb' }).ok).toBe(false);
+    const empty = parseMenuForm({ ...base, description: '   ' });
+    expect(empty.ok && empty.value.description).toBeNull();
+  });
+
   it('rejects hidden bidi characters in names', () => {
     expect(
-      parseMenuForm({ name: 'Nasi‮goreng', price: '1000', category: '', isActive: true }).ok,
+      parseMenuForm({
+        name: 'Nasi‮goreng',
+        price: '1000',
+        category: '',
+        description: '',
+        isActive: true,
+      }).ok,
     ).toBe(false);
   });
 });

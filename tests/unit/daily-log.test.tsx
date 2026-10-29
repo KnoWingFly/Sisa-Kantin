@@ -62,8 +62,24 @@ describe('daily log math and validation', () => {
 });
 
 const items: MenuItem[] = [
-  { id: 'a', name: 'Nasi Goreng', normal_price: 16000, category: 'Nasi', is_active: true },
-  { id: 'b', name: 'Mie Ayam', normal_price: 15000, category: 'Mie', is_active: true },
+  {
+    id: 'a',
+    name: 'Nasi Goreng',
+    normal_price: 16000,
+    category: 'Nasi',
+    is_active: true,
+    photo_path: null,
+    description: null,
+  },
+  {
+    id: 'b',
+    name: 'Mie Ayam',
+    normal_price: 15000,
+    category: 'Mie',
+    is_active: true,
+    photo_path: null,
+    description: null,
+  },
 ];
 
 describe('DailyLogForm', () => {
@@ -128,5 +144,27 @@ describe('DailyLogForm', () => {
     expect(await screen.findByTestId('log-save-error')).toHaveTextContent(
       'Kamu tidak punya akses untuk tindakan ini.',
     );
+  });
+
+  it('keeps typed numbers with their item when the menu changes under the form', async () => {
+    const user = userEvent.setup();
+    const onSave = jest.fn().mockResolvedValue(1);
+    const view = await render(<DailyLogForm items={items} existing={[]} onSave={onSave} />);
+    await user.type(screen.getByTestId('log-produced-b'), '10');
+    await user.type(screen.getByTestId('log-sold-b'), '4');
+
+    // A new item appears first (e.g. added in the Menu tab) while this tab stays mounted.
+    const added: MenuItem = { ...items[0]!, id: 'c', name: 'Soto Ayam' };
+    await view.rerender(<DailyLogForm items={[added, ...items]} existing={[]} onSave={onSave} />);
+    expect(screen.getByTestId('log-produced-b')).toHaveDisplayValue('10');
+    expect(screen.getByTestId('log-produced-c')).toHaveDisplayValue('');
+
+    await user.type(screen.getByTestId('log-produced-c'), '5');
+    await user.type(screen.getByTestId('log-sold-c'), '5');
+    await user.press(screen.getByTestId('log-save'));
+    expect(onSave).toHaveBeenCalledWith([
+      { menu_item_id: 'c', produced: 5, sold: 5 },
+      { menu_item_id: 'b', produced: 10, sold: 4 },
+    ]);
   });
 });

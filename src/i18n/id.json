@@ -214,7 +214,7 @@
     "LIMIT_REACHED_NO_SHOWS": "Kamu tidak mengambil {{maxNoShows}} pesanan dalam 7 hari terakhir, jadi pemesanan dijeda sementara.",
     "LIMIT_REACHED_DAILY_CANCELS": "Kamu sudah membatalkan {{maxCancels}} pesanan dalam 24 jam terakhir. Pesanan ini tidak bisa dibatalkan lagi.",
     "LIMIT_REACHED_ACTIVE_LISTINGS": "Kantin ini sudah punya {{maxListings}} penawaran aktif.",
-    "INVALID_INPUT_PHOTO_MISSING": "Foto belum terunggah. Unggah ulang fotonya, ya.",
+    "INVALID_INPUT_PHOTO_MISSING": "Foto menu ini tidak ditemukan. Unggah lagi fotonya di halaman Menu, ya.",
     "INVALID_INPUT_DEADLINE_TOO_SOON": "Batas waktu ambil minimal 10 menit dari sekarang.",
     "INVALID_INPUT_DEADLINE_TOO_FAR": "Batas waktu ambil maksimal 24 jam dari sekarang.",
     "INVALID_INPUT_MENU_ITEM_INACTIVE": "Menu ini sedang tidak aktif.",
@@ -253,7 +253,9 @@
       "incomplete": "Isi jumlah dibuat dan terjual, atau kosongkan dua-duanya.",
       "nothingToSave": "Belum ada angka yang diisi."
     },
-    "leftoverPendingFor": "{{item}}, sisa belum terhitung"
+    "leftoverPendingFor": "{{item}}, sisa belum terhitung",
+    "unsaved_other": "{{count}} menu belum disimpan",
+    "allSaved": "Semua angka sudah tersimpan."
   },
   "confirm": {
     "title": "Konfirmasi ambil",
@@ -284,15 +286,23 @@
     "saveChanges": "Simpan perubahan",
     "cancelEdit": "Batal ubah",
     "emptyTitle": "Belum ada menu",
-    "emptyMessage": "Tambahkan menu pertama kamu di atas.",
+    "emptyMessage": "Tambahkan menu pertama kamu, lengkap dengan fotonya.",
     "inactive": "Nonaktif",
     "edit": "Ubah",
     "editA11y": "Ubah {{name}}",
     "errors": {
       "name": "Isi nama menu (maks. {{max}} karakter, tanpa karakter tersembunyi).",
       "price": "Isi harga normal berupa angka rupiah lebih dari 0.",
-      "category": "Kategori maks. {{max}} karakter, tanpa karakter tersembunyi."
-    }
+      "category": "Kategori maks. {{max}} karakter, tanpa karakter tersembunyi.",
+      "description": "Keterangan maks. {{max}} karakter, tanpa karakter tersembunyi."
+    },
+    "photo": "Foto menu (opsional)",
+    "photoReplace": "Ganti foto",
+    "description": "Keterangan (opsional)",
+    "descriptionHint": "{{count}}/{{max}} karakter. Dipakai sebagai keterangan awal penawaran.",
+    "activeOn": "Aktif",
+    "activeA11y": "{{name}} aktif",
+    "photoKeep": "Pakai foto lama"
   },
   "createListing": {
     "title": "Buat penawaran",
@@ -308,7 +318,6 @@
     "deadlinePreview": "Ambil sebelum {{time}} WIB",
     "titleField": "Judul (opsional)",
     "description": "Keterangan (opsional)",
-    "photo": "Foto (opsional)",
     "submit": "Terbitkan penawaran",
     "errors": {
       "menuItem": "Pilih menu dulu.",
@@ -322,7 +331,11 @@
     "clockPlaceholder": "17.30",
     "menuItemA11y": "{{name}}, harga normal {{price}}",
     "suggestedDiscount": "Harga diisi dari saran diskon sekitar {{percent}}% (dibulatkan ke Rp 100). Kamu masih bisa mengubahnya sebelum diterbitkan.",
-    "checkDashboard": "Koneksi terputus, jadi penawaran mungkin sudah terbit. Cek Dasbor dulu sebelum menerbitkan lagi."
+    "checkDashboard": "Koneksi terputus, jadi penawaran mungkin sudah terbit. Cek Dasbor dulu sebelum menerbitkan lagi.",
+    "normalPrice": "Harga normal {{price}}",
+    "photoFromMenu": "Foto diambil dari menu ini.",
+    "noPhotoHint": "Menu ini belum punya foto. Tambahkan foto di halaman Menu agar penawaran lebih menarik.",
+    "descriptionFromMenu": "Diisi dari keterangan menu. Boleh diubah."
   },
   "photo": {
     "hintNative": "Pilih foto makanan dari galeri.",
@@ -365,8 +378,8 @@
   "aiDraft": {
     "fill": "Isi dari foto (AI)",
     "loading": "AI sedang membaca foto…",
-    "note": "Draf dari AI bisa salah. Cek dan ubah judul serta keterangan dulu, ya. Tidak ada yang terbit otomatis: penawaran baru tampil setelah kamu menekan tombol terbitkan. AI tidak menilai apakah makanan aman atau layak dimakan.",
-    "applied": "Judul dan keterangan sudah diisi dari foto. Cek dulu sebelum diterbitkan, ya.",
+    "note": "Draf dari AI bisa salah. Cek dan ubah nama, kategori, dan keterangan dulu, ya. Tidak ada yang tersimpan sampai kamu menekan Simpan. AI tidak menilai apakah makanan aman atau layak dimakan.",
+    "applied": "Nama, kategori, dan keterangan sudah diisi dari foto. Cek dulu sebelum disimpan, ya.",
     "category": "Saran kategori dari AI (tidak disimpan): {{category}}",
     "fallback": "Kamu tetap bisa mengisi formulir secara manual."
   },

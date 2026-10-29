@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button } from '@/components';
+import { AppText, Button, Icon } from '@/components';
 import { rpcErrorText } from '@/lib/rpcErrors';
 import { makeStyles } from '@/theme';
 
@@ -14,15 +14,15 @@ type AiDraftPanelProps = {
   generate: (photoPath: string) => Promise<ListingDraft>;
   /** Receives the draft; the parent copies it into editable form fields. */
   onDraft: (draft: ListingDraft) => void;
-  /** Lets the parent block Publish while a draft is being generated. */
+  /** Lets the parent block Save while a draft is being generated. */
   onBusyChange?: (busy: boolean) => void;
   disabled?: boolean;
 };
 
 /**
- * "Fill from photo": asks the AI for a draft of the title and description.
- * The result only fills editable fields; the canteen must still review and
- * press Publish. Any failure leaves the manual form fully usable.
+ * "Isi dari foto": asks the AI for a draft of the menu name, category and description. The
+ * result only fills editable fields; nothing is saved until the canteen presses Save. Any
+ * failure leaves the manual form fully usable.
  */
 export function AiDraftPanel({
   ensureUploaded,
@@ -35,10 +35,12 @@ export function AiDraftPanel({
   const { t } = useTranslation();
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [error, setError] = useState<string | null>(null);
-  const [category, setCategory] = useState<string | null>(null);
+  // A ref, not state: two taps in the same frame must still send one request.
+  const running = useRef(false);
 
   async function run() {
-    if (state === 'loading') return;
+    if (running.current) return;
+    running.current = true;
     setState('loading');
     setError(null);
     onBusyChange?.(true);
@@ -46,7 +48,6 @@ export function AiDraftPanel({
       const path = await ensureUploaded();
       const draft = await generate(path);
       onDraft(draft);
-      setCategory(draft.category || null);
       setState('ready');
     } catch (e) {
       const message = e instanceof Error ? e.message : '';
@@ -57,6 +58,7 @@ export function AiDraftPanel({
       );
       setState('error');
     } finally {
+      running.current = false;
       onBusyChange?.(false);
     }
   }
@@ -65,27 +67,33 @@ export function AiDraftPanel({
     <View style={styles.panel}>
       <Button
         label={state === 'loading' ? t('aiDraft.loading') : t('aiDraft.fill')}
-        variant="secondary"
+        icon="sparkles"
+        variant="ghost"
         onPress={() => void run()}
         loading={state === 'loading'}
         disabled={disabled}
+        block
         testID="ai-draft-fill"
       />
-      <Text style={styles.note}>{t('aiDraft.note')}</Text>
+      <AppText variant="caption" color="textMuted">
+        {t('aiDraft.note')}
+      </AppText>
       {state === 'ready' ? (
         <View testID="ai-draft-ready" style={styles.result}>
-          <Text style={styles.success} role="status">
+          <Icon name="circle-check" color="success" size="lg" />
+          <AppText color="success" role="status" style={styles.flex}>
             {t('aiDraft.applied')}
-          </Text>
-          {category ? <Text style={styles.note}>{t('aiDraft.category', { category })}</Text> : null}
+          </AppText>
         </View>
       ) : null}
       {state === 'error' && error ? (
-        <View testID="ai-draft-error" style={styles.result}>
-          <Text style={styles.error} role="alert">
+        <View testID="ai-draft-error" style={styles.errorBox}>
+          <AppText color="danger" role="alert">
             {error}
-          </Text>
-          <Text style={styles.note}>{t('aiDraft.fallback')}</Text>
+          </AppText>
+          <AppText variant="caption" color="textMuted">
+            {t('aiDraft.fallback')}
+          </AppText>
         </View>
       ) : null}
     </View>
@@ -93,16 +101,13 @@ export function AiDraftPanel({
 }
 
 const useStyles = makeStyles((t) => ({
+  flex: { flex: 1 },
   panel: {
     gap: t.spacing.sm,
     padding: t.spacing.md,
     borderRadius: t.radius.lg,
-    borderWidth: 1,
-    borderColor: t.colors.border,
     backgroundColor: t.colors.surfaceAlt,
   },
-  result: { gap: t.spacing.xs },
-  note: { ...t.type.caption, color: t.colors.textMuted },
-  success: { ...t.type.body, color: t.colors.success },
-  error: { ...t.type.body, color: t.colors.danger },
+  result: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
+  errorBox: { gap: t.spacing.xs },
 }));

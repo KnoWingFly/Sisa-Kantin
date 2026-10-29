@@ -224,7 +224,7 @@
     "LIMIT_REACHED_NO_SHOWS": "You missed {{maxNoShows}} pickups in the last 7 days, so reservations are paused for now.",
     "LIMIT_REACHED_DAILY_CANCELS": "You cancelled {{maxCancels}} orders in the last 24 hours. This order can no longer be cancelled.",
     "LIMIT_REACHED_ACTIVE_LISTINGS": "This canteen already has {{maxListings}} active offers.",
-    "INVALID_INPUT_PHOTO_MISSING": "The photo was not uploaded. Please upload it again.",
+    "INVALID_INPUT_PHOTO_MISSING": "This menu item's photo was not found. Upload it again on the Menu page.",
     "INVALID_INPUT_DEADLINE_TOO_SOON": "The pickup deadline must be at least 10 minutes from now.",
     "INVALID_INPUT_DEADLINE_TOO_FAR": "The pickup deadline must be within 24 hours.",
     "INVALID_INPUT_MENU_ITEM_INACTIVE": "This menu item is inactive.",
@@ -265,7 +265,10 @@
       "incomplete": "Fill in both made and sold, or leave both empty.",
       "nothingToSave": "Nothing filled in yet."
     },
-    "leftoverPendingFor": "{{item}}, leftover not calculated yet"
+    "leftoverPendingFor": "{{item}}, leftover not calculated yet",
+    "unsaved_one": "{{count}} item not saved yet",
+    "unsaved_other": "{{count}} items not saved yet",
+    "allSaved": "Everything is saved."
   },
   "confirm": {
     "title": "Confirm pickup",
@@ -297,15 +300,23 @@
     "saveChanges": "Save changes",
     "cancelEdit": "Cancel editing",
     "emptyTitle": "No menu items yet",
-    "emptyMessage": "Add your first menu item above.",
+    "emptyMessage": "Add your first menu item, with its photo.",
     "inactive": "Inactive",
     "edit": "Edit",
     "editA11y": "Edit {{name}}",
     "errors": {
       "name": "Enter an item name (max {{max}} characters, no hidden characters).",
       "price": "Enter a normal price in rupiah, greater than 0.",
-      "category": "Category: max {{max}} characters, no hidden characters."
-    }
+      "category": "Category: max {{max}} characters, no hidden characters.",
+      "description": "Description up to {{max}} characters, no hidden characters."
+    },
+    "photo": "Menu photo (optional)",
+    "photoReplace": "Replace photo",
+    "description": "Description (optional)",
+    "descriptionHint": "{{count}}/{{max}} characters. Used as the starting description of offers.",
+    "activeOn": "Active",
+    "activeA11y": "{{name}} active",
+    "photoKeep": "Keep current photo"
   },
   "createListing": {
     "title": "Create offer",
@@ -322,7 +333,6 @@
     "deadlinePreview": "Pick up by {{time}} WIB",
     "titleField": "Title (optional)",
     "description": "Description (optional)",
-    "photo": "Photo (optional)",
     "submit": "Publish offer",
     "errors": {
       "menuItem": "Choose a menu item first.",
@@ -336,7 +346,11 @@
     "clockPlaceholder": "17:30",
     "menuItemA11y": "{{name}}, normal price {{price}}",
     "suggestedDiscount": "Price filled from a suggested discount of about {{percent}}% (rounded to Rp 100). You can change it before publishing.",
-    "checkDashboard": "The connection dropped, so the offer may have been published. Check the Dashboard before publishing again."
+    "checkDashboard": "The connection dropped, so the offer may have been published. Check the Dashboard before publishing again.",
+    "normalPrice": "Normal price {{price}}",
+    "photoFromMenu": "The photo comes from this menu item.",
+    "noPhotoHint": "This menu item has no photo yet. Add one on the Menu page to make the offer more appealing.",
+    "descriptionFromMenu": "Filled from the menu description. You can change it."
   },
   "photo": {
     "hintNative": "Choose a photo of the food from your gallery.",
@@ -383,8 +397,8 @@
   "aiDraft": {
     "fill": "Fill from photo (AI)",
     "loading": "AI is reading the photo…",
-    "note": "AI drafts can be wrong. Check and edit the title and description first. Nothing is published automatically: the offer only goes live when you press the publish button. The AI does not judge whether food is safe or fit to eat.",
-    "applied": "Title and description were filled from the photo. Check them before publishing.",
+    "note": "AI drafts can be wrong. Check and edit the name, category and description first. Nothing is saved until you press Save. The AI does not judge whether food is safe or fit to eat.",
+    "applied": "Name, category and description were filled from the photo. Check them before saving.",
     "category": "AI category suggestion (not saved): {{category}}",
     "fallback": "You can still fill in the form manually."
   },

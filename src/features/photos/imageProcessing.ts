@@ -106,17 +106,16 @@ export function releasePhoto(photo: PreparedPhoto | null): void {
   }
 }
 
-/** Best-effort removal of an uploaded photo that ended up unused (e.g. create_listing failed). */
-export async function removeUploadedPhoto(path: string): Promise<void> {
-  await supabase.storage.from('listing-photos').remove([path]);
-}
-
-/** Uploads a prepared photo to "<canteenId>/<uuid>.jpg" in the private bucket; returns the path. */
-export async function uploadListingPhoto(canteenId: string, photo: PreparedPhoto): Promise<string> {
+/**
+ * Uploads a prepared menu photo to "<canteenId>/menu/<uuid>.jpg" in the private bucket and
+ * returns the path. Photos are never deleted by the app: listings keep a snapshot of the path,
+ * and storage refuses to delete referenced objects (orphans are accepted; see DECISIONS.md).
+ */
+export async function uploadMenuPhoto(canteenId: string, photo: PreparedPhoto): Promise<string> {
   const response = await fetch(photo.uri);
   const body = await response.arrayBuffer();
   if (body.byteLength > MAX_UPLOAD_BYTES) throw new Error('photo.errors.tooLarge');
-  const path = `${canteenId}/${randomUUID()}.jpg`;
+  const path = `${canteenId}/menu/${randomUUID()}.jpg`;
   const { error } = await supabase.storage
     .from('listing-photos')
     .upload(path, body, { contentType: 'image/jpeg', upsert: false });

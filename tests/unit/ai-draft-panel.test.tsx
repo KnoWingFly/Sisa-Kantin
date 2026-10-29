@@ -18,7 +18,7 @@ const draft: ListingDraft = {
   category: 'Nasi',
 };
 
-/** Mirrors Create listing: the draft fills editable fields; publishing is a separate step. */
+/** Mirrors the menu form: the draft fills editable fields; saving is a separate step. */
 function Harness(props: {
   ensureUploaded: () => Promise<string>;
   generate: (path: string) => Promise<ListingDraft>;
@@ -65,7 +65,7 @@ describe('AiDraftPanel', () => {
     expect(generate).toHaveBeenCalledWith('canteen/x.jpg');
     expect(await screen.findByTestId('ai-draft-ready')).toBeOnTheScreen();
     expect(screen.getByTestId('title')).toHaveDisplayValue('Nasi Goreng Telur');
-    expect(screen.getByText('Saran kategori dari AI (tidak disimpan): Nasi')).toBeOnTheScreen();
+    expect(screen.getByTestId('desc')).toHaveDisplayValue('Nasi goreng dengan telur mata sapi.');
 
     // Still editable: the canteen can change the AI text before publishing.
     await user.clear(screen.getByTestId('title'));

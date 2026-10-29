@@ -1,30 +1,39 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Switch, Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, EmptyState, ErrorState, Loading, Screen, TextField, Title } from '@/components';
+import {
+  AppText,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  FadeIn,
+  Loading,
+  PhotoThumb,
+  Screen,
+  ScreenHeader,
+  Switch,
+} from '@/components';
 import { useSession } from '@/features/auth/SessionProvider';
 import { formatRupiah } from '@/lib/format';
 import { rpcErrorText } from '@/lib/rpcErrors';
-import { makeStyles, useTheme } from '@/theme';
+import { makeStyles } from '@/theme';
 
-import { canteenKeys, createMenuItem, fetchMenu, updateMenuItem, type MenuItem } from './api';
-import { parseMenuForm, type MenuFormErrorKey, type MenuFormInput } from './menuForm';
+import { canteenKeys, fetchMenu, setMenuItemActive, type MenuItem } from './api';
+import { MenuFormSheet } from './MenuFormSheet';
 
-const EMPTY: MenuFormInput = { name: '', price: '', category: '', isActive: true };
+type FormState = { item: MenuItem | null; key: number } | null;
 
 export function MenuScreen() {
   const styles = useStyles();
-  const theme = useTheme();
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const canteenId = useSession().profile?.canteen_id ?? null;
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState<MenuFormInput>(EMPTY);
-  const [errors, setErrors] = useState<
-    Partial<Record<'name' | 'price' | 'category', MenuFormErrorKey>>
-  >({});
+  const [form, setForm] = useState<FormState>(null);
+  const [opened, setOpened] = useState(0);
 
   const menu = useQuery({
     queryKey: canteenKeys.menu,
@@ -32,166 +41,124 @@ export function MenuScreen() {
     enabled: canteenId !== null,
   });
 
-  const save = useMutation({
-    mutationFn: async () => {
-      const parsed = parseMenuForm(form);
-      if (!parsed.ok) {
-        setErrors(parsed.errors);
-        return false;
-      }
-      setErrors({});
-      if (editingId) await updateMenuItem(editingId, parsed.value);
-      else await createMenuItem(canteenId as string, parsed.value);
-      return true;
-    },
-    onSuccess: (saved) => {
-      if (!saved) return;
-      setForm(EMPTY);
-      setEditingId(null);
-      void queryClient.invalidateQueries({ queryKey: ['canteen'] });
-    },
+  const toggle = useMutation({
+    mutationFn: ({ id, active }: { id: string; active: boolean }) => setMenuItemActive(id, active),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['canteen'] }),
   });
 
-  function edit(item: MenuItem) {
-    save.reset();
-    setErrors({});
-    setEditingId(item.id);
-    setForm({
-      name: item.name,
-      price: String(item.normal_price),
-      category: item.category,
-      isActive: item.is_active,
-    });
+  // Each opening mounts a fresh form (key), so no state leaks between items.
+  function open(item: MenuItem | null) {
+    setOpened((n) => n + 1);
+    setForm({ item, key: opened + 1 });
   }
 
   return (
     <Screen width="form">
-      <Title subtitle={t('menu.subtitle')}>{t('menu.title')}</Title>
-
-      <View style={styles.card}>
-        <Text style={styles.cardTitle} role="heading" aria-level={2}>
-          {editingId ? t('menu.editTitle') : t('menu.addTitle')}
-        </Text>
-        <TextField
-          label={t('menu.name')}
-          value={form.name}
-          onChangeText={(name) => setForm((f) => ({ ...f, name }))}
-          maxLength={120}
-          error={errors.name ? t(errors.name, { max: 120 }) : undefined}
-          testID="menu-name"
-        />
-        <TextField
-          label={t('menu.price')}
-          value={form.price}
-          onChangeText={(price) => setForm((f) => ({ ...f, price: price.replace(/\D/g, '') }))}
-          keyboardType="number-pad"
-          inputMode="numeric"
-          maxLength={8}
-          error={errors.price ? t(errors.price) : undefined}
-          testID="menu-price"
-        />
-        <TextField
-          label={t('menu.category')}
-          value={form.category}
-          onChangeText={(category) => setForm((f) => ({ ...f, category }))}
-          maxLength={60}
-          error={errors.category ? t(errors.category, { max: 60 }) : undefined}
-          testID="menu-category"
-        />
-        <View style={styles.switchRow}>
-          <Text style={styles.body} nativeID="menu-active-label">
-            {t('menu.active')}
-          </Text>
-          <Switch
-            value={form.isActive}
-            onValueChange={(isActive) => setForm((f) => ({ ...f, isActive }))}
-            accessibilityLabel={t('menu.active')}
-            trackColor={{ true: theme.colors.primary, false: theme.colors.border }}
-          />
-        </View>
-        {save.error ? (
-          <Text style={styles.error} role="alert">
-            {rpcErrorText(t, save.error)}
-          </Text>
-        ) : null}
-        <Button
-          label={editingId ? t('menu.saveChanges') : t('menu.add')}
-          onPress={() => save.mutate()}
-          loading={save.isPending}
-          testID="menu-save"
-        />
-        {editingId ? (
+      <ScreenHeader
+        title={t('menu.title')}
+        subtitle={t('menu.subtitle')}
+        action={
           <Button
-            label={t('menu.cancelEdit')}
-            variant="link"
-            onPress={() => {
-              setEditingId(null);
-              setForm(EMPTY);
-              setErrors({});
-            }}
+            label={t('menu.addTitle')}
+            icon="plus"
+            onPress={() => open(null)}
+            disabled={canteenId === null}
+            testID="menu-add"
           />
-        ) : null}
-      </View>
+        }
+      />
+
+      {toggle.error ? (
+        <AppText color="danger" role="alert">
+          {rpcErrorText(t, toggle.error)}
+        </AppText>
+      ) : null}
 
       {menu.isPending ? (
         <Loading />
       ) : menu.isError ? (
         <ErrorState message={rpcErrorText(t, menu.error)} onRetry={() => void menu.refetch()} />
       ) : menu.data.length === 0 ? (
-        <EmptyState title={t('menu.emptyTitle')} message={t('menu.emptyMessage')} />
+        <EmptyState
+          icon="utensils"
+          title={t('menu.emptyTitle')}
+          message={t('menu.emptyMessage')}
+          action={{ label: t('menu.addTitle'), onPress: () => open(null) }}
+        />
       ) : (
-        menu.data.map((item) => (
-          <View key={item.id} style={[styles.row, !item.is_active && styles.inactive]}>
-            <View style={styles.flex}>
-              <Text style={styles.rowTitle}>{item.name}</Text>
-              <Text style={styles.muted}>
-                {[
-                  formatRupiah(item.normal_price),
-                  item.category,
-                  item.is_active ? null : t('menu.inactive'),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </Text>
-            </View>
-            <Button
-              label={t('menu.edit')}
-              variant="secondary"
-              onPress={() => edit(item)}
-              accessibilityLabel={t('menu.editA11y', { name: item.name })}
-            />
-          </View>
-        ))
+        <Card padding="none" style={styles.list}>
+          {menu.data.map((item, index) => (
+            <FadeIn key={item.id} index={index}>
+              <View
+                style={[styles.row, index > 0 ? styles.divider : null]}
+                testID={`menu-row-${item.id}`}
+              >
+                <PhotoThumb
+                  path={item.photo_path}
+                  label={item.name}
+                  category={item.category}
+                  variant="thumb"
+                  testID={`menu-thumb-${item.id}`}
+                />
+                <View style={styles.info}>
+                  <AppText variant="bodyStrong" numberOfLines={2}>
+                    {item.name}
+                  </AppText>
+                  <AppText variant="caption" color="textMuted" numberOfLines={1}>
+                    {[formatRupiah(item.normal_price), item.category].filter(Boolean).join(' · ')}
+                  </AppText>
+                  {item.is_active ? null : <Badge label={t('menu.inactive')} tone="neutral" />}
+                </View>
+                <View style={styles.actions}>
+                  <Switch
+                    label={t('menu.activeA11y', { name: item.name })}
+                    value={item.is_active}
+                    onValueChange={(active) => toggle.mutate({ id: item.id, active })}
+                    disabled={toggle.isPending}
+                    labelHidden
+                    testID={`menu-active-${item.id}`}
+                  />
+                  <Button
+                    label={t('menu.edit')}
+                    accessibilityLabel={t('menu.editA11y', { name: item.name })}
+                    icon="pencil"
+                    variant="ghost"
+                    onPress={() => open(item)}
+                    testID={`menu-edit-${item.id}`}
+                  />
+                </View>
+              </View>
+            </FadeIn>
+          ))}
+        </Card>
       )}
+
+      {form && canteenId ? (
+        <MenuFormSheet
+          key={form.key}
+          item={form.item}
+          canteenId={canteenId}
+          onClose={() => setForm(null)}
+          onSaved={() => {
+            setForm(null);
+            void queryClient.invalidateQueries({ queryKey: ['canteen'] });
+          }}
+        />
+      ) : null}
     </Screen>
   );
 }
 
 const useStyles = makeStyles((t) => ({
-  card: {
-    gap: t.spacing.md,
-    padding: t.spacing.lg,
-    borderRadius: t.radius.lg,
-    backgroundColor: t.colors.surface,
-    borderWidth: 1,
-    borderColor: t.colors.border,
-  },
-  cardTitle: { ...t.type.title3, color: t.colors.text },
-  switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  body: { ...t.type.body, color: t.colors.text },
-  error: { ...t.type.body, color: t.colors.danger },
+  list: { gap: 0 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: t.spacing.sm,
+    flexWrap: 'wrap',
+    gap: t.spacing.md,
     padding: t.spacing.md,
-    borderRadius: t.radius.md,
-    backgroundColor: t.colors.surface,
-    borderWidth: 1,
-    borderColor: t.colors.border,
   },
-  inactive: { opacity: 0.7 },
-  flex: { flex: 1, gap: 2 },
-  rowTitle: { ...t.type.label, color: t.colors.text },
-  muted: { ...t.type.caption, color: t.colors.textMuted },
+  divider: { borderTopWidth: t.layout.hairline, borderTopColor: t.colors.border },
+  info: { flex: 1, minWidth: t.layout.headerTitleMin / 2, gap: t.spacing.xs },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
 }));

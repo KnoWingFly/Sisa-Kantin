@@ -49,6 +49,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  // Detach the test photo from the seeded menu item before removing the object.
+  await admin.from('menu_items').update({ photo_path: null }).eq('id', ITEM_A);
   for (const id of createdUsers) await admin.auth.admin.deleteUser(id);
   if (createdListings.length) await admin.from('listings').delete().in('id', createdListings);
   if (uploaded.length) await admin.storage.from('listing-photos').remove(uploaded);
@@ -68,25 +70,63 @@ describe('canteen flow against the local stack', () => {
     });
     expect(logError).toBeNull();
 
-    const path = `${CANTEEN_A}/${randomUUID()}.jpg`;
+    // The photo belongs to the menu item (redesign D3); the listing snapshots it.
+    const path = `${CANTEEN_A}/menu/${randomUUID()}.jpg`;
     const { error: uploadError } = await staffA.storage
       .from('listing-photos')
       .upload(path, SMALL_JPEG, { contentType: 'image/jpeg' });
     expect(uploadError).toBeNull();
     uploaded.push(path);
 
+    const student = await newStudent();
+    // Not listed yet: a student cannot read the menu photo.
+    const { error: earlyError } = await student.storage
+      .from('listing-photos')
+      .createSignedUrl(path, 60);
+    expect(earlyError).not.toBeNull();
+
+    const { error: menuError } = await staffA
+      .from('menu_items')
+      .update({ photo_path: path, description: 'Nasi goreng spesial, telur dan ayam.' })
+      .eq('id', ITEM_A);
+    expect(menuError).toBeNull();
+
     const { data: listingId, error: createError } = await staffA.rpc('create_listing', {
       p_menu_item_id: ITEM_A,
       p_quantity: 7,
       p_discount_price: 9000,
       p_pickup_deadline: new Date(Date.now() + 2 * 3_600_000).toISOString(),
-      p_photo_path: path,
     });
     expect(createError).toBeNull();
     if (!listingId) return;
     createdListings.push(listingId);
 
-    const student = await newStudent();
+    const { data: listingRow } = await admin
+      .from('listings')
+      .select('photo_path, description')
+      .eq('id', listingId)
+      .single();
+    expect(listingRow).toEqual({
+      photo_path: path,
+      description: 'Nasi goreng spesial, telur dan ayam.',
+    });
+
+    // A referenced object cannot be deleted through the Storage API, even by its owner.
+    await staffA.storage.from('listing-photos').remove([path]);
+    const { data: stillThere } = await admin.storage
+      .from('listing-photos')
+      .list(`${CANTEEN_A}/menu`, { search: path.split('/').pop() });
+    expect(stillThere?.length).toBe(1);
+    // Renaming it would break the listing just the same, so that is refused too.
+    const moved = await staffA.storage
+      .from('listing-photos')
+      .move(path, `${CANTEEN_A}/menu/${randomUUID()}.jpg`);
+    expect(moved.error).not.toBeNull();
+    const { data: afterMove } = await admin.storage
+      .from('listing-photos')
+      .list(`${CANTEEN_A}/menu`, { search: path.split('/').pop() });
+    expect(afterMove?.length).toBe(1);
+
     // Students can read the photo of an active listing through a signed URL.
     const { data: signed, error: signError } = await student.storage
       .from('listing-photos')

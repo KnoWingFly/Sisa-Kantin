@@ -13,6 +13,8 @@ type SwitchProps = {
   disabled?: boolean;
   /** Optional state text after the label, e.g. "Aktif". */
   stateLabel?: string;
+  /** Keep the label for screen readers only (compact rows that already show the name). */
+  labelHidden?: boolean;
   testID?: string;
 };
 
@@ -23,6 +25,7 @@ export function Switch({
   onValueChange,
   disabled = false,
   stateLabel,
+  labelHidden = false,
   testID,
 }: SwitchProps) {
   const styles = useStyles();
@@ -48,7 +51,7 @@ export function Switch({
       style={[styles.row, disabled ? styles.disabled : null]}
       testID={testID}
     >
-      <View style={styles.text}>
+      <View style={[styles.text, labelHidden ? styles.hidden : null]}>
         <AppText variant="label">{label}</AppText>
         {stateLabel ? (
           <AppText variant="caption" color="textMuted">
@@ -93,4 +96,5 @@ const useStyles = makeStyles((t) => ({
   thumbOn: { backgroundColor: t.colors.onPrimary },
   thumbOff: { backgroundColor: t.colors.borderStrong },
   disabled: { opacity: t.opacity.disabled },
+  hidden: { display: 'none' },
 }));

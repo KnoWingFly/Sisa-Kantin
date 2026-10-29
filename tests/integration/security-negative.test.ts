@@ -299,6 +299,36 @@ describe('uploads', () => {
     if (!r3.error) uploads.push(foreign);
     expect(r3.error?.message).toMatch(/row-level security|policy/i);
 
+    // The menu/ sub-folder is pinned to the caller's canteen too.
+    const foreignMenu = `${CANTEEN_B}/menu/${randomUUID()}.jpg`;
+    const r3b = await staffA.storage
+      .from('listing-photos')
+      .upload(foreignMenu, new Uint8Array(JPEG_HEAD), { contentType: 'image/jpeg' });
+    if (!r3b.error) uploads.push(foreignMenu);
+    expect(r3b.error?.message).toMatch(/row-level security|policy/i);
+
+    // Deleting: an unreferenced own object can be removed; another canteen's cannot.
+    const spare = `${CANTEEN_A}/menu/${randomUUID()}.jpg`;
+    expect(
+      (
+        await staffA.storage
+          .from('listing-photos')
+          .upload(spare, new Uint8Array(JPEG_HEAD), { contentType: 'image/jpeg' })
+      ).error,
+    ).toBeNull();
+    uploads.push(spare);
+    await staffB.storage.from('listing-photos').remove([spare]);
+    const name = spare.split('/').pop();
+    const afterForeign = await admin.storage
+      .from('listing-photos')
+      .list(`${CANTEEN_A}/menu`, { search: name });
+    expect(afterForeign.data?.length).toBe(1);
+    await staffA.storage.from('listing-photos').remove([spare]);
+    const afterOwn = await admin.storage
+      .from('listing-photos')
+      .list(`${CANTEEN_A}/menu`, { search: name });
+    expect(afterOwn.data?.length).toBe(0);
+
     const { client } = await newStudent();
     const asStudent = `${CANTEEN_A}/${randomUUID()}.jpg`;
     const r4 = await client.storage

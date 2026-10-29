@@ -39,7 +39,7 @@ afterAll(async () => {
 
 describe('generate-listing-draft (local stack)', () => {
   it('rejects anonymous callers, students and photos from another canteen', async () => {
-    const path = `${CANTEEN_A}/${randomUUID()}.jpg`;
+    const path = `${CANTEEN_A}/menu/${randomUUID()}.jpg`;
     expect((await post(null, { photoPath: path })).status).toBe(401);
     expect(await post(await tokenOf('student1@demo.test'), { photoPath: path })).toEqual({
       status: 403,
@@ -62,7 +62,8 @@ describe('generate-listing-draft (local stack)', () => {
 
   it('fails gracefully without an AI key, and the listing can still be created manually', async () => {
     const staff = await signedInClient('canteen.a@demo.test', DEMO_PASSWORD);
-    const path = `${CANTEEN_A}/${randomUUID()}.jpg`;
+    // Menu photos live in the canteen's menu/ folder (redesign D3).
+    const path = `${CANTEEN_A}/menu/${randomUUID()}.jpg`;
     const up = await staff.storage
       .from('listing-photos')
       .upload(path, JPEG, { contentType: 'image/jpeg' });
@@ -79,7 +80,6 @@ describe('generate-listing-draft (local stack)', () => {
       p_discount_price: 7000,
       p_pickup_deadline: new Date(Date.now() + 2 * 3_600_000).toISOString(),
       p_title: 'Gado-gado (manual)',
-      p_photo_path: path,
     });
     expect(error).toBeNull();
     if (listingId) listings.push(listingId);
