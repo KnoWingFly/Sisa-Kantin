@@ -137,6 +137,8 @@ export const layout = {
   thumbSize: 56,
   /** Stat tiles wrap below this width. */
   statTileMin: 150,
+  /** Offer cards: the grid adds a column for every this many px of width. */
+  listingCardMin: 300,
   /** Header title column wraps under its action below this width. */
   headerTitleMin: 200,
   focusRingWidth: 2,
@@ -159,6 +161,8 @@ export const motion = {
   base: 200,
   slow: 320,
   pressScale: 0.98,
+  /** Brief emphasis when a live number changes (stock). */
+  pulseScale: 1.2,
   entranceRise: 8,
   staggerMs: 40,
   staggerMax: 6,

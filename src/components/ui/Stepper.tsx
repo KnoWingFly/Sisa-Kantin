@@ -15,6 +15,13 @@ type StepperProps = {
   min?: number;
   max?: number;
   disabled?: boolean;
+  /** Button names; default "Kurangi/Tambah {label}". */
+  decreaseLabel?: string;
+  increaseLabel?: string;
+  /** Screen-reader text for the value, e.g. "2 porsi". */
+  valueLabel?: string;
+  /** testID for the value; default `${testID}-value`. */
+  valueTestID?: string;
   testID?: string;
 };
 
@@ -26,6 +33,10 @@ export function Stepper({
   min = 0,
   max = Number.MAX_SAFE_INTEGER,
   disabled = false,
+  decreaseLabel,
+  increaseLabel,
+  valueLabel,
+  valueTestID,
   testID,
 }: StepperProps) {
   const { t } = useTranslation();
@@ -36,7 +47,7 @@ export function Stepper({
     <View style={styles.row} accessibilityLabel={label} testID={testID}>
       <PressableScale
         accessibilityRole="button"
-        accessibilityLabel={t('common.decrease', { label })}
+        accessibilityLabel={decreaseLabel ?? t('common.decrease', { label })}
         accessibilityState={{ disabled: !canDec }}
         disabled={!canDec}
         onPress={() => onChange(Math.max(min, value - 1))}
@@ -49,13 +60,14 @@ export function Stepper({
         variant="title2"
         style={styles.value}
         accessibilityLiveRegion="polite"
-        testID={testID ? `${testID}-value` : undefined}
+        accessibilityLabel={valueLabel}
+        testID={valueTestID ?? (testID ? `${testID}-value` : undefined)}
       >
         {value}
       </AppText>
       <PressableScale
         accessibilityRole="button"
-        accessibilityLabel={t('common.increase', { label })}
+        accessibilityLabel={increaseLabel ?? t('common.increase', { label })}
         accessibilityState={{ disabled: !canInc }}
         disabled={!canInc}
         onPress={() => onChange(Math.min(max, value + 1))}
