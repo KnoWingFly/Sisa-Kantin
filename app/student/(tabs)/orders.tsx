@@ -22,7 +22,7 @@ export default function MyOrders() {
     : [];
 
   return (
-    <Screen>
+    <Screen width="form">
       <Title>{t('orders.title')}</Title>
       {orders.isPending ? (
         <Loading />

@@ -1,13 +1,9 @@
 import { Stack } from 'expo-router';
-import { useTranslation } from 'react-i18next';
 
-/** Tabs for the main student screens; detail screens are pushed on top of them. */
+/**
+ * Role area root. The root layout guards this route by name (Stack.Protected), so it must stay a
+ * layout. Detail and form routes live inside (tabs) as hidden tabs so the navigation stays visible.
+ */
 export default function StudentLayout() {
-  const { t } = useTranslation();
-  return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="listing/[id]" options={{ title: t('listings.detailTitle') }} />
-    </Stack>
-  );
+  return <Stack screenOptions={{ headerShown: false }} />;
 }

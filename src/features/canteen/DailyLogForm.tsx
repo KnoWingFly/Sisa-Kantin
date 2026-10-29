@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native';
+import { Text, TextInput, View, type TextInputInstance } from 'react-native';
 
 import { Button } from '@/components';
 import { rpcErrorText } from '@/lib/rpcErrors';
-import { colors, layout, radius, spacing, typography } from '@/theme';
+import { makeStyles } from '@/theme';
 
 import type { MenuItem, TodayLog } from './api';
 import {
@@ -28,6 +28,7 @@ type DailyLogFormProps = {
  * next item, and the last field saves. Leftover updates as you type.
  */
 export function DailyLogForm({ items, existing, onSave }: DailyLogFormProps) {
+  const styles = useStyles();
   const { t } = useTranslation();
   const [rows, setRows] = useState<LogRowInput[]>(() =>
     items.map((item) => {
@@ -193,6 +194,7 @@ function NumberField({
   testID,
   ref,
 }: NumberFieldProps) {
+  const styles = useStyles();
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
@@ -215,32 +217,32 @@ function NumberField({
   );
 }
 
-const styles = StyleSheet.create({
-  form: { gap: spacing.md },
+const useStyles = makeStyles((t) => ({
+  form: { gap: t.spacing.md },
   row: {
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    gap: t.spacing.sm,
+    padding: t.spacing.md,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.colors.border,
   },
-  name: { ...typography.label, color: colors.text },
-  fields: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-end' },
+  name: { ...t.type.label, color: t.colors.text },
+  fields: { flexDirection: 'row', gap: t.spacing.sm, alignItems: 'flex-end' },
   field: { flex: 1, gap: 2 },
-  fieldLabel: { ...typography.caption, color: colors.textMuted },
+  fieldLabel: { ...t.type.caption, color: t.colors.textMuted },
   input: {
-    ...typography.heading,
-    minHeight: layout.minTouchTarget,
-    paddingHorizontal: spacing.md,
+    ...t.type.title3,
+    minHeight: t.layout.minTouchTarget,
+    paddingHorizontal: t.spacing.md,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    color: colors.text,
+    borderColor: t.colors.border,
+    borderRadius: t.radius.md,
+    color: t.colors.text,
     textAlign: 'center',
   },
   leftover: { width: 72, alignItems: 'center', gap: 2 },
-  leftoverValue: { ...typography.title, color: colors.accent, minHeight: layout.minTouchTarget },
-  error: { ...typography.body, color: colors.danger },
-  success: { ...typography.body, color: colors.success },
-});
+  leftoverValue: { ...t.type.title1, color: t.colors.accent, minHeight: t.layout.minTouchTarget },
+  error: { ...t.type.body, color: t.colors.danger },
+  success: { ...t.type.body, color: t.colors.success },
+}));

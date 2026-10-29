@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { colors, radius, spacing, typography } from '@/theme';
+import { makeStyles } from '@/theme';
 
 /** A big number with a label; announced as one sentence by screen readers. */
 export function StatTile({
@@ -14,6 +14,7 @@ export function StatTile({
   testID?: string;
 }) {
   const { t } = useTranslation();
+  const styles = useStyles();
   return (
     <View
       style={styles.tile}
@@ -27,17 +28,17 @@ export function StatTile({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   tile: {
     flexGrow: 1,
     flexBasis: 150,
-    padding: spacing.lg,
-    gap: spacing.xs,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    padding: t.spacing.lg,
+    gap: t.spacing.xs,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.colors.border,
   },
-  value: { ...typography.title, color: colors.primary },
-  label: { ...typography.caption, color: colors.textMuted },
-});
+  value: { ...t.type.title1, color: t.colors.primary },
+  label: { ...t.type.caption, color: t.colors.textMuted },
+}));

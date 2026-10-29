@@ -3,8 +3,7 @@ import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { Loading, OfflineBanner } from '@/components';
-import { SLOW_AFTER_MS } from '@/components/StateViews';
+import { Loading, OfflineBanner, SLOW_AFTER_MS } from '@/components';
 import { SessionProvider, useSession } from '@/features/auth/SessionProvider';
 import { SignInScreen } from '@/features/auth/SignInScreen';
 import i18n from '@/i18n';

@@ -10,7 +10,7 @@ export function ConfirmPickupScreen() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return (
-    <Screen>
+    <Screen width="form">
       <Title subtitle={t('confirm.subtitle')}>{t('confirm.title')}</Title>
       <ConfirmPickupForm
         confirm={async (code) => {

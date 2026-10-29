@@ -74,7 +74,7 @@ describe('route guards (rendered router)', () => {
     mockSession = { role: 'admin', signedIn: true };
     const router = await open('/admin');
     expect(router.getPathname()).toBe('/admin');
-    expect(await screen.findByText('Dampak kampus')).toBeOnTheScreen();
+    expect(await screen.findByRole('heading', { name: 'Dampak kampus' })).toBeOnTheScreen();
   });
 
   it('resolves a listing detail deep link for a student', async () => {
@@ -97,4 +97,38 @@ describe('route guards (rendered router)', () => {
     const router = await open('/sign-in');
     expect(router.getPathname()).not.toBe('/sign-in');
   });
+
+  it.each(['/canteen/listing/new', '/canteen/predictions'])(
+    'keeps a student out of the canteen route %s',
+    async (url) => {
+      mockSession = { role: 'student', signedIn: true };
+      const router = await open(url);
+      expect(router.getPathname()).not.toMatch(/^\/canteen/);
+    },
+  );
+
+  it.each([
+    '/canteen',
+    '/canteen/listing/new',
+    '/canteen/predictions',
+    '/admin',
+    '/student/listing/abc',
+  ])('sends a signed-out user from %s to sign-in', async (url) => {
+    mockSession = { role: null, signedIn: false };
+    const router = await open(url);
+    expect(router.getPathname()).toBe('/sign-in');
+  });
+
+  it.each(['/student', '/canteen', '/admin'])(
+    'lets no role area open while the profile has not loaded (%s)',
+    async (url) => {
+      // Signed in, but no profile yet: the root shows the profile error screen, never a role area.
+      mockSession = { role: null, signedIn: true };
+      await open(url);
+      expect(screen.queryByText('Makanan tersedia')).toBeNull();
+      expect(screen.queryByText('Dasbor kantin')).toBeNull();
+      expect(screen.queryByText('Dampak kampus')).toBeNull();
+      expect(await screen.findByRole('button', { name: 'Keluar' })).toBeOnTheScreen();
+    },
+  );
 });

@@ -1,10 +1,10 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Button } from '@/components';
-import { colors, radius, spacing, typography } from '@/theme';
+import { makeStyles } from '@/theme';
 
 import {
   guessImageType,
@@ -24,6 +24,7 @@ export type ImageDropzoneProps = {
 
 /** Native: choose from the photo library (no camera capture), then resize and re-encode. */
 export function ImageDropzone({ value, onChange, disabled = false }: ImageDropzoneProps) {
+  const styles = useStyles();
   const { t } = useTranslation();
   const [error, setError] = useState<PhotoErrorKey | null>(null);
   const [busy, setBusy] = useState(false);
@@ -91,16 +92,16 @@ export function ImageDropzone({ value, onChange, disabled = false }: ImageDropzo
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   zone: {
-    gap: spacing.sm,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
+    gap: t.spacing.sm,
+    padding: t.spacing.lg,
+    borderRadius: t.radius.lg,
     borderWidth: 2,
     borderStyle: 'dashed',
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: t.colors.border,
+    backgroundColor: t.colors.surface,
   },
-  hint: { ...typography.body, color: colors.textMuted, textAlign: 'center' },
-  error: { ...typography.body, color: colors.danger },
-});
+  hint: { ...t.type.body, color: t.colors.textMuted, textAlign: 'center' },
+  error: { ...t.type.body, color: t.colors.danger },
+}));

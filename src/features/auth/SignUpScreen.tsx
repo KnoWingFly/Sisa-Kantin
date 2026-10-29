@@ -1,14 +1,14 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View, type TextInputInstance } from 'react-native';
+import { View, type TextInputInstance } from 'react-native';
 
-import { Button, Screen, TextField, Title } from '@/components';
-import i18n, { isAppLanguage, setAppLanguage } from '@/i18n';
+import { AppText, Button, TextField } from '@/components';
+import i18n, { isAppLanguage } from '@/i18n';
 import { supabase } from '@/lib/supabase';
-import { LanguageToggle } from '@/features/settings/LanguageToggle';
-import { colors, typography } from '@/theme';
+import { makeStyles } from '@/theme';
 
+import { AuthShell } from './AuthShell';
 import { authErrorText } from './errors';
 import {
   DISPLAY_NAME_MAX,
@@ -20,6 +20,7 @@ import {
 } from './schemas';
 
 export function SignUpScreen() {
+  const styles = useStyles();
   const { t } = useTranslation();
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
@@ -75,9 +76,7 @@ export function SignUpScreen() {
   };
 
   return (
-    <Screen>
-      <LanguageToggle onChange={(language) => void setAppLanguage(language)} />
-      <Title subtitle={t('auth.signUpSubtitle')}>{t('auth.signUpTitle')}</Title>
+    <AuthShell title={t('auth.signUpTitle')} subtitle={t('auth.signUpSubtitle')}>
       <View style={styles.form}>
         <TextField
           label={t('auth.displayName')}
@@ -114,22 +113,24 @@ export function SignUpScreen() {
           returnKeyType="go"
           onSubmitEditing={() => void submit()}
           error={errorText('password')}
+          helper={t('auth.passwordHint', { min: PASSWORD_MIN })}
           testID="sign-up-password"
         />
         {formMessage ? (
-          <Text
-            style={[styles.message, formMessage.isError && styles.error]}
+          <AppText
+            color={formMessage.isError ? 'danger' : 'text'}
             role={formMessage.isError ? 'alert' : undefined}
             accessibilityLiveRegion="polite"
           >
             {formMessage.text}
-          </Text>
+          </AppText>
         ) : null}
         <Button
           label={t('auth.signUpButton')}
           onPress={() => void submit()}
           loading={submitting}
           testID="sign-up-submit"
+          block
         />
         <Button
           label={t('auth.toSignIn')}
@@ -137,12 +138,10 @@ export function SignUpScreen() {
           onPress={() => router.replace('/sign-in')}
         />
       </View>
-    </Screen>
+    </AuthShell>
   );
 }
 
-const styles = StyleSheet.create({
-  form: { gap: 16 },
-  message: { ...typography.body, color: colors.text },
-  error: { color: colors.danger },
-});
+const useStyles = makeStyles((t) => ({
+  form: { gap: t.spacing.md },
+}));

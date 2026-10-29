@@ -1,8 +1,8 @@
 import { useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
-import { colors, radius, spacing, typography } from '@/theme';
+import { makeStyles, useTheme, type Theme } from '@/theme';
 
 import type { ImageDropzoneProps } from './ImageDropzone';
 import {
@@ -26,6 +26,8 @@ function imageSize(url: string): Promise<{ width: number; height: number }> {
 
 /** Web: drag-and-drop zone plus click/keyboard to open a file chooser. No camera capture. */
 export function ImageDropzone({ value, onChange, disabled = false }: ImageDropzoneProps) {
+  const styles = useStyles();
+  const theme = useTheme();
   const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -101,14 +103,17 @@ export function ImageDropzone({ value, onChange, disabled = false }: ImageDropzo
           if (!disabled && !busy) void handleFile(e.dataTransfer.files[0]);
         }}
         style={{
-          ...zoneStyle,
-          borderColor: dragging ? colors.primary : colors.border,
-          backgroundColor: dragging ? colors.successSoft : colors.surface,
+          ...zoneStyleFor(theme),
+          borderColor: dragging ? theme.colors.primary : theme.colors.border,
+          backgroundColor: dragging ? theme.colors.successSoft : theme.colors.surface,
           cursor: disabled ? 'not-allowed' : 'pointer',
         }}
       >
         {busy ? (
-          <ActivityIndicator color={colors.primary} accessibilityLabel={t('photo.processing')} />
+          <ActivityIndicator
+            color={theme.colors.primary}
+            accessibilityLabel={t('photo.processing')}
+          />
         ) : (
           <>
             <Text style={styles.title}>{t('photo.dropTitle')}</Text>
@@ -136,23 +141,25 @@ export function ImageDropzone({ value, onChange, disabled = false }: ImageDropzo
   );
 }
 
-const zoneStyle = {
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: spacing.xs,
-  minHeight: 140,
-  padding: spacing.lg,
-  borderRadius: radius.lg,
-  borderWidth: 2,
-  borderStyle: 'dashed',
-  outlineOffset: 2,
-} as const;
+function zoneStyleFor(theme: Theme) {
+  return {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: theme.spacing.xs,
+    minHeight: 140,
+    padding: theme.spacing.lg,
+    borderRadius: theme.radius.lg,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    outlineOffset: 2,
+  } as const;
+}
 
-const styles = StyleSheet.create({
-  wrap: { gap: spacing.sm },
-  title: { ...typography.label, fontSize: 16, color: colors.text, textAlign: 'center' },
-  hint: { ...typography.caption, color: colors.textMuted, textAlign: 'center' },
-  error: { ...typography.body, color: colors.danger },
-});
+const useStyles = makeStyles((t) => ({
+  wrap: { gap: t.spacing.sm },
+  title: { ...t.type.label, fontSize: 16, color: t.colors.text, textAlign: 'center' },
+  hint: { ...t.type.caption, color: t.colors.textMuted, textAlign: 'center' },
+  error: { ...t.type.body, color: t.colors.danger },
+}));

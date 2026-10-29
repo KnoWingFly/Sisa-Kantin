@@ -1,12 +1,13 @@
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { discountPercent, formatRupiah } from '@/lib/format';
-import { colors, radius, spacing, typography } from '@/theme';
+import { makeStyles } from '@/theme';
 
 type PriceTagProps = { normalPrice: number; discountPrice: number; large?: boolean };
 
 export function PriceTag({ normalPrice, discountPrice, large = false }: PriceTagProps) {
+  const styles = useStyles();
   const { t } = useTranslation();
   const percent = discountPercent(normalPrice, discountPrice);
   return (
@@ -27,19 +28,19 @@ export function PriceTag({ normalPrice, discountPrice, large = false }: PriceTag
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
-  price: { ...typography.heading, color: colors.primary },
+const useStyles = makeStyles((t) => ({
+  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: t.spacing.sm },
+  price: { ...t.type.title3, color: t.colors.primary },
   priceLarge: { fontSize: 24, lineHeight: 30 },
-  normal: { ...typography.body, color: colors.textMuted, textDecorationLine: 'line-through' },
+  normal: { ...t.type.body, color: t.colors.textMuted, textDecorationLine: 'line-through' },
   badge: {
-    ...typography.caption,
+    ...t.type.caption,
     fontWeight: '700',
-    color: colors.accent,
-    backgroundColor: colors.accentSoft,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.sm,
+    color: t.colors.accent,
+    backgroundColor: t.colors.accentSoft,
+    borderRadius: t.radius.pill,
+    paddingHorizontal: t.spacing.sm,
     paddingVertical: 2,
     overflow: 'hidden',
   },
-});
+}));

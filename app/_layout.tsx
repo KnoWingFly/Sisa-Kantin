@@ -3,7 +3,7 @@ import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Button, EmptyState, ErrorState, Loading, OfflineBanner, Screen } from '@/components';
@@ -14,6 +14,14 @@ import { loadStoredLanguage } from '@/i18n';
 // Web only: a visible keyboard focus ring for every control.
 import '@/lib/focusStyle';
 import { isSupabaseConfigured } from '@/lib/supabase';
+import {
+  loadThemePreference,
+  makeStyles,
+  ThemeProvider,
+  useAppFonts,
+  useTheme,
+  type ThemePreference,
+} from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -30,30 +38,47 @@ export default function RootLayout() {
       }),
   );
   const [languageReady, setLanguageReady] = useState(false);
+  const [themePreference, setThemePreference] = useState<ThemePreference | null>(null);
+  const [fontsDone, fontsLoaded] = useAppFonts();
 
   useEffect(() => {
     void loadStoredLanguage().finally(() => setLanguageReady(true));
+    void loadThemePreference().then(setThemePreference);
   }, []);
 
-  if (!languageReady) return null;
+  // The splash screen stays up until language, theme and fonts are known, so the first
+  // painted frame already has the right theme and font (no flash).
+  if (!languageReady || themePreference === null || !fontsDone) return null;
 
   return (
-    <SafeAreaProvider>
-      <StatusBar style="dark" />
-      {isSupabaseConfigured ? (
-        <QueryClientProvider client={queryClient}>
-          <SessionProvider>
-            <View style={styles.root}>
-              <OfflineBanner />
-              <RootNavigator />
-            </View>
-          </SessionProvider>
-        </QueryClientProvider>
-      ) : (
-        <ConfigMissing />
-      )}
-    </SafeAreaProvider>
+    <ThemeProvider initialPreference={themePreference} fontsLoaded={fontsLoaded}>
+      <SafeAreaProvider>
+        <ThemedStatusBar />
+        <AppContent queryClient={queryClient} />
+      </SafeAreaProvider>
+    </ThemeProvider>
   );
+}
+
+function AppContent({ queryClient }: { queryClient: QueryClient }) {
+  const styles = useStyles();
+  return isSupabaseConfigured ? (
+    <QueryClientProvider client={queryClient}>
+      <SessionProvider>
+        <View style={styles.root}>
+          <OfflineBanner />
+          <RootNavigator />
+        </View>
+      </SessionProvider>
+    </QueryClientProvider>
+  ) : (
+    <ConfigMissing />
+  );
+}
+
+function ThemedStatusBar() {
+  const theme = useTheme();
+  return <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />;
 }
 
 function ConfigMissing() {
@@ -71,6 +96,7 @@ function ConfigMissing() {
 function RootNavigator() {
   const { t } = useTranslation();
   const { session, profile, isLoading, profileError, refetchProfile, signOut } = useSession();
+  const theme = useTheme();
 
   useEffect(() => {
     if (!isLoading) SplashScreen.hide();
@@ -99,7 +125,13 @@ function RootNavigator() {
   const access = getRouteAccess(session !== null, profile?.role ?? null);
 
   return (
-    <Stack screenOptions={{ headerShown: false, title: t('common.appName') }}>
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        title: t('common.appName'),
+        contentStyle: { backgroundColor: theme.colors.bg },
+      }}
+    >
       <Stack.Screen name="index" />
       <Stack.Protected guard={access.auth}>
         <Stack.Screen name="(auth)" />
@@ -118,4 +150,4 @@ function RootNavigator() {
   );
 }
 
-const styles = StyleSheet.create({ root: { flex: 1 } });
+const useStyles = makeStyles((t) => ({ root: { flex: 1, backgroundColor: t.colors.bg } }));

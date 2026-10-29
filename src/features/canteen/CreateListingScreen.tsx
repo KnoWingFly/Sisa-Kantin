@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { Button, EmptyState, ErrorState, Loading, Screen, TextField, Title } from '@/components';
 import { useSession } from '@/features/auth/SessionProvider';
@@ -17,7 +17,7 @@ import {
 } from '@/features/photos/imageProcessing';
 import { discountPercent, formatCount, formatDateTime, formatRupiah } from '@/lib/format';
 import { rpcErrorKey, rpcErrorText } from '@/lib/rpcErrors';
-import { colors, layout, radius, spacing, typography } from '@/theme';
+import { makeStyles } from '@/theme';
 
 import { canteenKeys, createListing, fetchLogs, fetchMenu, todayJakarta } from './api';
 import { priceForDiscount } from './predictions';
@@ -34,6 +34,7 @@ const QUICK_DEADLINES = [30, 60, 120, 180] as const;
 const SUGGESTED_PERCENTS = [20, 30, 40, 50] as const;
 
 export function CreateListingScreen() {
+  const styles = useStyles();
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const canteenId = useSession().profile?.canteen_id ?? null;
@@ -173,14 +174,14 @@ export function CreateListingScreen() {
 
   if (menu.isPending || logs.isPending) {
     return (
-      <Screen>
+      <Screen width="form">
         <Loading />
       </Screen>
     );
   }
   if (menu.isError || logs.isError) {
     return (
-      <Screen>
+      <Screen width="form">
         {back}
         <ErrorState
           message={rpcErrorText(t, menu.error ?? logs.error)}
@@ -194,7 +195,7 @@ export function CreateListingScreen() {
   }
   if (items.length === 0) {
     return (
-      <Screen>
+      <Screen width="form">
         {back}
         <EmptyState title={t('menu.emptyTitle')} message={t('menu.emptyMessage')} />
       </Screen>
@@ -207,7 +208,7 @@ export function CreateListingScreen() {
       : 0;
 
   return (
-    <Screen>
+    <Screen width="form">
       {back}
       <Title subtitle={t('createListing.subtitle')}>{t('createListing.title')}</Title>
 
@@ -374,6 +375,7 @@ export function CreateListingScreen() {
 }
 
 function FieldError({ text, testID }: { text: string; testID?: string }) {
+  const styles = useStyles();
   return (
     <Text style={styles.error} role="alert" testID={testID}>
       {text}
@@ -381,21 +383,21 @@ function FieldError({ text, testID }: { text: string; testID?: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  label: { ...typography.label, color: colors.text },
-  muted: { ...typography.caption, color: colors.textMuted },
-  error: { ...typography.body, color: colors.danger },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+const useStyles = makeStyles((t) => ({
+  label: { ...t.type.label, color: t.colors.text },
+  muted: { ...t.type.caption, color: t.colors.textMuted },
+  error: { ...t.type.body, color: t.colors.danger },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
   chip: {
-    minHeight: layout.minTouchTarget,
+    minHeight: t.layout.minTouchTarget,
     justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.pill,
+    paddingHorizontal: t.spacing.lg,
+    borderRadius: t.radius.pill,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: t.colors.border,
+    backgroundColor: t.colors.surface,
   },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipLabel: { ...typography.label, color: colors.text },
-  chipLabelActive: { color: colors.onPrimary },
-});
+  chipActive: { backgroundColor: t.colors.primary, borderColor: t.colors.primary },
+  chipLabel: { ...t.type.label, color: t.colors.text },
+  chipLabelActive: { color: t.colors.onPrimary },
+}));

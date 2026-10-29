@@ -7,7 +7,7 @@ const PASSWORD = 'DemoPass123!';
 const MIN_TARGET = 44;
 /** Opened by tapping the first offer on Home (ids differ per seed). */
 const LISTING_DETAIL = 'listing-detail';
-const MAX_CONTENT_WIDTH = 720; // layout.maxContentWidth in src/theme
+const MAX_CONTENT_WIDTH = 1120; // layout.maxContentWidth in src/theme
 
 const ROLES = [
   { email: null, home: null, routes: ['/sign-in', '/sign-up', '/no-such-page'] },
@@ -98,6 +98,18 @@ for (const role of ROLES) {
           await expect(page).toHaveURL(role.home);
         }
         const found: string[] = [];
+        if (role.email) {
+          // DESIGN.md section 8: a left sidebar at 1024px and up, a bottom tab bar below.
+          await expect(page.getByTestId('tab-settings')).toBeVisible();
+          const nav = await page.getByTestId('tab-settings').boundingBox();
+          const sidebar = size.width >= 1024;
+          const ok = nav
+            ? sidebar
+              ? nav.x < 240 && nav.y < size.height - 100
+              : nav.y > size.height - 100
+            : false;
+          if (!ok) found.push(`navigation is not a ${sidebar ? 'sidebar' : 'bottom tab bar'}`);
+        }
         for (const route of role.routes) {
           if (route === LISTING_DETAIL) {
             await page.goto('/student');

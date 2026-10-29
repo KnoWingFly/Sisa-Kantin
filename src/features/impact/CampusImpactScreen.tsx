@@ -1,17 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { EmptyState, ErrorState, Loading, Screen, Title } from '@/components';
 import { formatCount, formatRupiah } from '@/lib/format';
 import { rpcErrorText } from '@/lib/rpcErrors';
-import { colors, radius, spacing, typography } from '@/theme';
+import { makeStyles } from '@/theme';
 
 import { type CanteenImpact, fetchCampusImpact, impactKeys, totalsOf } from './api';
 import { StatTile } from './StatTile';
 
 /** Admin dashboard: campus totals and a per-canteen breakdown. */
 export function CampusImpactScreen() {
+  const styles = useStyles();
   const { t, i18n } = useTranslation();
   const impact = useQuery({ queryKey: impactKeys.campus, queryFn: fetchCampusImpact });
   const totals = impact.data ? totalsOf(impact.data) : null;
@@ -81,17 +82,17 @@ export function CampusImpactScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  section: { ...typography.heading, color: colors.text, marginTop: spacing.sm },
+const useStyles = makeStyles((t) => ({
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
+  section: { ...t.type.title3, color: t.colors.text, marginTop: t.spacing.sm },
   row: {
     gap: 2,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    padding: t.spacing.md,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.colors.border,
   },
-  rowTitle: { ...typography.label, color: colors.text },
-  muted: { ...typography.caption, color: colors.textMuted },
-});
+  rowTitle: { ...t.type.label, color: t.colors.text },
+  muted: { ...t.type.caption, color: t.colors.textMuted },
+}));

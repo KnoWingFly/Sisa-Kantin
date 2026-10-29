@@ -7,7 +7,13 @@
     "simulatedBadge": "Simulated data",
     "back": "Back",
     "offline": "You're offline. Data will load again when the connection is back.",
-    "slow": "The connection seems slow. Please wait a moment."
+    "slow": "The connection seems slow. Please wait a moment.",
+    "brand": "Sisa Kantin",
+    "close": "Close",
+    "decrease": "Decrease {{label}}",
+    "increase": "Increase {{label}}",
+    "labelValue": "{{label}}: {{value}}",
+    "documentTitle": "{{title}} · {{brand}}"
   },
   "nav": {
     "home": "Home",
@@ -17,11 +23,12 @@
     "dailyLog": "Log",
     "confirm": "Code",
     "menu": "Menu",
-    "impact": "Impact"
+    "impact": "Impact",
+    "campusImpact": "Campus impact"
   },
   "auth": {
     "signInTitle": "Sign in",
-    "signInSubtitle": "Rescue canteen leftovers at a discount.",
+    "signInSubtitle": "Sign in to reserve canteen leftovers.",
     "signUpTitle": "Sign up",
     "signUpSubtitle": "Create a student account to reserve leftover food.",
     "email": "Email",
@@ -53,7 +60,9 @@
       "rateLimited_other": "Too many sign-in or sign-up attempts from this network. Try again in {{count}} minutes.",
       "emailRateLimited_one": "Too many confirmation e-mails were sent. Try again in {{count}} minute.",
       "emailRateLimited_other": "Too many confirmation e-mails were sent. Try again in {{count}} minutes."
-    }
+    },
+    "tagline": "Rescue food, save money.",
+    "passwordHint": "At least {{min}} characters."
   },
   "settings": {
     "title": "Settings",
@@ -61,13 +70,18 @@
     "languageId": "Bahasa Indonesia",
     "languageEn": "English",
     "languageSaveError": "Language changed on this device, but could not be saved to your account.",
-    "account": "Account",
     "roleValue": "Role: {{role}}",
     "roles": {
       "student": "Student",
       "canteen": "Canteen",
       "admin": "Admin"
-    }
+    },
+    "theme": "Theme",
+    "themeSystem": "System",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "languageIdShort": "ID",
+    "languageEnShort": "EN"
   },
   "student": {
     "homeTitle": "Available food",
@@ -118,7 +132,8 @@
   },
   "notFound": {
     "title": "Page not found",
-    "goHome": "Go home"
+    "goHome": "Go home",
+    "body": "This page doesn't exist or has moved."
   },
   "listings": {
     "filterAll": "All canteens",

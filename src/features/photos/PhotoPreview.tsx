@@ -1,15 +1,16 @@
 import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Button } from '@/components';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles } from '@/theme';
 
 import type { PreparedPhoto } from './imageProcessing';
 
 type PhotoPreviewProps = { photo: PreparedPhoto; onRemove: () => void; disabled?: boolean };
 
 export function PhotoPreview({ photo, onRemove, disabled = false }: PhotoPreviewProps) {
+  const styles = useStyles();
   const { t } = useTranslation();
   return (
     <View style={styles.wrap} testID="photo-preview">
@@ -29,12 +30,12 @@ export function PhotoPreview({ photo, onRemove, disabled = false }: PhotoPreview
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { gap: spacing.sm },
+const useStyles = makeStyles((t) => ({
+  wrap: { gap: t.spacing.sm },
   image: {
     width: '100%',
     aspectRatio: 4 / 3,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceMuted,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.surfaceAlt,
   },
-});
+}));

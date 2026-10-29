@@ -1,16 +1,17 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { SimulatedBadge } from '@/components/SimulatedBadge';
 import { formatDateTime, formatRupiah } from '@/lib/format';
-import { colors, radius, spacing, typography } from '@/theme';
+import { makeStyles } from '@/theme';
 
 import type { Listing } from './api';
 import { CountdownText } from './CountdownText';
 import { PriceTag } from './PriceTag';
 
 export function ListingCard({ listing }: { listing: Listing }) {
+  const styles = useStyles();
   const { t, i18n } = useTranslation();
   const soldOut = listing.quantity_available <= 0;
   const stockText = soldOut
@@ -57,26 +58,26 @@ export function ListingCard({ listing }: { listing: Listing }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   card: {
-    gap: spacing.sm,
-    padding: spacing.lg,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    gap: t.spacing.sm,
+    padding: t.spacing.lg,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.colors.border,
   },
-  pressed: { backgroundColor: colors.surfaceMuted },
-  header: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
-  title: { ...typography.heading, color: colors.text, flexShrink: 1 },
-  canteen: { ...typography.caption, color: colors.textMuted },
+  pressed: { backgroundColor: t.colors.surfaceAlt },
+  header: { flexDirection: 'row', justifyContent: 'space-between', gap: t.spacing.sm },
+  title: { ...t.type.title3, color: t.colors.text, flexShrink: 1 },
+  canteen: { ...t.type.caption, color: t.colors.textMuted },
   footer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: spacing.sm,
+    gap: t.spacing.sm,
   },
-  stock: { ...typography.label, color: colors.text },
-  soldOut: { color: colors.danger },
-});
+  stock: { ...t.type.label, color: t.colors.text },
+  soldOut: { color: t.colors.danger },
+}));

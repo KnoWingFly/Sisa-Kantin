@@ -1,25 +1,26 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Button } from '@/components';
 import { CountdownText } from '@/features/listings/CountdownText';
 import { formatDateTime, formatRupiah } from '@/lib/format';
 import { rpcErrorText } from '@/lib/rpcErrors';
-import { colors, radius, spacing, typography } from '@/theme';
+import { makeStyles, useTheme, type ColorTokens } from '@/theme';
 
 import { cancelOrder, orderKeys, type MyOrder, type OrderStatus } from './api';
 import { PickupCode } from './PickupCode';
 
-const statusColors: Record<OrderStatus, { fg: string; bg: string }> = {
-  reserved: { fg: colors.accent, bg: colors.accentSoft },
-  picked_up: { fg: colors.success, bg: colors.successSoft },
-  expired: { fg: colors.textMuted, bg: colors.surfaceMuted },
-  cancelled: { fg: colors.textMuted, bg: colors.surfaceMuted },
+const statusTokens: Record<OrderStatus, { fg: keyof ColorTokens; bg: keyof ColorTokens }> = {
+  reserved: { fg: 'accent', bg: 'accentSoft' },
+  picked_up: { fg: 'success', bg: 'successSoft' },
+  expired: { fg: 'textMuted', bg: 'surfaceAlt' },
+  cancelled: { fg: 'textMuted', bg: 'surfaceAlt' },
 };
 
 export function OrderCard({ order }: { order: MyOrder }) {
+  const styles = useStyles();
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
@@ -33,7 +34,9 @@ export function OrderCard({ order }: { order: MyOrder }) {
   });
 
   const isActive = order.status === 'reserved';
-  const tone = statusColors[order.status];
+  const theme = useTheme();
+  const tokens = statusTokens[order.status];
+  const tone = { fg: theme.colors[tokens.fg], bg: theme.colors[tokens.bg] };
 
   return (
     <View style={styles.card} testID={`order-${order.id}`}>
@@ -100,30 +103,30 @@ export function OrderCard({ order }: { order: MyOrder }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   card: {
-    gap: spacing.sm,
-    padding: spacing.lg,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    gap: t.spacing.sm,
+    padding: t.spacing.lg,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.colors.border,
   },
-  header: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
-  title: { ...typography.heading, color: colors.text, flexShrink: 1 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', gap: t.spacing.sm },
+  title: { ...t.type.title3, color: t.colors.text, flexShrink: 1 },
   status: {
-    ...typography.caption,
+    ...t.type.caption,
     fontWeight: '700',
     alignSelf: 'flex-start',
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.sm,
+    borderRadius: t.radius.pill,
+    paddingHorizontal: t.spacing.sm,
     paddingVertical: 2,
     overflow: 'hidden',
   },
-  body: { ...typography.body, color: colors.text },
-  muted: { ...typography.caption, color: colors.textMuted },
-  error: { ...typography.body, color: colors.danger },
-  confirm: { gap: spacing.sm },
-  confirmRow: { flexDirection: 'row', gap: spacing.sm },
+  body: { ...t.type.body, color: t.colors.text },
+  muted: { ...t.type.caption, color: t.colors.textMuted },
+  error: { ...t.type.body, color: t.colors.danger },
+  confirm: { gap: t.spacing.sm },
+  confirmRow: { flexDirection: 'row', gap: t.spacing.sm },
   flex: { flex: 1 },
-});
+}));

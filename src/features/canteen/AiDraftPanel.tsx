@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Button } from '@/components';
 import { rpcErrorText } from '@/lib/rpcErrors';
-import { colors, radius, spacing, typography } from '@/theme';
+import { makeStyles } from '@/theme';
 
 import type { ListingDraft } from './aiDraft';
 
@@ -31,6 +31,7 @@ export function AiDraftPanel({
   onBusyChange,
   disabled = false,
 }: AiDraftPanelProps) {
+  const styles = useStyles();
   const { t } = useTranslation();
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -91,17 +92,17 @@ export function AiDraftPanel({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   panel: {
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.lg,
+    gap: t.spacing.sm,
+    padding: t.spacing.md,
+    borderRadius: t.radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceMuted,
+    borderColor: t.colors.border,
+    backgroundColor: t.colors.surfaceAlt,
   },
-  result: { gap: spacing.xs },
-  note: { ...typography.caption, color: colors.textMuted },
-  success: { ...typography.body, color: colors.success },
-  error: { ...typography.body, color: colors.danger },
-});
+  result: { gap: t.spacing.xs },
+  note: { ...t.type.caption, color: t.colors.textMuted },
+  success: { ...t.type.body, color: t.colors.success },
+  error: { ...t.type.body, color: t.colors.danger },
+}));

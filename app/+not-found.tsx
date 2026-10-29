@@ -1,14 +1,20 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
-import { Button, EmptyState, Screen } from '@/components';
+import { EmptyState, Screen } from '@/components';
+import { useDocumentTitle } from '@/lib/useDocumentTitle';
 
 export default function NotFound() {
   const { t } = useTranslation();
+  useDocumentTitle(t('notFound.title'));
   return (
-    <Screen>
-      <EmptyState title={t('notFound.title')} />
-      <Button label={t('notFound.goHome')} onPress={() => router.replace('/')} />
+    <Screen width="auth">
+      <EmptyState
+        icon="map-pin-off"
+        title={t('notFound.title')}
+        message={t('notFound.body')}
+        action={{ label: t('notFound.goHome'), onPress: () => router.replace('/') }}
+      />
     </Screen>
   );
 }

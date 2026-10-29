@@ -2,10 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { z } from 'zod';
 
 import { Button, EmptyState, ErrorState, Loading, Screen, Title } from '@/components';
+import { FreshOnFocus } from '@/components/FreshOnFocus';
 import { SimulatedBadge } from '@/components/SimulatedBadge';
 import { fetchListing, fetchPhotoUrl, listingKeys } from '@/features/listings/api';
 import { CountdownText } from '@/features/listings/CountdownText';
@@ -14,10 +15,19 @@ import { useListingRealtime } from '@/features/listings/useListingRealtime';
 import { ReservePanel } from '@/features/orders/ReservePanel';
 import { useNow } from '@/hooks/useNow';
 import { formatDateTime } from '@/lib/format';
-import { colors, radius, spacing, typography } from '@/theme';
+import { makeStyles } from '@/theme';
 import { rpcErrorText } from '@/lib/rpcErrors';
 
-export default function ListingDetail() {
+export default function ListingDetailRoute() {
+  return (
+    <FreshOnFocus>
+      <ListingDetail />
+    </FreshOnFocus>
+  );
+}
+
+function ListingDetail() {
+  const styles = useStyles();
   const { t, i18n } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   // Validate before it reaches a query or a Realtime filter; anything else is "not found".
@@ -52,7 +62,7 @@ export default function ListingDetail() {
 
   if (listingId === '') {
     return (
-      <Screen>
+      <Screen width="form">
         <EmptyState title={t('listings.notFound')} />
         {back}
       </Screen>
@@ -60,14 +70,14 @@ export default function ListingDetail() {
   }
   if (listing.isPending) {
     return (
-      <Screen>
+      <Screen width="form">
         <Loading />
       </Screen>
     );
   }
   if (listing.isError) {
     return (
-      <Screen>
+      <Screen width="form">
         <ErrorState
           message={rpcErrorText(t, listing.error)}
           onRetry={() => void listing.refetch()}
@@ -78,7 +88,7 @@ export default function ListingDetail() {
   }
   if (!listing.data) {
     return (
-      <Screen>
+      <Screen width="form">
         <EmptyState title={t('listings.notFound')} />
         {back}
       </Screen>
@@ -90,7 +100,7 @@ export default function ListingDetail() {
   const unavailable = l.status !== 'active' || pastDeadline;
 
   return (
-    <Screen>
+    <Screen width="form">
       <Stack.Screen options={{ title: l.title }} />
       {back}
       {photo.data ? (
@@ -118,6 +128,7 @@ export default function ListingDetail() {
         <CountdownText deadline={l.pickup_deadline} />
       </View>
       <ReservePanel
+        key={l.id}
         listingId={l.id}
         available={l.quantity_available}
         discountPrice={l.discount_price}
@@ -127,14 +138,14 @@ export default function ListingDetail() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   photo: {
     width: '100%',
     aspectRatio: 4 / 3,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceMuted,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.surfaceAlt,
   },
-  meta: { gap: spacing.xs },
-  body: { ...typography.body, color: colors.text },
-  muted: { ...typography.body, color: colors.textMuted },
-});
+  meta: { gap: t.spacing.xs },
+  body: { ...t.type.body, color: t.colors.text },
+  muted: { ...t.type.body, color: t.colors.textMuted },
+}));

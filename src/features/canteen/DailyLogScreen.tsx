@@ -29,7 +29,7 @@ export function DailyLogScreen() {
   const activeItems = menu.data?.filter((item) => item.is_active) ?? [];
 
   return (
-    <Screen>
+    <Screen width="form">
       <Title subtitle={t('dailyLog.subtitle', { date: formatDate(date, i18n.language) })}>
         {t('dailyLog.title')}
       </Title>

@@ -1,19 +1,19 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View, type TextInputInstance } from 'react-native';
+import { View, type TextInputInstance } from 'react-native';
 
-import { Button, Screen, TextField, Title } from '@/components';
-import { setAppLanguage } from '@/i18n';
+import { AppText, Button, TextField } from '@/components';
 import { supabase } from '@/lib/supabase';
-import { LanguageToggle } from '@/features/settings/LanguageToggle';
-import { colors, typography } from '@/theme';
+import { makeStyles } from '@/theme';
 
+import { AuthShell } from './AuthShell';
 import { authErrorText } from './errors';
 import { useSessionExpired } from './SessionProvider';
 import { authFieldErrors, signInSchema, type AuthFieldErrors, type SignInInput } from './schemas';
 
 export function SignInScreen() {
+  const styles = useStyles();
   const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -45,13 +45,11 @@ export function SignInScreen() {
   }
 
   return (
-    <Screen>
-      <LanguageToggle onChange={(language) => void setAppLanguage(language)} />
-      <Title subtitle={t('auth.signInSubtitle')}>{t('auth.signInTitle')}</Title>
+    <AuthShell title={t('auth.signInTitle')} subtitle={t('auth.signInSubtitle')}>
       {sessionExpired ? (
-        <Text style={styles.notice} role="alert" testID="session-expired">
+        <AppText style={styles.notice} role="alert" testID="session-expired">
           {t('errors.UNAUTHENTICATED')}
-        </Text>
+        </AppText>
       ) : null}
       <View style={styles.form}>
         <TextField
@@ -80,15 +78,16 @@ export function SignInScreen() {
           testID="sign-in-password"
         />
         {formError ? (
-          <Text style={styles.formError} role="alert" accessibilityLiveRegion="polite">
+          <AppText color="danger" role="alert" accessibilityLiveRegion="polite">
             {formError}
-          </Text>
+          </AppText>
         ) : null}
         <Button
           label={t('auth.signInButton')}
           onPress={() => void submit()}
           loading={submitting}
           testID="sign-in-submit"
+          block
         />
         <Button
           label={t('auth.toSignUp')}
@@ -96,20 +95,15 @@ export function SignInScreen() {
           onPress={() => router.replace('/sign-up')}
         />
       </View>
-    </Screen>
+    </AuthShell>
   );
 }
 
-const styles = StyleSheet.create({
-  form: { gap: 16 },
-  formError: { ...typography.body, color: colors.danger },
+const useStyles = makeStyles((t) => ({
+  form: { gap: t.spacing.md },
   notice: {
-    ...typography.body,
-    color: colors.text,
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: 12,
+    backgroundColor: t.colors.warningSoft,
+    borderRadius: t.radius.md,
+    padding: t.spacing.md,
   },
-});
+}));

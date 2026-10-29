@@ -1,12 +1,13 @@
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 
 import { useNow } from '@/hooks/useNow';
 import { countdown } from '@/lib/format';
-import { colors, typography } from '@/theme';
+import { makeStyles } from '@/theme';
 
 /** Live "time left" label; turns red in the last 15 minutes. */
 export function CountdownText({ deadline }: { deadline: string }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   const now = useNow(1000);
   const left = countdown(deadline, now);
@@ -30,7 +31,7 @@ export function CountdownText({ deadline }: { deadline: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  text: { ...typography.label, color: colors.accent },
-  urgent: { color: colors.danger },
-});
+const useStyles = makeStyles((t) => ({
+  text: { ...t.type.label, color: t.colors.accent },
+  urgent: { color: t.colors.danger },
+}));

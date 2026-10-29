@@ -1,13 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { Switch, Text, View } from 'react-native';
 
 import { Button, EmptyState, ErrorState, Loading, Screen, TextField, Title } from '@/components';
 import { useSession } from '@/features/auth/SessionProvider';
 import { formatRupiah } from '@/lib/format';
 import { rpcErrorText } from '@/lib/rpcErrors';
-import { colors, radius, spacing, typography } from '@/theme';
+import { makeStyles, useTheme } from '@/theme';
 
 import { canteenKeys, createMenuItem, fetchMenu, updateMenuItem, type MenuItem } from './api';
 import { parseMenuForm, type MenuFormErrorKey, type MenuFormInput } from './menuForm';
@@ -15,6 +15,8 @@ import { parseMenuForm, type MenuFormErrorKey, type MenuFormInput } from './menu
 const EMPTY: MenuFormInput = { name: '', price: '', category: '', isActive: true };
 
 export function MenuScreen() {
+  const styles = useStyles();
+  const theme = useTheme();
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const canteenId = useSession().profile?.canteen_id ?? null;
@@ -63,7 +65,7 @@ export function MenuScreen() {
   }
 
   return (
-    <Screen>
+    <Screen width="form">
       <Title subtitle={t('menu.subtitle')}>{t('menu.title')}</Title>
 
       <View style={styles.card}>
@@ -104,7 +106,7 @@ export function MenuScreen() {
             value={form.isActive}
             onValueChange={(isActive) => setForm((f) => ({ ...f, isActive }))}
             accessibilityLabel={t('menu.active')}
-            trackColor={{ true: colors.primary, false: colors.border }}
+            trackColor={{ true: theme.colors.primary, false: theme.colors.border }}
           />
         </View>
         {save.error ? (
@@ -165,31 +167,31 @@ export function MenuScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   card: {
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    gap: t.spacing.md,
+    padding: t.spacing.lg,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.colors.border,
   },
-  cardTitle: { ...typography.heading, color: colors.text },
+  cardTitle: { ...t.type.title3, color: t.colors.text },
   switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  body: { ...typography.body, color: colors.text },
-  error: { ...typography.body, color: colors.danger },
+  body: { ...t.type.body, color: t.colors.text },
+  error: { ...t.type.body, color: t.colors.danger },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    gap: t.spacing.sm,
+    padding: t.spacing.md,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.colors.border,
   },
   inactive: { opacity: 0.7 },
   flex: { flex: 1, gap: 2 },
-  rowTitle: { ...typography.label, color: colors.text },
-  muted: { ...typography.caption, color: colors.textMuted },
-});
+  rowTitle: { ...t.type.label, color: t.colors.text },
+  muted: { ...t.type.caption, color: t.colors.textMuted },
+}));

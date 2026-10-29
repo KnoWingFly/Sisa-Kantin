@@ -1,21 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { EmptyState, ErrorState, Loading, Screen, Title } from '@/components';
 import { formatCount, formatRupiah } from '@/lib/format';
 import { rpcErrorText } from '@/lib/rpcErrors';
-import { colors, spacing, typography } from '@/theme';
+import { makeStyles } from '@/theme';
 
 import { fetchMyImpact, impactKeys } from './api';
 import { StatTile } from './StatTile';
 
 export function MyImpactScreen() {
+  const styles = useStyles();
   const { t, i18n } = useTranslation();
   const impact = useQuery({ queryKey: impactKeys.mine, queryFn: fetchMyImpact });
 
   return (
-    <Screen>
+    <Screen width="form">
       <Title subtitle={t('impact.subtitle')}>{t('impact.title')}</Title>
       {impact.isPending ? (
         <Loading />
@@ -49,7 +50,7 @@ export function MyImpactScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  note: { ...typography.caption, color: colors.textMuted },
-});
+const useStyles = makeStyles((t) => ({
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
+  note: { ...t.type.caption, color: t.colors.textMuted },
+}));

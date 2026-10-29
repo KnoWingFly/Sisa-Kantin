@@ -1,35 +1,21 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, Screen, Title } from '@/components';
+import { AppText, Button, Card, Icon, Screen, ScreenHeader } from '@/components';
 import { useSession } from '@/features/auth/SessionProvider';
-import { saveLanguagePreference } from '@/features/profile/api';
-import { setAppLanguage, type AppLanguage } from '@/i18n';
-import { colors, radius, spacing, typography } from '@/theme';
+import { makeStyles } from '@/theme';
 
 import { LanguageToggle } from './LanguageToggle';
+import { ThemeToggle } from './ThemeToggle';
+import { useLanguageSetting } from './useLanguageSetting';
 
 export function SettingsScreen() {
   const { t } = useTranslation();
+  const styles = useStyles();
   const { profile, signOut } = useSession();
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState(false);
+  const { changeLanguage, saving, saveError } = useLanguageSetting();
   const [signingOut, setSigningOut] = useState(false);
-
-  async function changeLanguage(language: AppLanguage) {
-    setSaveError(false);
-    await setAppLanguage(language);
-    if (!profile) return;
-    setSaving(true);
-    try {
-      await saveLanguagePreference(profile.id, language);
-    } catch {
-      setSaveError(true);
-    } finally {
-      setSaving(false);
-    }
-  }
 
   async function handleSignOut() {
     setSigningOut(true);
@@ -41,36 +27,50 @@ export function SettingsScreen() {
   }
 
   return (
-    <Screen>
-      <Title>{t('settings.title')}</Title>
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle} role="heading" aria-level={2}>
-          {t('settings.language')}
-        </Text>
-        <LanguageToggle onChange={(language) => void changeLanguage(language)} disabled={saving} />
-        {saveError ? (
-          <Text style={styles.error} role="alert">
-            {t('settings.languageSaveError')}
-          </Text>
-        ) : null}
-      </View>
+    <Screen width="form">
+      <ScreenHeader title={t('settings.title')} />
 
       {profile ? (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle} role="heading" aria-level={2}>
-            {t('settings.account')}
-          </Text>
-          <Text style={styles.body}>{profile.display_name}</Text>
-          <Text style={styles.muted}>
-            {t('settings.roleValue', { role: t(`settings.roles.${profile.role}`) })}
-          </Text>
-        </View>
+        <Card>
+          <View style={styles.profile}>
+            <View style={styles.avatar}>
+              <Icon name="user" color="primary" />
+            </View>
+            <View style={styles.profileText}>
+              <AppText variant="title3" numberOfLines={2}>
+                {profile.display_name}
+              </AppText>
+              <AppText variant="caption" color="textMuted">
+                {t('settings.roleValue', { role: t(`settings.roles.${profile.role}`) })}
+              </AppText>
+            </View>
+          </View>
+        </Card>
       ) : null}
+
+      <Card>
+        <AppText variant="title3" role="heading" aria-level={2}>
+          {t('settings.language')}
+        </AppText>
+        <LanguageToggle onChange={(language) => void changeLanguage(language)} disabled={saving} />
+        {saveError ? (
+          <AppText variant="caption" color="danger" role="alert">
+            {t('settings.languageSaveError')}
+          </AppText>
+        ) : null}
+      </Card>
+
+      <Card>
+        <AppText variant="title3" role="heading" aria-level={2}>
+          {t('settings.theme')}
+        </AppText>
+        <ThemeToggle />
+      </Card>
 
       <Button
         label={t('auth.signOut')}
-        variant="secondary"
+        variant="ghost"
+        icon="log-out"
         onPress={() => void handleSignOut()}
         loading={signingOut}
         testID="sign-out"
@@ -79,17 +79,15 @@ export function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  section: {
-    gap: spacing.sm,
-    padding: spacing.lg,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
+const useStyles = makeStyles((t) => ({
+  profile: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
+  avatar: {
+    width: t.layout.thumbSize,
+    height: t.layout.thumbSize,
+    borderRadius: t.radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: t.colors.primarySoft,
   },
-  sectionTitle: { ...typography.heading, color: colors.text },
-  body: { ...typography.body, color: colors.text },
-  muted: { ...typography.body, color: colors.textMuted },
-  error: { ...typography.caption, color: colors.danger },
-});
+  profileText: { flex: 1, gap: t.spacing.xs },
+}));

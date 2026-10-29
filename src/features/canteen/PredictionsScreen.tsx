@@ -1,17 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Button, EmptyState, ErrorState, Loading, Screen, Title } from '@/components';
 import { SimulatedBadge } from '@/components/SimulatedBadge';
 import { formatCount, formatDate, formatDecimal, formatWeekday } from '@/lib/format';
 import { rpcErrorText } from '@/lib/rpcErrors';
-import { colors, radius, spacing, typography } from '@/theme';
+import { makeStyles } from '@/theme';
 
 import { fetchPredictions, predictionKeys, type ItemPrediction } from './predictions';
 
 export function PredictionsScreen() {
+  const styles = useStyles();
   const { t, i18n } = useTranslation();
   const predictions = useQuery({
     queryKey: predictionKeys.tomorrow,
@@ -82,6 +83,7 @@ export function PredictionsScreen() {
 }
 
 function PredictionCard({ item, weekday }: { item: ItemPrediction; weekday: string }) {
+  const styles = useStyles();
   const { t, i18n } = useTranslation();
   const p = item.prediction;
   // Round once so the plural form and the shown number always agree.
@@ -150,6 +152,7 @@ function PredictionCard({ item, weekday }: { item: ItemPrediction; weekday: stri
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   return (
     <View
@@ -163,22 +166,22 @@ function Metric({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  note: { ...typography.caption, color: colors.textMuted },
+const useStyles = makeStyles((t) => ({
+  note: { ...t.type.caption, color: t.colors.textMuted },
   card: {
-    gap: spacing.sm,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    gap: t.spacing.sm,
+    padding: t.spacing.lg,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.colors.border,
   },
-  header: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
-  name: { ...typography.heading, color: colors.text, flexShrink: 1 },
-  insufficient: { gap: spacing.xs },
-  metric: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
-  value: { ...typography.label, color: colors.text },
-  body: { ...typography.body, color: colors.text },
-  muted: { ...typography.caption, color: colors.textMuted },
-  caution: { ...typography.caption, color: colors.accent },
-});
+  header: { flexDirection: 'row', justifyContent: 'space-between', gap: t.spacing.sm },
+  name: { ...t.type.title3, color: t.colors.text, flexShrink: 1 },
+  insufficient: { gap: t.spacing.xs },
+  metric: { flexDirection: 'row', justifyContent: 'space-between', gap: t.spacing.sm },
+  value: { ...t.type.label, color: t.colors.text },
+  body: { ...t.type.body, color: t.colors.text },
+  muted: { ...t.type.caption, color: t.colors.textMuted },
+  caution: { ...t.type.caption, color: t.colors.accent },
+}));

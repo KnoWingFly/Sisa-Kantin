@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Button, EmptyState, ErrorState, Loading, Screen, Title } from '@/components';
 import { SimulatedBadge } from '@/components/SimulatedBadge';
@@ -14,13 +14,14 @@ import {
   formatTime,
   isTodayInJakarta,
 } from '@/lib/format';
-import { colors, radius, spacing, typography } from '@/theme';
+import { makeStyles } from '@/theme';
 import { rpcErrorText } from '@/lib/rpcErrors';
 
 import { canteenKeys, fetchCanteenListings, fetchIncomingOrders, fetchTodaySummary } from './api';
 import { useCanteenRealtime } from './useCanteenRealtime';
 
 export function DashboardScreen() {
+  const styles = useStyles();
   const { t, i18n } = useTranslation();
   const canteenId = useSession().profile?.canteen_id ?? null;
   useCanteenRealtime(canteenId);
@@ -147,6 +148,7 @@ export function DashboardScreen() {
 }
 
 function Tile({ label, value }: { label: string; value: number }) {
+  const styles = useStyles();
   const { t, i18n } = useTranslation();
   const shown = formatCount(value, i18n.language);
   return (
@@ -161,42 +163,42 @@ function Tile({ label, value }: { label: string; value: number }) {
   );
 }
 
-const styles = StyleSheet.create({
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+const useStyles = makeStyles((t) => ({
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
   tile: {
     flexGrow: 1,
     flexBasis: 140,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    padding: t.spacing.md,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    gap: spacing.xs,
+    borderColor: t.colors.border,
+    gap: t.spacing.xs,
   },
-  tileValue: { ...typography.title, color: colors.primary },
-  tileLabel: { ...typography.caption, color: colors.textMuted },
-  section: { ...typography.heading, color: colors.text, marginTop: spacing.sm },
+  tileValue: { ...t.type.title1, color: t.colors.primary },
+  tileLabel: { ...t.type.caption, color: t.colors.textMuted },
+  section: { ...t.type.title3, color: t.colors.text, marginTop: t.spacing.sm },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    gap: t.spacing.sm,
+    padding: t.spacing.md,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.colors.border,
   },
   flex: { flex: 1, gap: 2 },
-  rowTitle: { ...typography.label, color: colors.text },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  rowTitle: { ...t.type.label, color: t.colors.text },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.xs },
   draft: {
-    ...typography.caption,
+    ...t.type.caption,
     fontWeight: '700',
-    color: colors.textMuted,
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.sm,
+    color: t.colors.textMuted,
+    backgroundColor: t.colors.surfaceAlt,
+    borderRadius: t.radius.pill,
+    paddingHorizontal: t.spacing.sm,
     overflow: 'hidden',
   },
-  muted: { ...typography.caption, color: colors.textMuted },
-});
+  muted: { ...t.type.caption, color: t.colors.textMuted },
+}));

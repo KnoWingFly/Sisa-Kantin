@@ -1,13 +1,14 @@
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { formatPickupCode } from '@/lib/format';
-import { colors, layout, radius, spacing, typography } from '@/theme';
+import { makeStyles } from '@/theme';
 
 /** Pickup code as large, readable text (no QR) with a copy action. */
 export function PickupCode({ code }: { code: string }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
 
@@ -46,23 +47,23 @@ export function PickupCode({ code }: { code: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   box: {
     alignItems: 'center',
-    gap: spacing.sm,
-    padding: spacing.lg,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    gap: t.spacing.sm,
+    padding: t.spacing.lg,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.lg,
     borderWidth: 2,
-    borderColor: colors.primary,
+    borderColor: t.colors.primary,
     borderStyle: 'dashed',
   },
-  caption: { ...typography.caption, color: colors.textMuted, textAlign: 'center' },
-  code: { ...typography.code, color: colors.text, fontFamily: 'monospace' },
+  caption: { ...t.type.caption, color: t.colors.textMuted, textAlign: 'center' },
+  code: { ...t.type.code, color: t.colors.text },
   copy: {
-    minHeight: layout.minTouchTarget,
+    minHeight: t.layout.minTouchTarget,
     justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: t.spacing.lg,
   },
-  copyLabel: { ...typography.label, color: colors.primary, textDecorationLine: 'underline' },
-});
+  copyLabel: { ...t.type.label, color: t.colors.primary, textDecorationLine: 'underline' },
+}));

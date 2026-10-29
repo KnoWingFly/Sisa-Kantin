@@ -2,12 +2,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { Button } from '@/components';
 import { formatRupiah } from '@/lib/format';
 import { rpcErrorKey, rpcErrorText } from '@/lib/rpcErrors';
-import { colors, layout, radius, spacing, typography } from '@/theme';
+import { makeStyles } from '@/theme';
 
 import { MAX_PORTIONS_PER_ORDER, orderKeys, reserveListing, type ReserveResult } from './api';
 import { PickupCode } from './PickupCode';
@@ -29,6 +29,7 @@ export function ReservePanel({
   unavailable,
   reserve = reserveListing,
 }: ReservePanelProps) {
+  const styles = useStyles();
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const maxQuantity = Math.max(0, Math.min(MAX_PORTIONS_PER_ORDER, available));
@@ -137,6 +138,7 @@ type StepButtonProps = {
 };
 
 function StepButton({ label, accessibilityLabel, disabled, onPress }: StepButtonProps) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -153,36 +155,36 @@ function StepButton({ label, accessibilityLabel, disabled, onPress }: StepButton
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   panel: {
-    gap: spacing.md,
-    padding: spacing.lg,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    gap: t.spacing.md,
+    padding: t.spacing.lg,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.colors.border,
   },
-  label: { ...typography.label, color: colors.text },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  label: { ...t.type.label, color: t.colors.text },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.lg },
   step: {
-    width: layout.minTouchTarget,
-    height: layout.minTouchTarget,
-    borderRadius: radius.md,
+    width: t.layout.minTouchTarget,
+    height: t.layout.minTouchTarget,
+    borderRadius: t.radius.md,
     borderWidth: 1,
-    borderColor: colors.primary,
+    borderColor: t.colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepDisabled: { borderColor: colors.border, opacity: 0.5 },
-  stepLabel: { fontSize: 24, lineHeight: 28, color: colors.primary, fontWeight: '700' },
-  quantity: { ...typography.title, minWidth: 32, textAlign: 'center', color: colors.text },
-  note: { ...typography.caption, color: colors.textMuted },
-  error: { ...typography.body, color: colors.danger },
+  stepDisabled: { borderColor: t.colors.border, opacity: 0.5 },
+  stepLabel: { fontSize: 24, lineHeight: 28, color: t.colors.primary, fontWeight: '700' },
+  quantity: { ...t.type.title1, minWidth: 32, textAlign: 'center', color: t.colors.text },
+  note: { ...t.type.caption, color: t.colors.textMuted },
+  error: { ...t.type.body, color: t.colors.danger },
   success: {
-    gap: spacing.md,
-    padding: spacing.lg,
-    backgroundColor: colors.successSoft,
-    borderRadius: radius.lg,
+    gap: t.spacing.md,
+    padding: t.spacing.lg,
+    backgroundColor: t.colors.successSoft,
+    borderRadius: t.radius.lg,
   },
-  successTitle: { ...typography.heading, color: colors.success },
-});
+  successTitle: { ...t.type.title3, color: t.colors.success },
+}));

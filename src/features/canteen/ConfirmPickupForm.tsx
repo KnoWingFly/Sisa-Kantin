@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native';
+import { Text, TextInput, View, type TextInputInstance } from 'react-native';
 
 import { Button } from '@/components';
 import { formatPickupCode, formatRupiah } from '@/lib/format';
 import { rpcErrorCode, rpcErrorText } from '@/lib/rpcErrors';
-import { colors, layout, radius, spacing, typography } from '@/theme';
+import { makeStyles } from '@/theme';
 
 import type { PickupResult } from './api';
 import { isValidPickupCode, normalizePickupCode } from './pickupCode';
@@ -14,6 +14,7 @@ type ConfirmPickupFormProps = { confirm: (code: string) => Promise<PickupResult>
 
 /** One field: the canteen types the student's code. Spaces, dashes and case don't matter. */
 export function ConfirmPickupForm({ confirm }: ConfirmPickupFormProps) {
+  const styles = useStyles();
   const { t } = useTranslation();
   const [input, setInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -122,31 +123,30 @@ export function ConfirmPickupForm({ confirm }: ConfirmPickupFormProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  form: { gap: spacing.md },
-  label: { ...typography.label, color: colors.text },
+const useStyles = makeStyles((t) => ({
+  form: { gap: t.spacing.md },
+  label: { ...t.type.label, color: t.colors.text },
   input: {
-    ...typography.code,
+    ...t.type.code,
     fontSize: 28,
-    minHeight: layout.minTouchTarget + 16,
+    minHeight: t.layout.minTouchTarget + 16,
     textAlign: 'center',
     borderWidth: 2,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    color: colors.text,
-    fontFamily: 'monospace',
+    borderColor: t.colors.border,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.surface,
+    color: t.colors.text,
   },
-  inputError: { borderColor: colors.danger },
-  preview: { ...typography.caption, color: colors.textMuted, textAlign: 'center' },
-  error: { ...typography.body, color: colors.danger },
+  inputError: { borderColor: t.colors.danger },
+  preview: { ...t.type.caption, color: t.colors.textMuted, textAlign: 'center' },
+  error: { ...t.type.body, color: t.colors.danger },
   success: {
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.successSoft,
+    gap: t.spacing.md,
+    padding: t.spacing.lg,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.successSoft,
   },
-  successTitle: { ...typography.heading, color: colors.success },
-  body: { ...typography.body, color: colors.text },
-  due: { ...typography.title, color: colors.text },
-});
+  successTitle: { ...t.type.title3, color: t.colors.success },
+  body: { ...t.type.body, color: t.colors.text },
+  due: { ...t.type.title1, color: t.colors.text },
+}));

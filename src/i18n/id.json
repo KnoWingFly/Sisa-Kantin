@@ -7,7 +7,13 @@
     "simulatedBadge": "Data simulasi",
     "back": "Kembali",
     "offline": "Kamu sedang offline. Data akan dimuat lagi setelah koneksi kembali.",
-    "slow": "Koneksinya sepertinya lambat. Tunggu sebentar, ya."
+    "slow": "Koneksinya sepertinya lambat. Tunggu sebentar, ya.",
+    "brand": "Sisa Kantin",
+    "close": "Tutup",
+    "decrease": "Kurangi {{label}}",
+    "increase": "Tambah {{label}}",
+    "labelValue": "{{label}}: {{value}}",
+    "documentTitle": "{{title}} · {{brand}}"
   },
   "nav": {
     "home": "Beranda",
@@ -17,11 +23,12 @@
     "dailyLog": "Catatan",
     "confirm": "Kode",
     "menu": "Menu",
-    "impact": "Dampak"
+    "impact": "Dampak",
+    "campusImpact": "Dampak kampus"
   },
   "auth": {
     "signInTitle": "Masuk",
-    "signInSubtitle": "Selamatkan makanan sisa kantin dengan harga hemat.",
+    "signInSubtitle": "Masuk untuk memesan makanan sisa kantin.",
     "signUpTitle": "Daftar",
     "signUpSubtitle": "Buat akun mahasiswa untuk memesan makanan sisa.",
     "email": "Email",
@@ -51,7 +58,9 @@
       "unknown": "Gagal memproses permintaan. Coba lagi, ya.",
       "rateLimited_other": "Terlalu banyak percobaan masuk atau daftar dari jaringan ini. Coba lagi dalam {{count}} menit, ya.",
       "emailRateLimited_other": "Terlalu banyak email konfirmasi terkirim. Coba lagi dalam {{count}} menit, ya."
-    }
+    },
+    "tagline": "Selamatkan makanan, hemat uang.",
+    "passwordHint": "Minimal {{min}} karakter."
   },
   "settings": {
     "title": "Setelan",
@@ -59,13 +68,18 @@
     "languageId": "Bahasa Indonesia",
     "languageEn": "English",
     "languageSaveError": "Bahasa sudah diganti di perangkat ini, tapi gagal disimpan ke akun kamu.",
-    "account": "Akun",
     "roleValue": "Peran: {{role}}",
     "roles": {
       "student": "Mahasiswa",
       "canteen": "Kantin",
       "admin": "Admin"
-    }
+    },
+    "theme": "Tema",
+    "themeSystem": "Sistem",
+    "themeLight": "Terang",
+    "themeDark": "Gelap",
+    "languageIdShort": "ID",
+    "languageEnShort": "EN"
   },
   "student": {
     "homeTitle": "Makanan tersedia",
@@ -113,7 +127,8 @@
   },
   "notFound": {
     "title": "Halaman tidak ditemukan",
-    "goHome": "Ke beranda"
+    "goHome": "Ke beranda",
+    "body": "Halaman ini tidak ada atau sudah dipindahkan."
   },
   "listings": {
     "filterAll": "Semua kantin",
