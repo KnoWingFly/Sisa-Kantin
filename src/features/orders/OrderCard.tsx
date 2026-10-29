@@ -1,24 +1,25 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button } from '@/components';
-import { CountdownText } from '@/features/listings/CountdownText';
+import { AppText, Badge, Button, CountdownPill, type BadgeTone, type IconName } from '@/components';
 import { formatDateTime, formatRupiah } from '@/lib/format';
 import { rpcErrorText } from '@/lib/rpcErrors';
-import { makeStyles, useTheme, type ColorTokens } from '@/theme';
+import { makeStyles } from '@/theme';
 
 import { cancelOrder, orderKeys, type MyOrder, type OrderStatus } from './api';
 import { PickupCode } from './PickupCode';
 
-const statusTokens: Record<OrderStatus, { fg: keyof ColorTokens; bg: keyof ColorTokens }> = {
-  reserved: { fg: 'accent', bg: 'accentSoft' },
-  picked_up: { fg: 'success', bg: 'successSoft' },
-  expired: { fg: 'textMuted', bg: 'surfaceAlt' },
-  cancelled: { fg: 'textMuted', bg: 'surfaceAlt' },
+// Status is shown by text and icon, never color alone.
+const statusBadge: Record<OrderStatus, { tone: BadgeTone; icon: IconName }> = {
+  reserved: { tone: 'info', icon: 'clock' },
+  picked_up: { tone: 'success', icon: 'circle-check' },
+  expired: { tone: 'warning', icon: 'triangle-alert' },
+  cancelled: { tone: 'neutral', icon: 'x' },
 };
 
+/** Ticket-style order: summary on top, a perforated edge, then the large pickup code. */
 export function OrderCard({ order }: { order: MyOrder }) {
   const styles = useStyles();
   const { t, i18n } = useTranslation();
@@ -34,69 +35,82 @@ export function OrderCard({ order }: { order: MyOrder }) {
   });
 
   const isActive = order.status === 'reserved';
-  const theme = useTheme();
-  const tokens = statusTokens[order.status];
-  const tone = { fg: theme.colors[tokens.fg], bg: theme.colors[tokens.bg] };
+  const badge = statusBadge[order.status];
 
   return (
-    <View style={styles.card} testID={`order-${order.id}`}>
-      <View style={styles.header}>
-        <Text style={styles.title} numberOfLines={2}>
-          {order.listing_title}
-        </Text>
-        <Text style={[styles.status, { color: tone.fg, backgroundColor: tone.bg }]}>
-          {t(`orders.status.${order.status}`)}
-        </Text>
+    <View style={[styles.ticket, isActive ? null : styles.done]} testID={`order-${order.id}`}>
+      <View style={styles.top}>
+        <View style={styles.header}>
+          <AppText variant="title3" numberOfLines={2} style={styles.flex}>
+            {order.listing_title}
+          </AppText>
+          <Badge label={t(`orders.status.${order.status}`)} tone={badge.tone} icon={badge.icon} />
+        </View>
+        <AppText variant="caption" color="textMuted">
+          {order.canteen_name}
+        </AppText>
+        <AppText variant="bodyStrong">
+          {t('orders.summary', {
+            count: order.quantity,
+            total: formatRupiah(order.unit_discount_price * order.quantity),
+          })}
+        </AppText>
+        <AppText variant="caption" color="textMuted">
+          {t('orders.pickupBefore', { time: formatDateTime(order.pickup_deadline, i18n.language) })}
+        </AppText>
+        {isActive ? <CountdownPill deadline={order.pickup_deadline} /> : null}
       </View>
-      <Text style={styles.muted}>{order.canteen_name}</Text>
-      <Text style={styles.body}>
-        {t('orders.summary', {
-          count: order.quantity,
-          total: formatRupiah(order.unit_discount_price * order.quantity),
-        })}
-      </Text>
-      <Text style={styles.muted}>
-        {t('orders.pickupBefore', { time: formatDateTime(order.pickup_deadline, i18n.language) })}
-      </Text>
 
       {isActive ? (
         <>
-          <CountdownText deadline={order.pickup_deadline} />
-          <PickupCode code={order.pickup_code} />
-          {cancel.error ? (
-            <Text style={styles.error} role="alert">
-              {rpcErrorText(t, cancel.error)}
-            </Text>
-          ) : null}
-          {confirming ? (
-            <View style={styles.confirm}>
-              <Text style={styles.body}>{t('orders.cancelConfirm')}</Text>
-              <View style={styles.confirmRow}>
-                <View style={styles.flex}>
-                  <Button
-                    label={t('orders.cancelYes')}
-                    variant="danger"
-                    onPress={() => cancel.mutate()}
-                    loading={cancel.isPending}
-                  />
-                </View>
-                <View style={styles.flex}>
-                  <Button
-                    label={t('orders.cancelNo')}
-                    variant="secondary"
-                    onPress={() => setConfirming(false)}
-                    disabled={cancel.isPending}
-                  />
+          <View
+            style={styles.perforation}
+            aria-hidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <View style={[styles.notch, styles.notchLeft]} />
+            <View style={styles.dash} />
+            <View style={[styles.notch, styles.notchRight]} />
+          </View>
+          <View style={styles.bottom}>
+            <PickupCode code={order.pickup_code} />
+            {cancel.error ? (
+              <AppText color="danger" role="alert">
+                {rpcErrorText(t, cancel.error)}
+              </AppText>
+            ) : null}
+            {confirming ? (
+              <View style={styles.confirm}>
+                <AppText>{t('orders.cancelConfirm')}</AppText>
+                <View style={styles.confirmRow}>
+                  <View style={styles.flex}>
+                    <Button
+                      label={t('orders.cancelYes')}
+                      variant="danger"
+                      onPress={() => cancel.mutate()}
+                      loading={cancel.isPending}
+                      block
+                    />
+                  </View>
+                  <View style={styles.flex}>
+                    <Button
+                      label={t('orders.cancelNo')}
+                      variant="secondary"
+                      onPress={() => setConfirming(false)}
+                      disabled={cancel.isPending}
+                      block
+                    />
+                  </View>
                 </View>
               </View>
-            </View>
-          ) : (
-            <Button
-              label={t('orders.cancel')}
-              variant="secondary"
-              onPress={() => setConfirming(true)}
-            />
-          )}
+            ) : (
+              <Button
+                label={t('orders.cancel')}
+                variant="link"
+                onPress={() => setConfirming(true)}
+              />
+            )}
+          </View>
         </>
       ) : null}
     </View>
@@ -104,29 +118,33 @@ export function OrderCard({ order }: { order: MyOrder }) {
 }
 
 const useStyles = makeStyles((t) => ({
-  card: {
-    gap: t.spacing.sm,
-    padding: t.spacing.lg,
-    backgroundColor: t.colors.surface,
+  flex: { flex: 1, minWidth: 0 },
+  ticket: {
     borderRadius: t.radius.lg,
-    borderWidth: 1,
-    borderColor: t.colors.border,
+    backgroundColor: t.colors.surface,
+    ...t.elevation,
   },
-  header: { flexDirection: 'row', justifyContent: 'space-between', gap: t.spacing.sm },
-  title: { ...t.type.title3, color: t.colors.text, flexShrink: 1 },
-  status: {
-    ...t.type.caption,
-    fontWeight: '700',
-    alignSelf: 'flex-start',
+  done: { opacity: t.opacity.pressedStrong },
+  top: { gap: t.spacing.sm, padding: t.spacing.lg },
+  header: { flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing.sm },
+  bottom: { gap: t.spacing.md, padding: t.spacing.lg, paddingTop: t.spacing.sm },
+  // The ticket "tear line": two half-circle notches in the page color and a dashed rule.
+  perforation: { flexDirection: 'row', alignItems: 'center', height: t.spacing.lg },
+  notch: {
+    width: t.spacing.lg,
+    height: t.spacing.lg,
     borderRadius: t.radius.pill,
-    paddingHorizontal: t.spacing.sm,
-    paddingVertical: 2,
-    overflow: 'hidden',
+    backgroundColor: t.colors.bg,
   },
-  body: { ...t.type.body, color: t.colors.text },
-  muted: { ...t.type.caption, color: t.colors.textMuted },
-  error: { ...t.type.body, color: t.colors.danger },
+  notchLeft: { marginLeft: -t.spacing.sm },
+  notchRight: { marginRight: -t.spacing.sm },
+  dash: {
+    flex: 1,
+    borderTopWidth: t.layout.hairline,
+    borderStyle: 'dashed',
+    borderColor: t.colors.borderStrong,
+    marginHorizontal: t.spacing.xs,
+  },
   confirm: { gap: t.spacing.sm },
   confirmRow: { flexDirection: 'row', gap: t.spacing.sm },
-  flex: { flex: 1 },
 }));

@@ -2,9 +2,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
+import Animated, { ZoomIn } from 'react-native-reanimated';
 
-import { Button } from '@/components';
+import { AppText, Button, Icon, Stepper, useMotionEnabled } from '@/components';
 import { formatRupiah } from '@/lib/format';
 import { rpcErrorKey, rpcErrorText } from '@/lib/rpcErrors';
 import { makeStyles } from '@/theme';
@@ -22,6 +23,11 @@ type ReservePanelProps = {
   reserve?: (listingId: string, quantity: number) => Promise<ReserveResult>;
 };
 
+/**
+ * The sticky reserve bar on the listing detail (DESIGN.md section 11): quantity stepper and the
+ * Reserve button with the total. After success it becomes the pickup ticket. Stock, limits and
+ * the deadline are enforced by reserve_listing in the database; this only mirrors them.
+ */
 export function ReservePanel({
   listingId,
   available,
@@ -31,6 +37,7 @@ export function ReservePanel({
 }: ReservePanelProps) {
   const styles = useStyles();
   const { t } = useTranslation();
+  const motionEnabled = useMotionEnabled();
   const queryClient = useQueryClient();
   const maxQuantity = Math.max(0, Math.min(MAX_PORTIONS_PER_ORDER, available));
   const [quantity, setQuantity] = useState(1);
@@ -55,12 +62,24 @@ export function ReservePanel({
   if (mutation.data) {
     return (
       <View style={styles.success} testID="reserve-success">
-        <Text style={styles.successTitle} role="alert">
-          {t('reserve.success')}
-        </Text>
+        <View style={styles.successHead}>
+          <Animated.View entering={motionEnabled ? ZoomIn : undefined} style={styles.check}>
+            <Icon name="check" color="onPrimary" />
+          </Animated.View>
+          <AppText variant="title3" color="success" role="alert" style={styles.flex}>
+            {t('reserve.success')}
+          </AppText>
+        </View>
         <PickupCode code={mutation.data.pickup_code} />
-        <Text style={styles.note}>{t('reserve.payAtCashier')}</Text>
-        <Button label={t('reserve.viewOrders')} onPress={() => router.push('/student/orders')} />
+        <AppText variant="caption" color="textMuted">
+          {t('reserve.payAtCashier')}
+        </AppText>
+        <Button
+          label={t('reserve.viewOrders')}
+          icon="ticket"
+          onPress={() => router.push('/student/orders')}
+          block
+        />
       </View>
     );
   }
@@ -68,123 +87,72 @@ export function ReservePanel({
   const disabled = unavailable || maxQuantity === 0;
 
   return (
-    <View style={styles.panel}>
-      <Text style={styles.label} nativeID="quantity-label">
-        {t('reserve.quantity')}
-      </Text>
-      <View style={styles.stepper} role="group" aria-labelledby="quantity-label">
-        <StepButton
-          label="−"
-          accessibilityLabel={t('reserve.decrease')}
-          disabled={disabled || effectiveQuantity <= 1 || mutation.isPending}
-          onPress={() => setQuantity(effectiveQuantity - 1)}
-        />
-        <Text
-          style={styles.quantity}
-          accessibilityLabel={t('reserve.quantityValue', { count: effectiveQuantity })}
-          testID="reserve-quantity"
-        >
-          {effectiveQuantity}
-        </Text>
-        <StepButton
-          label="+"
-          accessibilityLabel={t('reserve.increase')}
-          disabled={disabled || effectiveQuantity >= maxQuantity || mutation.isPending}
-          onPress={() => setQuantity(effectiveQuantity + 1)}
-        />
-      </View>
-      <Text style={styles.note}>{t('reserve.maxPerOrder', { max: MAX_PORTIONS_PER_ORDER })}</Text>
-
+    <View style={styles.bar}>
       {mutation.error ? (
-        <Text style={styles.error} role="alert" testID="reserve-error">
+        <AppText color="danger" role="alert" testID="reserve-error">
           {rpcErrorKey(mutation.error) === 'errors.NETWORK'
             ? t('reserve.checkOrders')
             : rpcErrorText(t, mutation.error)}
-        </Text>
+        </AppText>
       ) : null}
-
-      <Button
-        label={
-          disabled
-            ? t('reserve.unavailable')
-            : t('reserve.button', {
-                count: effectiveQuantity,
-                total: formatRupiah(discountPrice * effectiveQuantity),
-              })
-        }
-        onPress={() => {
-          if (inFlight.current) return;
-          inFlight.current = true;
-          mutation.mutate(undefined, {
-            onSettled: () => {
-              inFlight.current = false;
-            },
-          });
-        }}
-        loading={mutation.isPending}
-        disabled={disabled}
-        testID="reserve-submit"
-      />
-      <Text style={styles.note}>{t('reserve.payAtCashier')}</Text>
+      <View style={styles.row}>
+        <Stepper
+          label={t('reserve.quantity')}
+          value={effectiveQuantity}
+          onChange={setQuantity}
+          min={1}
+          max={Math.max(maxQuantity, 1)}
+          disabled={disabled || mutation.isPending}
+          decreaseLabel={t('reserve.decrease')}
+          increaseLabel={t('reserve.increase')}
+          valueLabel={t('reserve.quantityValue', { count: effectiveQuantity })}
+          valueTestID="reserve-quantity"
+        />
+        <View style={styles.flex}>
+          <Button
+            label={
+              disabled
+                ? t('reserve.unavailable')
+                : t('reserve.button', {
+                    count: effectiveQuantity,
+                    total: formatRupiah(discountPrice * effectiveQuantity),
+                  })
+            }
+            onPress={() => {
+              if (inFlight.current) return;
+              inFlight.current = true;
+              mutation.mutate(undefined, {
+                onSettled: () => {
+                  inFlight.current = false;
+                },
+              });
+            }}
+            loading={mutation.isPending}
+            disabled={disabled}
+            block
+            testID="reserve-submit"
+          />
+        </View>
+      </View>
+      <AppText variant="caption" color="textMuted">
+        {t('reserve.maxPerOrder', { max: MAX_PORTIONS_PER_ORDER })} {t('reserve.payAtCashier')}
+      </AppText>
     </View>
   );
 }
 
-type StepButtonProps = {
-  label: string;
-  accessibilityLabel: string;
-  disabled: boolean;
-  onPress: () => void;
-};
-
-function StepButton({ label, accessibilityLabel, disabled, onPress }: StepButtonProps) {
-  const styles = useStyles();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={[styles.step, disabled && styles.stepDisabled]}
-    >
-      <Text style={styles.stepLabel} aria-hidden importantForAccessibility="no">
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
 const useStyles = makeStyles((t) => ({
-  panel: {
-    gap: t.spacing.md,
-    padding: t.spacing.lg,
-    backgroundColor: t.colors.surface,
-    borderRadius: t.radius.lg,
-    borderWidth: 1,
-    borderColor: t.colors.border,
-  },
-  label: { ...t.type.label, color: t.colors.text },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.lg },
-  step: {
-    width: t.layout.minTouchTarget,
-    height: t.layout.minTouchTarget,
-    borderRadius: t.radius.md,
-    borderWidth: 1,
-    borderColor: t.colors.primary,
+  flex: { flex: 1, minWidth: 0 },
+  bar: { gap: t.spacing.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, flexWrap: 'wrap' },
+  success: { gap: t.spacing.md },
+  successHead: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
+  check: {
+    width: t.spacing.xxl,
+    height: t.spacing.xxl,
+    borderRadius: t.radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: t.colors.success,
   },
-  stepDisabled: { borderColor: t.colors.border, opacity: 0.5 },
-  stepLabel: { fontSize: 24, lineHeight: 28, color: t.colors.primary, fontWeight: '700' },
-  quantity: { ...t.type.title1, minWidth: 32, textAlign: 'center', color: t.colors.text },
-  note: { ...t.type.caption, color: t.colors.textMuted },
-  error: { ...t.type.body, color: t.colors.danger },
-  success: {
-    gap: t.spacing.md,
-    padding: t.spacing.lg,
-    backgroundColor: t.colors.successSoft,
-    borderRadius: t.radius.lg,
-  },
-  successTitle: { ...t.type.title3, color: t.colors.success },
 }));

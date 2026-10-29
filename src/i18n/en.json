@@ -13,7 +13,8 @@
     "decrease": "Decrease {{label}}",
     "increase": "Increase {{label}}",
     "labelValue": "{{label}}: {{value}}",
-    "documentTitle": "{{title}} · {{brand}}"
+    "documentTitle": "{{title}} · {{brand}}",
+    "refresh": "Refresh"
   },
   "nav": {
     "home": "Home",
@@ -85,8 +86,14 @@
   },
   "student": {
     "homeTitle": "Available food",
-    "homeEmptyTitle": "No food available yet",
-    "homeEmptyMessage": "Canteens have not posted any offers. Check back later."
+    "homeEmptyTitle": "No offers yet today",
+    "homeEmptyMessage": "Check back later!",
+    "greeting": "Hi, {{name}}! What will you rescue today?",
+    "heroTitle": "What you've rescued",
+    "heroPortions_one": "{{value}} portion",
+    "heroPortions_other": "{{value}} portions",
+    "heroRupiah": "Saved {{amount}} off normal prices",
+    "heroEmpty": "Rescue food, save money. Reserve your first portion below!"
   },
   "canteen": {
     "dashboardTitle": "Canteen dashboard",
@@ -151,7 +158,10 @@
     "stockLeft_other": "{{count}} portions left",
     "countdownSeconds": "{{seconds}} s left",
     "detailTitle": "Offer details",
-    "cardA11y": "{{title}} from {{canteen}}. {{price}}. {{stock}}. {{time}}."
+    "cardA11y": "{{title}} from {{canteen}}. {{price}}. {{stock}}. {{time}}.",
+    "discountBadge": "-{{percent}}%",
+    "savingsCallout": "You save {{amount}} per portion",
+    "descriptionTitle": "About this dish"
   },
   "reserve": {
     "quantity": "Portions",
@@ -189,7 +199,11 @@
     "cancelYes": "Yes, cancel",
     "cancelNo": "Keep order",
     "summary_one": "{{count}} portion · {{total}}",
-    "summary_other": "{{count}} portions · {{total}}"
+    "summary_other": "{{count}} portions · {{total}}",
+    "sectionActive": "Active",
+    "sectionHistory": "History",
+    "noActive": "No active orders.",
+    "browse": "Browse offers"
   },
   "errors": {
     "NOT_ALLOWED": "You are not allowed to do this.",
@@ -382,6 +396,9 @@
     "orders": "Orders picked up",
     "note": "Counted from picked-up orders only. Money saved is the difference between the normal and discount price at the time of each order.",
     "emptyTitle": "No impact yet",
-    "emptyMessage": "Once you pick up your first order, your impact appears here."
+    "emptyMessage": "Once you pick up your first order, your impact appears here.",
+    "visualA11y_one": "{{count}} portion rescued",
+    "visualA11y_other": "{{count}} portions rescued",
+    "cheer": "Nice! Every portion you pick up is food that is not wasted."
   }
 }

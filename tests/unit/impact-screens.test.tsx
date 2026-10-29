@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react-native';
+import { render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 
 import { fetchCampusImpact, fetchMyImpact, totalsOf } from '@/features/impact/api';
@@ -57,8 +57,13 @@ describe('impact screens', () => {
   it('shows a student their own impact', async () => {
     myImpact.mockResolvedValue({ portions_saved: 3, rupiah_saved: 22000, picked_up_orders: 2 });
     await renderWithClient(<MyImpactScreen />);
-    expect(await screen.findByTestId('impact-portions')).toHaveTextContent('3', { exact: false });
-    expect(screen.getByTestId('impact-rupiah')).toHaveTextContent('Rp 22.000', { exact: false });
+    // The hero numbers count up from 0, so wait for the final values.
+    await waitFor(() =>
+      expect(screen.getByTestId('impact-portions')).toHaveTextContent('3', { exact: false }),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('impact-rupiah')).toHaveTextContent('Rp 22.000', { exact: false }),
+    );
     expect(screen.getByTestId('impact-orders')).toHaveTextContent('2', { exact: false });
   });
 

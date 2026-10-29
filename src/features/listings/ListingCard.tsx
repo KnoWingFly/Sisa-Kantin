@@ -1,18 +1,30 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
 
+import {
+  AppText,
+  Badge,
+  CountdownPill,
+  PhotoThumb,
+  PressableScale,
+  PriceTag,
+  StockMeter,
+} from '@/components';
 import { SimulatedBadge } from '@/components/SimulatedBadge';
-import { formatDateTime, formatRupiah } from '@/lib/format';
+import { discountPercent, formatDateTime, formatRupiah } from '@/lib/format';
 import { makeStyles } from '@/theme';
 
 import type { Listing } from './api';
-import { CountdownText } from './CountdownText';
-import { PriceTag } from './PriceTag';
 
+/**
+ * Photo-first offer card (DESIGN.md section 11): the photo with the discount badge (top left)
+ * and the countdown (bottom right), then canteen, title, price and remaining stock.
+ */
 export function ListingCard({ listing }: { listing: Listing }) {
-  const styles = useStyles();
   const { t, i18n } = useTranslation();
+  const styles = useStyles();
+  const percent = discountPercent(listing.normal_price, listing.discount_price);
   const soldOut = listing.quantity_available <= 0;
   const stockText = soldOut
     ? t('listings.soldOut')
@@ -34,50 +46,75 @@ export function ListingCard({ listing }: { listing: Listing }) {
   ]
     .filter(Boolean)
     .join(' ');
+
   return (
-    <Pressable
+    <PressableScale
+      containerStyle={styles.flex}
       accessibilityRole="link"
       accessibilityLabel={a11yLabel}
       onPress={() => router.push({ pathname: '/student/listing/[id]', params: { id: listing.id } })}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.card, pressed ? styles.pressed : null]}
       testID={`listing-card-${listing.id}`}
     >
-      <View style={styles.header}>
-        <Text style={styles.title} numberOfLines={2}>
+      <View>
+        <PhotoThumb
+          path={listing.photo_path}
+          label={listing.title}
+          category={listing.category}
+          variant="card"
+        />
+        {percent > 0 ? (
+          <View style={styles.discount}>
+            <Badge label={t('listings.discountBadge', { percent })} tone="discount" solid />
+          </View>
+        ) : null}
+        <View style={styles.countdown}>
+          <CountdownPill deadline={listing.pickup_deadline} overlay />
+        </View>
+      </View>
+      <View style={styles.body}>
+        <View style={styles.row}>
+          <AppText variant="caption" color="textMuted" numberOfLines={1} style={styles.shrink}>
+            {listing.canteen_name}
+          </AppText>
+          {listing.is_simulated ? <SimulatedBadge /> : null}
+        </View>
+        <AppText variant="title3" numberOfLines={2}>
           {listing.title}
-        </Text>
-        {listing.is_simulated ? <SimulatedBadge /> : null}
+        </AppText>
+        <PriceTag
+          normalPrice={listing.normal_price}
+          discountPrice={listing.discount_price}
+          hideBadge
+        />
+        <StockMeter
+          available={listing.quantity_available}
+          total={listing.quantity_total}
+          testID={`listing-stock-${listing.id}`}
+        />
       </View>
-      <Text style={styles.canteen}>{listing.canteen_name}</Text>
-      <PriceTag normalPrice={listing.normal_price} discountPrice={listing.discount_price} />
-      <View style={styles.footer}>
-        <Text style={[styles.stock, soldOut && styles.soldOut]}>{stockText}</Text>
-        <CountdownText deadline={listing.pickup_deadline} />
-      </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 
 const useStyles = makeStyles((t) => ({
+  flex: { flex: 1 },
   card: {
-    gap: t.spacing.sm,
-    padding: t.spacing.lg,
-    backgroundColor: t.colors.surface,
+    gap: t.spacing.md,
+    padding: t.spacing.sm,
     borderRadius: t.radius.lg,
-    borderWidth: 1,
-    borderColor: t.colors.border,
+    backgroundColor: t.colors.surface,
+    ...t.elevation,
   },
   pressed: { backgroundColor: t.colors.surfaceAlt },
-  header: { flexDirection: 'row', justifyContent: 'space-between', gap: t.spacing.sm },
-  title: { ...t.type.title3, color: t.colors.text, flexShrink: 1 },
-  canteen: { ...t.type.caption, color: t.colors.textMuted },
-  footer: {
+  discount: { position: 'absolute', top: t.spacing.sm, left: t.spacing.sm },
+  countdown: { position: 'absolute', right: t.spacing.sm, bottom: t.spacing.sm },
+  body: { gap: t.spacing.sm, paddingHorizontal: t.spacing.sm, paddingBottom: t.spacing.sm },
+  row: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    flexWrap: 'wrap',
+    justifyContent: 'space-between',
     gap: t.spacing.sm,
   },
-  stock: { ...t.type.label, color: t.colors.text },
-  soldOut: { color: t.colors.danger },
+  shrink: { flexShrink: 1 },
 }));

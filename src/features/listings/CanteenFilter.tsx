@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text } from 'react-native';
+import { ScrollView } from 'react-native';
 
+import { Chip } from '@/components';
 import { makeStyles } from '@/theme';
 
 import type { Canteen } from './api';
@@ -23,41 +24,33 @@ export function CanteenFilter({ canteens, selected, onSelect }: CanteenFilterPro
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
+      // Vertical padding keeps the keyboard focus ring inside the scroll view (never clipped).
       contentContainerStyle={styles.row}
+      style={styles.scroll}
       accessibilityRole="radiogroup"
       accessibilityLabel={t('listings.filterLabel')}
     >
-      {options.map((option) => {
-        const active = option.id === selected;
-        return (
-          <Pressable
-            key={option.id ?? 'all'}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: active }}
-            accessibilityLabel={option.name}
-            onPress={() => onSelect(option.id)}
-            style={[styles.chip, active && styles.chipActive]}
-          >
-            <Text style={[styles.label, active && styles.labelActive]}>{option.name}</Text>
-          </Pressable>
-        );
-      })}
+      {options.map((option) => (
+        <Chip
+          key={option.id ?? 'all'}
+          label={option.name}
+          role="radio"
+          selected={option.id === selected}
+          onPress={() => onSelect(option.id)}
+          icon={option.id === null ? 'layout-grid' : 'store'}
+          testID={`filter-${option.id ?? 'all'}`}
+        />
+      ))}
     </ScrollView>
   );
 }
 
 const useStyles = makeStyles((t) => ({
-  row: { gap: t.spacing.sm, paddingVertical: t.spacing.xs },
-  chip: {
-    minHeight: t.layout.minTouchTarget,
-    justifyContent: 'center',
-    paddingHorizontal: t.spacing.lg,
-    borderRadius: t.radius.pill,
-    borderWidth: 1,
-    borderColor: t.colors.border,
-    backgroundColor: t.colors.surface,
+  // Bleed to the screen edge on phones so chips scroll under the gutter.
+  scroll: { marginHorizontal: -t.layout.gutter, flexGrow: 0 },
+  row: {
+    gap: t.spacing.sm,
+    paddingVertical: t.spacing.xs,
+    paddingHorizontal: t.layout.gutter,
   },
-  chipActive: { backgroundColor: t.colors.primary, borderColor: t.colors.primary },
-  label: { ...t.type.label, color: t.colors.text },
-  labelActive: { color: t.colors.onPrimary },
 }));

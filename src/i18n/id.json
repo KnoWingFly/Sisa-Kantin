@@ -13,7 +13,8 @@
     "decrease": "Kurangi {{label}}",
     "increase": "Tambah {{label}}",
     "labelValue": "{{label}}: {{value}}",
-    "documentTitle": "{{title}} · {{brand}}"
+    "documentTitle": "{{title}} · {{brand}}",
+    "refresh": "Muat ulang"
   },
   "nav": {
     "home": "Beranda",
@@ -83,8 +84,13 @@
   },
   "student": {
     "homeTitle": "Makanan tersedia",
-    "homeEmptyTitle": "Belum ada makanan tersedia",
-    "homeEmptyMessage": "Kantin belum membuka penawaran. Cek lagi nanti."
+    "homeEmptyTitle": "Belum ada penawaran hari ini",
+    "homeEmptyMessage": "Cek lagi nanti ya!",
+    "greeting": "Halo, {{name}}! Mau selamatkan makanan apa hari ini?",
+    "heroTitle": "Yang sudah kamu selamatkan",
+    "heroPortions_other": "{{value}} porsi",
+    "heroRupiah": "Hemat {{amount}} dari harga normal",
+    "heroEmpty": "Selamatkan makanan, hemat uang. Pesan porsi pertamamu di bawah!"
   },
   "canteen": {
     "dashboardTitle": "Dasbor kantin",
@@ -145,7 +151,10 @@
     "stockLeft_other": "Sisa {{count}} porsi",
     "countdownSeconds": "{{seconds}} detik lagi",
     "detailTitle": "Detail penawaran",
-    "cardA11y": "{{title}} dari {{canteen}}. {{price}}. {{stock}}. {{time}}."
+    "cardA11y": "{{title}} dari {{canteen}}. {{price}}. {{stock}}. {{time}}.",
+    "discountBadge": "-{{percent}}%",
+    "savingsCallout": "Kamu hemat {{amount}} per porsi",
+    "descriptionTitle": "Tentang menu ini"
   },
   "reserve": {
     "quantity": "Jumlah porsi",
@@ -180,7 +189,11 @@
     "cancelConfirm": "Yakin mau batalkan pesanan ini?",
     "cancelYes": "Ya, batalkan",
     "cancelNo": "Tidak jadi",
-    "summary_other": "{{count}} porsi · {{total}}"
+    "summary_other": "{{count}} porsi · {{total}}",
+    "sectionActive": "Aktif",
+    "sectionHistory": "Riwayat",
+    "noActive": "Tidak ada pesanan aktif.",
+    "browse": "Lihat penawaran"
   },
   "errors": {
     "NOT_ALLOWED": "Kamu tidak punya akses untuk tindakan ini.",
@@ -365,6 +378,8 @@
     "orders": "Pesanan diambil",
     "note": "Dihitung hanya dari pesanan yang sudah diambil. Hemat = selisih harga normal dan harga diskon saat pesanan dibuat.",
     "emptyTitle": "Belum ada dampak",
-    "emptyMessage": "Setelah kamu mengambil pesanan pertama, dampaknya muncul di sini."
+    "emptyMessage": "Setelah kamu mengambil pesanan pertama, dampaknya muncul di sini.",
+    "visualA11y_other": "{{count}} porsi diselamatkan",
+    "cheer": "Mantap! Setiap porsi yang kamu ambil berarti makanan tidak terbuang."
   }
 }
