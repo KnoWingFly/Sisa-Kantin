@@ -1,22 +1,26 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import {
-  AppText,
-  Badge,
   EmptyState,
   ErrorState,
+  AppText,
   FadeIn,
+  HeroBand,
+  ResponsiveGrid,
+  Icon,
   Screen,
-  ScreenHeader,
+  SegmentedControl,
   Skeleton,
+  StatusChip,
 } from '@/components';
 import { rpcErrorText } from '@/lib/rpcErrors';
 import { makeStyles, useTheme } from '@/theme';
 
-import { fetchMyOrders, orderKeys, type MyOrder } from './api';
+import { fetchMyOrders, fetchOrderExtras, orderKeys, type MyOrder } from './api';
 import { OrderCard } from './OrderCard';
 
 /** Splits orders into active (reserved) and history, keeping the server's order within each. */
@@ -27,85 +31,126 @@ export function splitOrders(orders: MyOrder[]): { active: MyOrder[]; history: My
   };
 }
 
+type Tab = 'active' | 'history';
+const RECENT_HISTORY = 3;
+
 export function MyOrdersScreen() {
   const { t } = useTranslation();
   const styles = useStyles();
   const theme = useTheme();
+  const [tab, setTab] = useState<Tab>('active');
   const orders = useQuery({
     queryKey: orderKeys.mine,
     queryFn: fetchMyOrders,
     refetchInterval: 30_000,
   });
+  const ids = (orders.data ?? []).map((o) => o.listing_id);
+  const extras = useQuery({
+    queryKey: orderKeys.extras(ids),
+    queryFn: () => fetchOrderExtras(ids),
+    enabled: orders.isSuccess && ids.length > 0,
+  });
 
   const { active, history } = splitOrders(orders.data ?? []);
+  const list = tab === 'active' ? active : history;
 
   return (
-    <Screen width="form" refreshing={orders.isRefetching} onRefresh={() => void orders.refetch()}>
-      <ScreenHeader title={t('orders.title')} />
-      {orders.isPending ? (
-        <View style={styles.section} aria-hidden>
-          <Skeleton height={theme.layout.thumbSize * 3} radius="lg" />
-          <Skeleton height={theme.layout.thumbSize * 3} radius="lg" />
-        </View>
-      ) : orders.isError ? (
-        <ErrorState message={rpcErrorText(t, orders.error)} onRetry={() => void orders.refetch()} />
-      ) : active.length + history.length === 0 ? (
-        <EmptyState
-          icon="ticket"
-          title={t('orders.emptyTitle')}
-          message={t('orders.emptyMessage')}
-          action={{ label: t('orders.browse'), onPress: () => router.navigate('/student') }}
-        />
-      ) : (
-        <>
-          <Section title={t('orders.sectionActive')} count={active.length}>
-            {active.length === 0 ? (
-              <AppText color="textMuted">{t('orders.noActive')}</AppText>
-            ) : (
-              active.map((order, index) => (
-                <FadeIn key={order.id} index={index}>
-                  <OrderCard order={order} />
-                </FadeIn>
-              ))
-            )}
-          </Section>
-          {history.length > 0 ? (
-            <Section title={t('orders.sectionHistory')} count={history.length}>
-              {history.map((order) => (
-                <OrderCard key={order.id} order={order} />
-              ))}
-            </Section>
+    <Screen
+      padded={false}
+      safeTop={false}
+      refreshing={orders.isRefetching}
+      onRefresh={() => void orders.refetch()}
+    >
+      <HeroBand bottom="xl">
+        <View style={styles.headRow}>
+          <Icon name="receipt" size="xl" color="onHero" />
+          <AppText variant="titleLg" color="onHero" role="heading" aria-level={1} style={styles.flex}>
+            {t('orders.screenTitle')}
+          </AppText>
+          {active.length > 0 ? (
+            <StatusChip tone="primary" label={t('orders.pendingChip', { count: active.length })} />
           ) : null}
-        </>
-      )}
+        </View>
+        <SegmentedControl
+          tone="hero"
+          label={t('orders.tabsLabel')}
+          value={tab}
+          onChange={setTab}
+          options={[
+            {
+              value: 'active',
+              icon: 'timer',
+              label: t('orders.tabActive', { count: active.length }),
+            },
+            {
+              value: 'history',
+              icon: 'history',
+              label: t('orders.tabHistory', { count: history.length }),
+            },
+          ]}
+        />
+      </HeroBand>
+      <View style={styles.body}>
+        {orders.isPending ? (
+          <View style={styles.list} aria-hidden>
+            <Skeleton height={theme.layout.thumbSize * 5} radius="lg" />
+            <Skeleton height={theme.layout.thumbSize * 2} radius="lg" />
+          </View>
+        ) : orders.isError ? (
+          <ErrorState
+            message={rpcErrorText(t, orders.error)}
+            onRetry={() => void orders.refetch()}
+          />
+        ) : list.length === 0 ? (
+          tab === 'active' && history.length === 0 ? (
+            <EmptyState
+              icon="ticket"
+              title={t('orders.emptyTitle')}
+              message={t('orders.emptyMessage')}
+              action={{ label: t('orders.browse'), onPress: () => router.navigate('/student') }}
+            />
+          ) : (
+            <EmptyState
+              icon={tab === 'active' ? 'ticket' : 'history'}
+              title={tab === 'active' ? t('orders.noActive') : t('orders.historyEmpty')}
+            />
+          )
+        ) : (
+          <ResponsiveGrid minItemWidth={theme.layout.gridCellMin} maxColumns={2}>
+            {list.map((order, index) => (
+              <FadeIn key={order.id} index={index}>
+                <OrderCard order={order} extra={extras.data?.[order.listing_id]} />
+              </FadeIn>
+            ))}
+          </ResponsiveGrid>
+        )}
+        {tab === 'active' && active.length > 0 && history.length > 0 ? (
+          <View style={styles.section}>
+            <AppText variant="titleMd" role="heading" aria-level={2}>
+              {t('orders.recentHistory')}
+            </AppText>
+            <ResponsiveGrid minItemWidth={theme.layout.gridCellMin} maxColumns={2} gap="sm">
+              {history.slice(0, RECENT_HISTORY).map((order) => (
+                <OrderCard key={order.id} order={order} extra={extras.data?.[order.listing_id]} />
+              ))}
+            </ResponsiveGrid>
+          </View>
+        ) : null}
+      </View>
     </Screen>
   );
 }
 
-function Section({
-  title,
-  count,
-  children,
-}: {
-  title: string;
-  count: number;
-  children: React.ReactNode;
-}) {
-  const styles = useStyles();
-  return (
-    <View style={styles.section}>
-      <View style={styles.sectionHead}>
-        <AppText variant="title2" role="heading" aria-level={2}>
-          {title}
-        </AppText>
-        <Badge label={String(count)} tone="neutral" />
-      </View>
-      {children}
-    </View>
-  );
-}
-
 const useStyles = makeStyles((t) => ({
+  flex: { flex: 1 },
+  headRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
+  body: {
+    padding: t.layout.gutter,
+    paddingBottom: t.spacing.xxl,
+    marginTop: -t.spacing.md,
+    gap: t.spacing.xl,
+  },
+  list: { gap: t.spacing.lg },
   section: { gap: t.spacing.md },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
+  rows: { gap: t.spacing.sm },
 }));

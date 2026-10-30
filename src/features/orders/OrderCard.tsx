@@ -3,27 +3,47 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { AppText, Badge, Button, CountdownPill, type BadgeTone, type IconName } from '@/components';
-import { formatDateTime, formatRupiah } from '@/lib/format';
+import {
+  AppText,
+  PressableScale,
+  Button,
+  Dialog,
+  Icon,
+  PhotoThumb,
+  StatusChip,
+  TicketCard,
+  type StatusTone,
+} from '@/components';
+import { timeLeftText } from '@/features/listings/timeLeft';
+import { useNow } from '@/hooks/useNow';
+import { formatDateTime, formatRupiah, formatTime } from '@/lib/format';
 import { rpcErrorText } from '@/lib/rpcErrors';
 import { makeStyles } from '@/theme';
 
-import { cancelOrder, orderKeys, type MyOrder, type OrderStatus } from './api';
+import { cancelOrder, orderKeys, type MyOrder, type OrderExtra, type OrderStatus } from './api';
 import { PickupCode } from './PickupCode';
 
-// Status is shown by text and icon, never color alone.
-const statusBadge: Record<OrderStatus, { tone: BadgeTone; icon: IconName }> = {
-  reserved: { tone: 'info', icon: 'clock' },
-  picked_up: { tone: 'success', icon: 'circle-check' },
-  expired: { tone: 'warning', icon: 'triangle-alert' },
-  cancelled: { tone: 'neutral', icon: 'x' },
+const historyTone: Record<Exclude<OrderStatus, 'reserved'>, StatusTone> = {
+  picked_up: 'success',
+  expired: 'neutral',
+  cancelled: 'danger',
 };
 
-/** Ticket-style order: summary on top, a perforated edge, then the large pickup code. */
-export function OrderCard({ order }: { order: MyOrder }) {
+/** Active order = pickup ticket; anything else = a history row. */
+export function OrderCard({ order, extra }: { order: MyOrder; extra?: OrderExtra }) {
+  return order.status === 'reserved' ? (
+    <OrderTicket order={order} extra={extra} />
+  ) : (
+    <OrderHistoryRow order={order} extra={extra} />
+  );
+}
+
+/** The TicketCard of an order waiting for pickup: item, deadline strip, code, copy and cancel. */
+export function OrderTicket({ order, extra }: { order: MyOrder; extra?: OrderExtra }) {
   const styles = useStyles();
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
+  const now = useNow(15_000);
   const [confirming, setConfirming] = useState(false);
   const cancel = useMutation({
     mutationFn: () => cancelOrder(order.id),
@@ -33,118 +53,160 @@ export function OrderCard({ order }: { order: MyOrder }) {
       void queryClient.invalidateQueries({ queryKey: ['listings'] });
     },
   });
-
-  const isActive = order.status === 'reserved';
-  const badge = statusBadge[order.status];
+  const where = extra?.location ? `${order.canteen_name} · ${extra.location}` : order.canteen_name;
 
   return (
-    <View style={[styles.ticket, isActive ? null : styles.done]} testID={`order-${order.id}`}>
-      <View style={styles.top}>
-        <View style={styles.header}>
-          <AppText variant="title3" numberOfLines={2} style={styles.flex}>
-            {order.listing_title}
-          </AppText>
-          <Badge label={t(`orders.status.${order.status}`)} tone={badge.tone} icon={badge.icon} />
-        </View>
-        <AppText variant="caption" color="textMuted">
-          {order.canteen_name}
-        </AppText>
-        <AppText variant="bodyStrong">
-          {t('orders.summary', {
-            count: order.quantity,
-            total: formatRupiah(order.unit_discount_price * order.quantity),
-          })}
-        </AppText>
-        <AppText variant="caption" color="textMuted">
-          {t('orders.pickupBefore', { time: formatDateTime(order.pickup_deadline, i18n.language) })}
-        </AppText>
-        {isActive ? <CountdownPill deadline={order.pickup_deadline} /> : null}
-      </View>
-
-      {isActive ? (
-        <>
-          <View
-            style={styles.perforation}
-            aria-hidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            <View style={[styles.notch, styles.notchLeft]} />
-            <View style={styles.dash} />
-            <View style={[styles.notch, styles.notchRight]} />
-          </View>
-          <View style={styles.bottom}>
+    <>
+      <TicketCard
+        testID={`order-${order.id}`}
+        accent
+        top={
+          <>
+            <View style={styles.head}>
+              <View style={[styles.flex, styles.whereRow]}>
+                <Icon name="store" size="sm" color="primaryText" />
+                <AppText variant="labelMd" color="textMuted" numberOfLines={2} style={styles.flex}>
+                  {where}
+                </AppText>
+              </View>
+              <StatusChip tone="success" icon="circle-check" label={t('orders.readyChip')} />
+            </View>
+            <View style={styles.item}>
+              <PhotoThumb
+                path={extra?.photo_path}
+                label={order.listing_title}
+                category={extra?.category}
+                variant="thumb"
+              />
+              <View style={styles.flex}>
+                <AppText variant="titleMd" numberOfLines={2}>
+                  {t('orders.itemLine', { title: order.listing_title, count: order.quantity })}
+                </AppText>
+                <AppText variant="labelMd" color="textMuted">
+                  {t('orders.itemPrice', {
+                    total: formatRupiah(order.unit_discount_price * order.quantity),
+                  })}
+                </AppText>
+              </View>
+            </View>
+            <View style={styles.strip} accessibilityRole="text">
+              <Icon name="alarm-clock" size="md" color="urgency" />
+              <AppText variant="labelMd" color="urgency" style={styles.flex}>
+                {t('orders.urgencyStrip', {
+                  time: formatTime(order.pickup_deadline, i18n.language),
+                  left: timeLeftText(t, order.pickup_deadline, now),
+                })}
+              </AppText>
+            </View>
+          </>
+        }
+        bottom={
+          <>
             <PickupCode code={order.pickup_code} />
             {cancel.error ? (
               <AppText color="danger" role="alert">
                 {rpcErrorText(t, cancel.error)}
               </AppText>
             ) : null}
-            {confirming ? (
-              <View style={styles.confirm}>
-                <AppText>{t('orders.cancelConfirm')}</AppText>
-                <View style={styles.confirmRow}>
-                  <View style={styles.flex}>
-                    <Button
-                      label={t('orders.cancelYes')}
-                      variant="danger"
-                      onPress={() => cancel.mutate()}
-                      loading={cancel.isPending}
-                      block
-                    />
-                  </View>
-                  <View style={styles.flex}>
-                    <Button
-                      label={t('orders.cancelNo')}
-                      variant="secondary"
-                      onPress={() => setConfirming(false)}
-                      disabled={cancel.isPending}
-                      block
-                    />
-                  </View>
-                </View>
-              </View>
-            ) : (
-              <Button
-                label={t('orders.cancel')}
-                variant="link"
-                onPress={() => setConfirming(true)}
-              />
-            )}
-          </View>
-        </>
-      ) : null}
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel={t('orders.cancel')}
+              onPress={() => setConfirming(true)}
+              style={styles.cancel}
+              testID={`cancel-${order.id}`}
+            >
+              <AppText variant="labelMd" color="danger">
+                {t('orders.cancel')}
+              </AppText>
+            </PressableScale>
+          </>
+        }
+      />
+      <Dialog
+        visible={confirming}
+        title={t('orders.cancelTitle')}
+        onClose={() => setConfirming(false)}
+        dismissable={!cancel.isPending}
+        footer={
+          <>
+            <Button
+              label={t('orders.cancelNo')}
+              variant="secondary"
+              onPress={() => setConfirming(false)}
+              disabled={cancel.isPending}
+            />
+            <Button
+              label={t('orders.cancelYes')}
+              variant="danger"
+              onPress={() => cancel.mutate()}
+              loading={cancel.isPending}
+            />
+          </>
+        }
+      >
+        <AppText>{t('orders.cancelConfirm')}</AppText>
+      </Dialog>
+    </>
+  );
+}
+
+/** History row: thumbnail, title, canteen, total, date and a status chip. */
+export function OrderHistoryRow({ order, extra }: { order: MyOrder; extra?: OrderExtra }) {
+  const styles = useStyles();
+  const { t, i18n } = useTranslation();
+  const status = order.status === 'reserved' ? 'expired' : order.status;
+  const date = formatDateTime(order.picked_up_at ?? order.created_at, i18n.language);
+  return (
+    <View style={styles.row} testID={`order-${order.id}`}>
+      <PhotoThumb
+        path={extra?.photo_path}
+        label={order.listing_title}
+        category={extra?.category}
+        variant="thumb"
+        style={styles.rowThumb}
+      />
+      <View style={styles.flex}>
+        <AppText variant="bodyMedium" numberOfLines={1} style={styles.rowTitle}>
+          {order.listing_title}
+        </AppText>
+        <AppText variant="labelSm" color="textMuted" numberOfLines={1}>
+          {`${order.canteen_name} · ${formatRupiah(order.unit_discount_price * order.quantity)}`}
+        </AppText>
+      </View>
+      <View style={styles.rowEnd}>
+        <StatusChip tone={historyTone[status]} label={t(`orders.historyStatus.${status}`)} />
+        <AppText variant="captionXs" color="textMuted">
+          {date}
+        </AppText>
+      </View>
     </View>
   );
 }
 
 const useStyles = makeStyles((t) => ({
   flex: { flex: 1, minWidth: 0 },
-  ticket: {
+  head: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
+  whereRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.xs },
+  cancel: { alignSelf: 'center', minHeight: t.layout.minTouchTarget, justifyContent: 'center', paddingHorizontal: t.spacing.lg },
+  rowThumb: { width: t.layout.avatar.md, height: t.layout.avatar.md },
+  rowTitle: { fontWeight: t.type.bodyStrong.fontWeight },
+  rowEnd: { alignItems: 'flex-end', gap: t.spacing.xs },
+  item: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
+  strip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: t.spacing.sm,
+    padding: t.spacing.md,
+    borderRadius: t.radius.button,
+    backgroundColor: t.colors.urgencySoft,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: t.spacing.md,
+    padding: t.spacing.md,
     borderRadius: t.radius.lg,
     backgroundColor: t.colors.surface,
     ...t.elevation,
   },
-  done: { opacity: t.opacity.pressedStrong },
-  top: { gap: t.spacing.sm, padding: t.spacing.lg },
-  header: { flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing.sm },
-  bottom: { gap: t.spacing.md, padding: t.spacing.lg, paddingTop: t.spacing.sm },
-  // The ticket "tear line": two half-circle notches in the page color and a dashed rule.
-  perforation: { flexDirection: 'row', alignItems: 'center', height: t.spacing.lg },
-  notch: {
-    width: t.spacing.lg,
-    height: t.spacing.lg,
-    borderRadius: t.radius.pill,
-    backgroundColor: t.colors.bg,
-  },
-  notchLeft: { marginLeft: -t.spacing.sm },
-  notchRight: { marginRight: -t.spacing.sm },
-  dash: {
-    flex: 1,
-    borderTopWidth: t.layout.hairline,
-    borderStyle: 'dashed',
-    borderColor: t.colors.borderStrong,
-    marginHorizontal: t.spacing.xs,
-  },
-  confirm: { gap: t.spacing.sm },
-  confirmRow: { flexDirection: 'row', gap: t.spacing.sm },
 }));

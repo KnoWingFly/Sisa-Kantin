@@ -1,17 +1,17 @@
 import { useTranslation } from 'react-i18next';
 
-import { RoleTabs } from '@/components/RoleTabs';
+import { AppTabs } from '@/components/AppTabs';
 
-export default function StudentLayout() {
+export default function StudentTabsLayout() {
   const { t } = useTranslation();
   return (
-    <RoleTabs
+    <AppTabs
       tabs={[
         { name: 'index', title: t('nav.home'), icon: 'house' },
         { name: 'orders', title: t('nav.orders'), icon: 'ticket' },
         { name: 'impact', title: t('nav.impact'), icon: 'leaf' },
+        { name: 'settings', title: t('nav.account'), icon: 'user' },
       ]}
-      hidden={[{ name: 'listing/[id]', title: t('listings.detailTitle'), parent: 'index' }]}
     />
   );
 }

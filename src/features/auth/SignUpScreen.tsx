@@ -80,6 +80,7 @@ export function SignUpScreen() {
       <View style={styles.form}>
         <TextField
           label={t('auth.displayName')}
+          leftIcon="user"
           value={displayName}
           onChangeText={setDisplayName}
           autoComplete="name"
@@ -92,6 +93,7 @@ export function SignUpScreen() {
         <TextField
           ref={emailRef}
           label={t('auth.email')}
+          leftIcon="mail"
           value={email}
           onChangeText={setEmail}
           autoCapitalize="none"
@@ -106,6 +108,7 @@ export function SignUpScreen() {
         <TextField
           ref={passwordRef}
           label={t('auth.password')}
+          leftIcon="lock"
           value={password}
           onChangeText={setPassword}
           secureTextEntry
@@ -127,6 +130,8 @@ export function SignUpScreen() {
         ) : null}
         <Button
           label={t('auth.signUpButton')}
+          icon="arrow-right"
+          iconEnd
           onPress={() => void submit()}
           loading={submitting}
           testID="sign-up-submit"

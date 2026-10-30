@@ -1,44 +1,81 @@
 import { useQuery } from '@tanstack/react-query';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import { z } from 'zod';
 
 import {
   AppText,
   Card,
-  CountdownPill,
   EmptyState,
   ErrorState,
+  FloatingSummaryCard,
   Icon,
+  IconButton,
   Loading,
   PhotoThumb,
   PriceTag,
+  SavingsCallout,
   Screen,
-  ScreenHeader,
-  StockMeter,
+  type IconName,
 } from '@/components';
 import { SimulatedBadge } from '@/components/SimulatedBadge';
 import { ReservePanel } from '@/features/orders/ReservePanel';
 import { useNow } from '@/hooks/useNow';
-import { formatDateTime, formatRupiah } from '@/lib/format';
+import { formatDate, formatTime, isTodayInJakarta } from '@/lib/format';
 import { rpcErrorText } from '@/lib/rpcErrors';
+import { useBreakpoint } from '@/lib/useBreakpoint';
+import { useDocumentTitle } from '@/lib/useDocumentTitle';
 import { makeStyles, useTheme } from '@/theme';
 
 import { fetchListing, listingKeys } from './api';
+import { timeLeftText } from './timeLeft';
 import { useListingRealtime } from './useListingRealtime';
+
+function BackButton() {
+  const { t } = useTranslation();
+  const styles = useStyles();
+  return (
+    <View style={styles.back}>
+      <IconButton
+        icon="arrow-left"
+        accessibilityLabel={t('common.back')}
+        onPress={() => (router.canGoBack() ? router.back() : router.replace('/student'))}
+      />
+    </View>
+  );
+}
+
+function InfoRow({ icon, label, value }: { icon: IconName; label: string; value: string }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.infoRow}>
+      <View style={styles.infoIcon}>
+        <Icon name={icon} size="md" color="primaryText" />
+      </View>
+      <View style={styles.flex}>
+        <AppText variant="labelSm" color="textMuted">
+          {label}
+        </AppText>
+        <AppText variant="bodyMedium">{value}</AppText>
+      </View>
+    </View>
+  );
+}
 
 export function ListingDetailScreen() {
   const { t, i18n } = useTranslation();
   const styles = useStyles();
   const theme = useTheme();
-  const { width } = useWindowDimensions();
   const { id } = useLocalSearchParams<{ id: string }>();
   // Validate before it reaches a query or a Realtime filter; anything else is "not found".
   const parsedId = z.uuid().safeParse(id);
   const listingId = parsedId.success ? parsedId.data : '';
   useListingRealtime(listingId || undefined);
   const now = useNow(5000);
+  const { breakpoint } = useBreakpoint();
+  const desktop = breakpoint === 'desktop';
 
   const listing = useQuery({
     queryKey: listingKeys.detail(listingId),
@@ -48,34 +85,27 @@ export function ListingDetailScreen() {
     // sends no event to students under RLS, so poll as a fallback.
     refetchInterval: 30_000,
   });
+  useDocumentTitle(listing.data?.title ?? t('listings.detailTitle'));
 
-  const header = <ScreenHeader title={t('listings.detailTitle')} back />;
+  const shell = (body: React.ReactNode) => (
+    <Screen padded={false} safeTop>
+      <View style={styles.bar}>
+        <BackButton />
+      </View>
+      <View style={styles.state}>{body}</View>
+    </Screen>
+  );
 
   if (listingId === '' || (listing.isSuccess && !listing.data)) {
-    return (
-      <Screen width="form">
-        {header}
-        <EmptyState icon="search-x" title={t('listings.notFound')} />
-      </Screen>
-    );
+    return shell(<EmptyState icon="search-x" title={t('listings.notFound')} />);
   }
-  if (listing.isPending) {
-    return (
-      <Screen width="form">
-        {header}
-        <Loading />
-      </Screen>
-    );
-  }
+  if (listing.isPending) return shell(<Loading />);
   if (listing.isError) {
-    return (
-      <Screen width="form">
-        {header}
-        <ErrorState
-          message={rpcErrorText(t, listing.error)}
-          onRetry={() => void listing.refetch()}
-        />
-      </Screen>
+    return shell(
+      <ErrorState
+        message={rpcErrorText(t, listing.error)}
+        onRetry={() => void listing.refetch()}
+      />,
     );
   }
 
@@ -83,81 +113,187 @@ export function ListingDetailScreen() {
   if (!l) return null;
   const pastDeadline = new Date(l.pickup_deadline).getTime() <= now;
   const unavailable = l.status !== 'active' || pastDeadline;
-  const saving = l.normal_price - l.discount_price;
+  const time = formatTime(l.pickup_deadline, i18n.language);
+  const left = timeLeftText(t, l.pickup_deadline, now);
+  const deadlineText = `${
+    isTodayInJakarta(l.pickup_deadline, now)
+      ? t('listings.pickupToday', { time })
+      : t('listings.pickupOtherDay', {
+          date: formatDate(l.pickup_deadline.slice(0, 10), i18n.language),
+          time,
+        })
+  } (${left})`;
 
-  return (
-    <Screen
-      width="form"
-      footer={
-        <ReservePanel
-          key={l.id}
-          listingId={l.id}
-          available={l.quantity_available}
-          discountPrice={l.discount_price}
-          unavailable={unavailable}
-        />
-      }
-    >
-      <ScreenHeader title={l.title} subtitle={l.canteen_name} back />
+  const reservePanel = (
+    <ReservePanel
+      key={l.id}
+      listingId={l.id}
+      available={l.quantity_available}
+      discountPrice={l.discount_price}
+      unavailable={unavailable}
+    />
+  );
+  const photo = (
+    <View style={[styles.heroWrap, desktop ? styles.heroWide : null]}>
       <PhotoThumb
         path={l.photo_path}
         label={t('listings.photoA11y', { title: l.title })}
         category={l.category}
         variant="hero"
-        wide={width >= theme.layout.wideBreakpoint}
+        style={styles.photo}
         testID="detail-photo"
       />
-      {l.is_simulated ? <SimulatedBadge /> : null}
-
-      <View style={styles.section}>
-        <PriceTag normalPrice={l.normal_price} discountPrice={l.discount_price} size="large" />
-        {saving > 0 ? (
-          <View style={styles.callout} testID="savings-callout">
-            <Icon name="wallet" color="accent" />
-            <AppText variant="bodyStrong" color="accent" style={styles.flex}>
-              {t('listings.savingsCallout', { amount: formatRupiah(saving) })}
-            </AppText>
-          </View>
-        ) : null}
+      <LinearGradient
+        colors={[theme.colors.scrim, 'transparent', theme.colors.scrim]}
+        style={styles.photoShade}
+        pointerEvents="none"
+      />
+      {desktop ? null : (
+        <View style={styles.backOverlay}>
+          <BackButton />
+        </View>
+      )}
+      <View style={styles.stock}>
+        <View style={[styles.stockBadge, l.quantity_available > 0 ? null : styles.stockOut]}>
+          <AppText
+            variant="captionXs"
+            color={l.quantity_available > 0 ? 'onUrgency' : 'textMuted'}
+            style={styles.upper}
+            testID="detail-stock"
+          >
+            {l.quantity_available > 0
+              ? t('listings.stockBadge', { count: l.quantity_available })
+              : t('listings.soldOut')}
+          </AppText>
+        </View>
       </View>
-
-      <Card>
-        <View style={styles.metaRow}>
-          <Icon name="clock" color="textMuted" />
-          <AppText style={styles.flex}>
-            {t('listings.pickupBefore', { time: formatDateTime(l.pickup_deadline, i18n.language) })}
+    </View>
+  );
+  const details = (
+    <FloatingSummaryCard style={styles.card}>
+      <View style={styles.titleBlock}>
+        <View style={styles.canteenRow}>
+          <Icon name="store" size="sm" color="textMuted" />
+          <AppText variant="labelMd" color="textMuted">
+            {`${l.canteen_name} · ${l.canteen_location}`}
           </AppText>
         </View>
-        <CountdownPill deadline={l.pickup_deadline} />
-        <StockMeter
-          available={l.quantity_available}
-          total={l.quantity_total}
-          testID="detail-stock"
+        <AppText variant="titleLg" role="heading" aria-level={1}>
+          {l.title}
+        </AppText>
+        {l.is_simulated ? <SimulatedBadge /> : null}
+      </View>
+      <PriceTag normalPrice={l.normal_price} discountPrice={l.discount_price} size="large" hideBadge />
+      <SavingsCallout normalPrice={l.normal_price} discountPrice={l.discount_price} />
+
+      <View style={styles.info}>
+        <InfoRow icon="clock" label={t('listings.pickupLabel')} value={deadlineText} />
+        <InfoRow
+          icon="map-pin"
+          label={t('listings.locationLabel')}
+          value={t('listings.locationValue', {
+            canteen: l.canteen_name,
+            location: l.canteen_location,
+          })}
         />
-      </Card>
+        <InfoRow icon="wallet" label={t('listings.paymentLabel')} value={t('listings.paymentValue')} />
+      </View>
+    </FloatingSummaryCard>
+  );
+  const description = l.description ? (
+    <View style={styles.titleBlock}>
+      <AppText variant="titleMd" role="heading" aria-level={2}>
+        {t('listings.descriptionTitle')}
+      </AppText>
+      <AppText color="textMuted">{l.description}</AppText>
+    </View>
+  ) : null;
 
-      {l.description ? (
-        <View style={styles.section}>
-          <AppText variant="title3" role="heading" aria-level={2}>
-            {t('listings.descriptionTitle')}
-          </AppText>
-          <AppText color="textMuted">{l.description}</AppText>
+  // Desktop: photo on the left, details and the reserve panel on the right (no bottom dock).
+  if (desktop) {
+    return (
+      <Screen padded={false} safeTop={false}>
+        <View style={styles.deskBar}>
+          <BackButton />
         </View>
-      ) : null}
+        <View style={styles.deskRow}>
+          <View style={styles.deskPhotoCol}>
+            {photo}
+            {description}
+          </View>
+          <View style={styles.deskInfoCol}>
+            {details}
+            <Card>{reservePanel}</Card>
+          </View>
+        </View>
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen padded={false} safeTop={false} footer={reservePanel}>
+      {photo}
+      <View style={styles.body}>
+        {details}
+        {description}
+      </View>
     </Screen>
   );
 }
 
 const useStyles = makeStyles((t) => ({
   flex: { flex: 1 },
-  section: { gap: t.spacing.sm },
-  callout: {
-    flexDirection: 'row',
+  bar: { paddingHorizontal: t.layout.gutter, paddingTop: t.spacing.md },
+  state: { padding: t.layout.gutter },
+  back: {
+    width: t.layout.overlayButton,
+    height: t.layout.overlayButton,
     alignItems: 'center',
-    gap: t.spacing.sm,
-    padding: t.spacing.md,
-    borderRadius: t.radius.md,
-    backgroundColor: t.colors.accentSoft,
+    justifyContent: 'center',
+    alignSelf: 'flex-start',
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.surface,
   },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
+  heroWrap: {
+    height: t.layout.detailHero,
+    borderBottomLeftRadius: t.radius.sheet,
+    borderBottomRightRadius: t.radius.sheet,
+    overflow: 'hidden',
+  },
+  heroWide: { height: t.layout.detailHeroWide, borderRadius: t.radius.card },
+  deskBar: { paddingHorizontal: t.layout.gutter, paddingTop: t.spacing.lg },
+  deskRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: t.spacing.xl,
+    padding: t.layout.gutter,
+  },
+  deskPhotoCol: { flex: 1, minWidth: 0, gap: t.spacing.xl },
+  deskInfoCol: { flex: 1, minWidth: 0, gap: t.spacing.lg },
+  photo: { width: '100%', height: '100%', aspectRatio: undefined, borderRadius: 0 },
+  photoShade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  backOverlay: { position: 'absolute', top: t.spacing.lg, left: t.layout.gutter },
+  stock: { position: 'absolute', left: t.spacing.lg, bottom: t.spacing.md },
+  stockBadge: {
+    paddingHorizontal: t.spacing.sm + t.spacing.xs / 2,
+    paddingVertical: t.spacing.xs,
+    borderRadius: t.radius.badge,
+    backgroundColor: t.colors.urgency,
+  },
+  stockOut: { backgroundColor: t.colors.surfaceAlt },
+  upper: { textTransform: 'uppercase' },
+  body: { padding: t.layout.gutter, gap: t.spacing.xl },
+  card: { gap: t.spacing.lg, padding: t.layout.gutter },
+  titleBlock: { gap: t.spacing.xs },
+  canteenRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.xs },
+  info: { gap: t.spacing.lg, paddingTop: t.spacing.xs },
+  infoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing.md },
+  infoIcon: {
+    width: t.layout.avatar.sm,
+    height: t.layout.avatar.sm,
+    borderRadius: t.radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: t.colors.surfaceAlt,
+  },
 }));

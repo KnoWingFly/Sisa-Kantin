@@ -11,6 +11,7 @@ export const MAX_PORTIONS_PER_ORDER = 3;
 
 export const orderKeys = {
   mine: ['orders', 'mine'] as const,
+  extras: (ids: string[]) => ['orders', 'extras', ids.join(',')] as const,
 };
 
 export async function fetchMyOrders(): Promise<MyOrder[]> {
@@ -33,4 +34,38 @@ export async function reserveListing(listingId: string, quantity: number): Promi
 export async function cancelOrder(orderId: string): Promise<void> {
   const { error } = await supabase.rpc('cancel_order', { p_order_id: orderId });
   if (error) throw error;
+}
+
+/** What `get_my_orders` does not return: the photo, the canteen location and the menu category. */
+export type OrderExtra = { photo_path: string | null; location: string; category: string };
+
+type ExtraRow = {
+  id: string;
+  photo_path: string | null;
+  canteens: { location: string } | null;
+  menu_items: { category: string } | null;
+};
+
+/**
+ * Photo, location and category per listing id, read under the student's RLS: listings that are no
+ * longer visible (closed, expired, inactive canteen) are simply missing and show the placeholder.
+ */
+export async function fetchOrderExtras(listingIds: string[]): Promise<Record<string, OrderExtra>> {
+  if (listingIds.length === 0) return {};
+  const { data, error } = await supabase
+    .from('listings')
+    .select('id, photo_path, canteens(location), menu_items(category)')
+    .in('id', listingIds.slice(0, 100))
+    .overrideTypes<ExtraRow[], { merge: false }>();
+  if (error) throw error;
+  return Object.fromEntries(
+    data.map((row) => [
+      row.id,
+      {
+        photo_path: row.photo_path,
+        location: row.canteens?.location ?? '',
+        category: row.menu_items?.category ?? '',
+      },
+    ]),
+  );
 }

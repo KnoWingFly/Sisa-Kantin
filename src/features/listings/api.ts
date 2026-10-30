@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase';
 
 const LISTING_COLUMNS =
-  'id, title, description, photo_path, quantity_total, quantity_available, discount_price, pickup_deadline, status, is_simulated, canteen_id, canteens!inner(name), menu_items!inner(name, normal_price, category)';
+  'id, title, description, photo_path, quantity_total, quantity_available, discount_price, pickup_deadline, status, is_simulated, canteen_id, canteens!inner(name, location), menu_items!inner(name, normal_price, category)';
 
 export type Listing = {
   id: string;
@@ -16,6 +16,7 @@ export type Listing = {
   is_simulated: boolean;
   canteen_id: string;
   canteen_name: string;
+  canteen_location: string;
   normal_price: number;
   /** Menu category, for the no-photo placeholder icon. */
   category: string;
@@ -29,8 +30,11 @@ export const listingKeys = {
   detail: (id: string) => ['listings', 'detail', id] as const,
 };
 
-type ListingRow = Omit<Listing, 'canteen_name' | 'normal_price' | 'category'> & {
-  canteens: { name: string } | null;
+type ListingRow = Omit<
+  Listing,
+  'canteen_name' | 'canteen_location' | 'normal_price' | 'category'
+> & {
+  canteens: { name: string; location: string } | null;
   menu_items: { name: string; normal_price: number; category: string } | null;
 };
 
@@ -39,6 +43,7 @@ function toListing(row: ListingRow): Listing {
   return {
     ...rest,
     canteen_name: canteens?.name ?? '',
+    canteen_location: canteens?.location ?? '',
     normal_price: menu_items?.normal_price ?? 0,
     category: menu_items?.category ?? '',
   };

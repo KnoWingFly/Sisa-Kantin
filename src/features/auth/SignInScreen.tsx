@@ -15,7 +15,7 @@ import { authFieldErrors, signInSchema, type AuthFieldErrors, type SignInInput }
 export function SignInScreen() {
   const styles = useStyles();
   const { t } = useTranslation();
-  const [email, setEmail] = useState('');
+  const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<AuthFieldErrors<SignInInput>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -26,7 +26,7 @@ export function SignInScreen() {
   async function submit() {
     if (submitting) return;
     setFormError(null);
-    const parsed = signInSchema.safeParse({ email, password });
+    const parsed = signInSchema.safeParse({ login, password });
     if (!parsed.success) {
       setFieldErrors(authFieldErrors(parsed.error));
       return;
@@ -53,21 +53,21 @@ export function SignInScreen() {
       ) : null}
       <View style={styles.form}>
         <TextField
-          label={t('auth.email')}
-          value={email}
-          onChangeText={setEmail}
+          label={t('auth.login')}
+          leftIcon="id-card"
+          value={login}
+          onChangeText={setLogin}
           autoCapitalize="none"
-          autoComplete="email"
-          inputMode="email"
-          keyboardType="email-address"
+          autoComplete="username"
           returnKeyType="next"
           onSubmitEditing={() => passwordRef.current?.focus()}
-          error={fieldErrors.email ? t(fieldErrors.email) : undefined}
+          error={fieldErrors.login ? t(fieldErrors.login) : undefined}
           testID="sign-in-email"
         />
         <TextField
           ref={passwordRef}
           label={t('auth.password')}
+          leftIcon="lock"
           value={password}
           onChangeText={setPassword}
           secureTextEntry
@@ -84,6 +84,8 @@ export function SignInScreen() {
         ) : null}
         <Button
           label={t('auth.signInButton')}
+          icon="arrow-right"
+          iconEnd
           onPress={() => void submit()}
           loading={submitting}
           testID="sign-in-submit"
@@ -102,7 +104,7 @@ export function SignInScreen() {
 const useStyles = makeStyles((t) => ({
   form: { gap: t.spacing.md },
   notice: {
-    backgroundColor: t.colors.warningSoft,
+    backgroundColor: t.colors.urgencySoft,
     borderRadius: t.radius.md,
     padding: t.spacing.md,
   },

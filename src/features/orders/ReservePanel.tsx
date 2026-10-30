@@ -71,7 +71,7 @@ export function ReservePanel({
           </AppText>
         </View>
         <PickupCode code={mutation.data.pickup_code} />
-        <AppText variant="caption" color="textMuted">
+        <AppText variant="labelSm" color="textMuted">
           {t('reserve.payAtCashier')}
         </AppText>
         <Button
@@ -84,7 +84,9 @@ export function ReservePanel({
     );
   }
 
+  const soldOut = !unavailable && maxQuantity === 0;
   const disabled = unavailable || maxQuantity === 0;
+  const total = discountPrice * effectiveQuantity;
 
   return (
     <View style={styles.bar}>
@@ -96,28 +98,42 @@ export function ReservePanel({
         </AppText>
       ) : null}
       <View style={styles.row}>
-        <Stepper
-          label={t('reserve.quantity')}
-          value={effectiveQuantity}
-          onChange={setQuantity}
-          min={1}
-          max={Math.max(maxQuantity, 1)}
-          disabled={disabled || mutation.isPending}
-          decreaseLabel={t('reserve.decrease')}
-          increaseLabel={t('reserve.increase')}
-          valueLabel={t('reserve.quantityValue', { count: effectiveQuantity })}
-          valueTestID="reserve-quantity"
-        />
-        <View style={styles.flex}>
+        <View style={styles.left}>
+          <Stepper
+            label={t('reserve.quantity')}
+            value={effectiveQuantity}
+            onChange={setQuantity}
+            min={1}
+            max={Math.max(maxQuantity, 1)}
+            disabled={disabled || mutation.isPending}
+            decreaseLabel={t('reserve.decrease')}
+            increaseLabel={t('reserve.increase')}
+            valueLabel={t('reserve.quantityValue', { count: effectiveQuantity })}
+            valueTestID="reserve-quantity"
+          />
+          <View
+            accessible
+            accessibilityLabel={`${t('listings.totalBill')} ${formatRupiah(total)}`}
+          >
+            <AppText variant="labelSm" color="textMuted">
+              {t('listings.totalBill')}
+            </AppText>
+            <AppText variant="titleMd" testID="reserve-total">
+              {formatRupiah(total)}
+            </AppText>
+          </View>
+        </View>
+        <View style={styles.cta}>
           <Button
             label={
-              disabled
-                ? t('reserve.unavailable')
-                : t('reserve.button', {
-                    count: effectiveQuantity,
-                    total: formatRupiah(discountPrice * effectiveQuantity),
-                  })
+              soldOut
+                ? t('reserve.soldOutButton')
+                : unavailable
+                  ? t('reserve.ended')
+                  : t('reserve.now')
             }
+            icon={disabled ? undefined : 'arrow-right'}
+            iconEnd
             onPress={() => {
               if (inFlight.current) return;
               inFlight.current = true;
@@ -134,9 +150,6 @@ export function ReservePanel({
           />
         </View>
       </View>
-      <AppText variant="caption" color="textMuted">
-        {t('reserve.maxPerOrder', { max: MAX_PORTIONS_PER_ORDER })} {t('reserve.payAtCashier')}
-      </AppText>
     </View>
   );
 }
@@ -144,7 +157,14 @@ export function ReservePanel({
 const useStyles = makeStyles((t) => ({
   flex: { flex: 1, minWidth: 0 },
   bar: { gap: t.spacing.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, flexWrap: 'wrap' },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: t.spacing.md,
+  },
+  left: { gap: t.spacing.xs },
+  cta: { flex: 1 },
   success: { gap: t.spacing.md },
   successHead: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   check: {

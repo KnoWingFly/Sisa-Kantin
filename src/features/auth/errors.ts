@@ -19,6 +19,8 @@ type AuthErrorKey =
   | 'auth.errors.emailNotConfirmed'
   | 'auth.errors.signupDisabled'
   | 'auth.errors.invalidEmail'
+  | 'auth.errors.accountDisabled'
+  | 'auth.errors.samePassword'
   | 'auth.errors.unknown';
 
 /**
@@ -36,6 +38,10 @@ export function authErrorKey(error: unknown): AuthErrorKey {
     case 'user_already_exists':
     case 'email_exists':
       return 'auth.errors.userExists';
+    case 'same_password':
+      return 'auth.errors.samePassword';
+    case 'user_banned':
+      return 'auth.errors.accountDisabled';
     case 'weak_password':
       return 'auth.errors.weakPassword';
     case 'over_request_rate_limit':
