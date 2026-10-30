@@ -16,12 +16,13 @@ type AiDraftPanelProps = {
   onDraft: (draft: ListingDraft) => void;
   /** Lets the parent block Save while a draft is being generated. */
   onBusyChange?: (busy: boolean) => void;
+  /** No photo yet, or a save is running. */
   disabled?: boolean;
 };
 
 /**
- * "Isi dari foto": asks the AI for a draft of the menu name, category and description. The
- * result only fills editable fields; nothing is saved until the canteen presses Save. Any
+ * "Isi otomatis dari foto": asks the AI for a DRAFT of the menu name, category and description.
+ * The result only fills editable fields; nothing is saved until the canteen presses Save. Any
  * failure leaves the manual form fully usable.
  */
 export function AiDraftPanel({
@@ -68,30 +69,30 @@ export function AiDraftPanel({
       <Button
         label={state === 'loading' ? t('aiDraft.loading') : t('aiDraft.fill')}
         icon="sparkles"
-        variant="ghost"
+        variant="secondary"
         onPress={() => void run()}
         loading={state === 'loading'}
         disabled={disabled}
         block
         testID="ai-draft-fill"
       />
-      <AppText variant="caption" color="textMuted">
-        {t('aiDraft.note')}
+      <AppText variant="labelSm" color="textMuted" align="center">
+        {t('aiDraft.caption')}
       </AppText>
       {state === 'ready' ? (
         <View testID="ai-draft-ready" style={styles.result}>
           <Icon name="circle-check" color="success" size="lg" />
-          <AppText color="success" role="status" style={styles.flex}>
+          <AppText variant="labelMd" color="success" role="status" style={styles.flex}>
             {t('aiDraft.applied')}
           </AppText>
         </View>
       ) : null}
       {state === 'error' && error ? (
         <View testID="ai-draft-error" style={styles.errorBox}>
-          <AppText color="danger" role="alert">
+          <AppText variant="labelMd" color="danger" role="alert">
             {error}
           </AppText>
-          <AppText variant="caption" color="textMuted">
+          <AppText variant="labelSm" color="textMuted">
             {t('aiDraft.fallback')}
           </AppText>
         </View>
@@ -102,12 +103,7 @@ export function AiDraftPanel({
 
 const useStyles = makeStyles((t) => ({
   flex: { flex: 1 },
-  panel: {
-    gap: t.spacing.sm,
-    padding: t.spacing.md,
-    borderRadius: t.radius.lg,
-    backgroundColor: t.colors.surfaceAlt,
-  },
+  panel: { gap: t.spacing.sm },
   result: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   errorBox: { gap: t.spacing.xs },
 }));

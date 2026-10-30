@@ -2,6 +2,7 @@ import { useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent 
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Text, View } from 'react-native';
 
+import { Icon } from '@/components';
 import { makeStyles, useTheme, type Theme } from '@/theme';
 
 import type { ImageDropzoneProps } from './ImageDropzone';
@@ -104,8 +105,8 @@ export function ImageDropzone({ value, onChange, disabled = false }: ImageDropzo
         }}
         style={{
           ...zoneStyleFor(theme),
-          borderColor: dragging ? theme.colors.primary : theme.colors.border,
-          backgroundColor: dragging ? theme.colors.successSoft : theme.colors.surface,
+          borderColor: dragging ? theme.colors.primaryBright : theme.colors.borderInput,
+          backgroundColor: dragging ? theme.colors.primarySoft : theme.colors.surface,
           cursor: disabled ? 'not-allowed' : 'pointer',
         }}
       >
@@ -116,6 +117,7 @@ export function ImageDropzone({ value, onChange, disabled = false }: ImageDropzo
           />
         ) : (
           <>
+            <Icon name="image-plus" size="xl" color="primary" />
             <Text style={styles.title}>{t('photo.dropTitle')}</Text>
             <Text style={styles.hint}>{t('photo.dropHint')}</Text>
           </>
@@ -150,8 +152,8 @@ function zoneStyleFor(theme: Theme) {
     gap: theme.spacing.xs,
     minHeight: 140,
     padding: theme.spacing.lg,
-    borderRadius: theme.radius.lg,
-    borderWidth: 2,
+    borderRadius: theme.radius.card,
+    borderWidth: 1.5,
     borderStyle: 'dashed',
     outlineOffset: 2,
   } as const;
@@ -159,7 +161,7 @@ function zoneStyleFor(theme: Theme) {
 
 const useStyles = makeStyles((t) => ({
   wrap: { gap: t.spacing.sm },
-  title: { ...t.type.label, fontSize: 16, color: t.colors.text, textAlign: 'center' },
+  title: { ...t.type.titleMd, color: t.colors.text, textAlign: 'center' },
   hint: { ...t.type.caption, color: t.colors.textMuted, textAlign: 'center' },
   error: { ...t.type.body, color: t.colors.danger },
 }));

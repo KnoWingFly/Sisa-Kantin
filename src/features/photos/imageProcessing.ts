@@ -1,5 +1,7 @@
 import { randomUUID } from 'expo-crypto';
+import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { Platform } from 'react-native';
 
 import { supabase } from '@/lib/supabase';
 
@@ -107,18 +109,37 @@ export function releasePhoto(photo: PreparedPhoto | null): void {
 }
 
 /**
+ * Reads the prepared photo. On the web the URI is a blob: URL that fetch handles; on native it is
+ * a file:// URI that React Native's fetch cannot read reliably (empty or truncated bytes), so the
+ * Expo file API reads it instead.
+ */
+async function readPhotoBytes(uri: string): Promise<ArrayBuffer> {
+  if (Platform.OS === 'web') {
+    const response = await fetch(uri);
+    if (!response.ok) throw new Error('photo.errors.upload');
+    return response.arrayBuffer();
+  }
+  return new File(uri).arrayBuffer();
+}
+
+/**
  * Uploads a prepared menu photo to "<canteenId>/menu/<uuid>.jpg" in the private bucket and
  * returns the path. Photos are never deleted by the app: listings keep a snapshot of the path,
  * and storage refuses to delete referenced objects (orphans are accepted; see DECISIONS.md).
  */
 export async function uploadMenuPhoto(canteenId: string, photo: PreparedPhoto): Promise<string> {
-  const response = await fetch(photo.uri);
-  const body = await response.arrayBuffer();
-  if (body.byteLength > MAX_UPLOAD_BYTES) throw new Error('photo.errors.tooLarge');
+  const bytes = await readPhotoBytes(photo.uri);
+  if (bytes.byteLength > MAX_UPLOAD_BYTES) throw new Error('photo.errors.tooLarge');
+  // A real JPEG starts with FF D8 and is never a few bytes long; refuse anything else instead of
+  // storing a broken object that every viewer would then fail to render.
+  const head = new Uint8Array(bytes.slice(0, 2));
+  if (bytes.byteLength < 100 || head[0] !== 0xff || head[1] !== 0xd8) {
+    throw new Error('photo.errors.processing');
+  }
   const path = `${canteenId}/menu/${randomUUID()}.jpg`;
   const { error } = await supabase.storage
     .from('listing-photos')
-    .upload(path, body, { contentType: 'image/jpeg', upsert: false });
+    .upload(path, bytes, { contentType: 'image/jpeg', upsert: false });
   if (error) throw new Error('photo.errors.upload');
   return path;
 }

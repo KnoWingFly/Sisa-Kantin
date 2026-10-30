@@ -89,7 +89,7 @@ export function MenuPhotoField({
 
   return (
     <View style={styles.wrap}>
-      <AppText variant="label">{t('menu.photo')}</AppText>
+      <AppText variant="labelMd">{t('menu.photo')}</AppText>
       {body}
     </View>
   );

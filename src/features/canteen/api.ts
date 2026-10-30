@@ -16,32 +16,31 @@ export type TodaySummary =
   Database['public']['Functions']['get_canteen_today_summary']['Returns'][number];
 export type PickupResult = Database['public']['Functions']['confirm_pickup']['Returns'][number];
 
-export type CanteenListing = {
-  id: string;
-  title: string;
-  quantity_total: number;
-  quantity_available: number;
-  discount_price: number;
-  pickup_deadline: string;
-  status: Database['public']['Enums']['listing_status'];
-  is_simulated: boolean;
-  photo_path: string | null;
-};
+export type PickupPreview = Database['public']['Functions']['preview_pickup']['Returns'][number];
+export type OrderStatus = Database['public']['Enums']['order_status'];
 
-export type IncomingOrder = {
+export type CanteenInfo = { id: string; name: string; location: string };
+
+/** An order on one of the canteen's listings. The pickup code and the student are not readable here. */
+export type CanteenOrder = {
   id: string;
   quantity: number;
   unit_discount_price: number;
+  status: OrderStatus;
   created_at: string;
+  picked_up_at: string | null;
   listings: { title: string; pickup_deadline: string };
 };
+
+export type StoredPrediction = { menu_item_id: string; suggested_discount_percent: number };
 
 export const canteenKeys = {
   menu: ['canteen', 'menu'] as const,
   todayLogs: (date: string) => ['canteen', 'logs', date] as const,
   summary: ['canteen', 'summary'] as const,
-  listings: ['canteen', 'listings'] as const,
-  incoming: ['canteen', 'incoming'] as const,
+  info: ['canteen', 'info'] as const,
+  orders: ['canteen', 'orders'] as const,
+  stored: ['canteen', 'stored-predictions'] as const,
 };
 
 /** Calendar date in Asia/Jakarta as YYYY-MM-DD. */
@@ -62,6 +61,16 @@ export async function fetchMenu(canteenId: string): Promise<MenuItem[]> {
     .eq('canteen_id', canteenId)
     .order('is_active', { ascending: false })
     .order('name');
+  if (error) throw error;
+  return data;
+}
+
+export async function fetchMenuItem(id: string): Promise<MenuItem> {
+  const { data, error } = await supabase
+    .from('menu_items')
+    .select('id, name, normal_price, category, is_active, photo_path, description')
+    .eq('id', id)
+    .single();
   if (error) throw error;
   return data;
 }
@@ -120,30 +129,25 @@ export async function fetchTodaySummary(): Promise<TodaySummary | null> {
   return data[0] ?? null;
 }
 
-export async function fetchCanteenListings(canteenId: string): Promise<CanteenListing[]> {
+/** The caller's own canteen (name and location only: the login id is not readable). */
+export async function fetchCanteen(canteenId: string): Promise<CanteenInfo> {
   const { data, error } = await supabase
-    .from('listings')
-    .select(
-      'id, title, quantity_total, quantity_available, discount_price, pickup_deadline, status, is_simulated, photo_path',
-    )
-    .eq('canteen_id', canteenId)
-    .in('status', ['active', 'draft'])
-    .gt('pickup_deadline', new Date().toISOString())
-    .order('pickup_deadline');
+    .from('canteens')
+    .select('id, name, location')
+    .eq('id', canteenId)
+    .single();
   if (error) throw error;
   return data;
 }
 
-/** Reserved orders on the canteen's listings. The pickup code is never selectable here. */
-export async function fetchIncomingOrders(canteenId: string): Promise<IncomingOrder[]> {
+/** Latest 100 orders on the canteen's listings, newest first (RLS limits staff to their own). */
+export async function fetchCanteenOrders(canteenId: string): Promise<CanteenOrder[]> {
   const { data, error } = await supabase
     .from('orders')
     .select(
-      'id, quantity, unit_discount_price, created_at, listings!inner(title, pickup_deadline, canteen_id)',
+      'id, quantity, unit_discount_price, status, created_at, picked_up_at, listings!inner(title, pickup_deadline, canteen_id)',
     )
-    .eq('status', 'reserved')
     .eq('listings.canteen_id', canteenId)
-    .gt('listings.pickup_deadline', new Date().toISOString())
     .order('created_at', { ascending: false })
     .limit(100);
   if (error) throw error;
@@ -151,6 +155,36 @@ export async function fetchIncomingOrders(canteenId: string): Promise<IncomingOr
     ...rest,
     listings: { title: listings.title, pickup_deadline: listings.pickup_deadline },
   }));
+}
+
+/** Read-only look at an order before handing the food over (same checks as confirm_pickup). */
+export async function previewPickup(code: string): Promise<PickupPreview> {
+  const { data, error } = await supabase.rpc('preview_pickup', { p_code: code });
+  if (error) throw error;
+  const row = data[0];
+  if (!row) throw new Error('UNKNOWN');
+  return row;
+}
+
+/** The stored suggested discount per menu item (newest target date wins). */
+export async function fetchStoredPredictions(): Promise<StoredPrediction[]> {
+  const { data, error } = await supabase
+    .from('predictions')
+    .select('menu_item_id, suggested_discount_percent, target_date')
+    .order('target_date', { ascending: false })
+    .limit(400);
+  if (error) throw error;
+  const seen = new Set<string>();
+  const out: StoredPrediction[] = [];
+  for (const row of data) {
+    if (seen.has(row.menu_item_id)) continue;
+    seen.add(row.menu_item_id);
+    out.push({
+      menu_item_id: row.menu_item_id,
+      suggested_discount_percent: row.suggested_discount_percent,
+    });
+  }
+  return out;
 }
 
 export async function createListing(input: {
@@ -172,4 +206,28 @@ export async function createListing(input: {
   });
   if (error) throw error;
   return data;
+}
+
+export type RecentLeftover = { menu_item_id: string; log_date: string; leftover: number };
+
+/** The last `days` logged leftovers per menu item (newest first), for the Prediksi mini histogram. */
+export async function fetchRecentLeftovers(
+  menuItemIds: string[],
+  days: number,
+): Promise<Map<string, RecentLeftover[]>> {
+  const out = new Map<string, RecentLeftover[]>();
+  if (menuItemIds.length === 0) return out;
+  const { data, error } = await supabase
+    .from('daily_logs')
+    .select('menu_item_id, log_date, leftover')
+    .in('menu_item_id', menuItemIds)
+    .order('log_date', { ascending: false })
+    .limit(menuItemIds.length * days);
+  if (error) throw error;
+  for (const row of data) {
+    const list = out.get(row.menu_item_id) ?? [];
+    if (list.length < days) list.push(row);
+    out.set(row.menu_item_id, list);
+  }
+  return out;
 }

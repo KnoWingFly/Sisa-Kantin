@@ -1,0 +1,366 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+
+import {
+  AppText,
+  Button,
+  Card,
+  Chip,
+  ErrorState,
+  Icon,
+  IconButton,
+  Screen,
+  Skeleton,
+  Switch,
+  TextField,
+} from '@/components';
+import { useSession } from '@/features/auth/SessionProvider';
+import {
+  releasePhoto,
+  uploadMenuPhoto,
+  type PreparedPhoto,
+} from '@/features/photos/imageProcessing';
+import { rpcErrorText } from '@/lib/rpcErrors';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useDocumentTitle } from '@/lib/useDocumentTitle';
+import { useBreakpoint } from '@/lib/useBreakpoint';
+import { makeStyles, useTheme } from '@/theme';
+
+import { AiDraftPanel } from './AiDraftPanel';
+import { generateListingDraft, type ListingDraft } from './aiDraft';
+import {
+  createMenuItem,
+  fetchMenuItem,
+  updateMenuItem,
+  type MenuItem,
+  type MenuItemInput,
+} from './api';
+import { MenuPhotoField } from './MenuPhotoField';
+import {
+  MENU_CATEGORIES,
+  MENU_DESCRIPTION_MAX,
+  parseMenuForm,
+  type MenuFormErrorKey,
+  type MenuFormField,
+  type MenuFormInput,
+} from './menuForm';
+
+function isPhotoError(error: unknown): error is Error {
+  return (
+    error instanceof Error &&
+    (error.message === 'photo.errors.upload' ||
+      error.message === 'photo.errors.tooLarge' ||
+      error.message === 'photo.errors.processing')
+  );
+}
+
+/** Tambah menu (no `id` param) and Ubah menu (`id`): DESIGN.md section 11, screen 10. */
+export function MenuFormScreen() {
+  const { t } = useTranslation();
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const canteenId = useSession().profile?.canteen_id ?? null;
+  const item = useQuery({
+    queryKey: ['canteen', 'menu-item', id],
+    queryFn: () => fetchMenuItem(id as string),
+    enabled: id !== undefined,
+  });
+  const title = id ? t('menu.editTitle') : t('menu.addTitle');
+  const styles = useStyles();
+
+  if (id !== undefined && (item.isPending || item.isError)) {
+    return (
+      <Screen padded={false} safeTop={false}>
+        <MenuFormTop title={title} />
+        <View style={styles.body}>
+          {item.isPending ? (
+            <>
+              <Skeleton height={160} radius="md" />
+              <Skeleton height={50} radius="md" />
+            </>
+          ) : (
+            <ErrorState message={rpcErrorText(t, item.error)} onRetry={() => void item.refetch()} />
+          )}
+        </View>
+      </Screen>
+    );
+  }
+  if (!canteenId) return null;
+  // key: a different item starts a fresh form.
+  return (
+    <MenuForm key={id ?? 'new'} item={item.data ?? null} canteenId={canteenId} title={title} />
+  );
+}
+
+function MenuFormTop({ title }: { title: string }) {
+  const { t } = useTranslation();
+  const styles = useStyles();
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  useDocumentTitle(title);
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/canteen/menu'));
+  return (
+    <View style={[styles.top, { paddingTop: insets.top + theme.spacing.md }]}>
+      <IconButton icon="x" tone="neutral" accessibilityLabel={t('common.close')} onPress={close} />
+      <AppText variant="titleLg" role="heading" aria-level={1} style={styles.topTitle}>
+        {title}
+      </AppText>
+      <Button label={t('common.cancel')} variant="ghost" size="compact" onPress={close} />
+    </View>
+  );
+}
+
+function MenuForm({
+  item,
+  canteenId,
+  title,
+}: {
+  item: MenuItem | null;
+  canteenId: string;
+  title: string;
+}) {
+  const styles = useStyles();
+  const theme = useTheme();
+  const wide = useBreakpoint().breakpoint === 'desktop';
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const [form, setForm] = useState<MenuFormInput>({
+    name: item?.name ?? '',
+    price: item ? String(item.normal_price) : '',
+    category: item?.category ?? '',
+    description: item?.description ?? '',
+    isActive: item?.is_active ?? true,
+  });
+  const [errors, setErrors] = useState<Partial<Record<MenuFormField, MenuFormErrorKey>>>({});
+  const [savedPath, setSavedPath] = useState<string | null>(item?.photo_path ?? null);
+  const [photo, setPhoto] = useState<PreparedPhoto | null>(null);
+  // Replace shows the drop zone but keeps the saved photo until a new one is chosen.
+  const [replacing, setReplacing] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
+  // The new photo is uploaded at most once (for the AI draft or on Save).
+  const uploaded = useRef<{ photo: PreparedPhoto; path: string } | null>(null);
+
+  function changePhoto(next: PreparedPhoto | null) {
+    if (photo && photo !== next) releasePhoto(photo);
+    setPhoto(next);
+  }
+
+  async function ensureUploaded(): Promise<string> {
+    if (!photo) {
+      if (savedPath) return savedPath;
+      throw new Error('photo.errors.upload');
+    }
+    if (uploaded.current?.photo === photo) return uploaded.current.path;
+    const path = await uploadMenuPhoto(canteenId, photo);
+    uploaded.current = { photo, path };
+    return path;
+  }
+
+  function applyDraft(draft: ListingDraft) {
+    setForm((f) => ({
+      ...f,
+      name: draft.name.slice(0, 120),
+      category: draft.category.slice(0, 60),
+      description: draft.description.slice(0, MENU_DESCRIPTION_MAX),
+    }));
+  }
+
+  const submit = useMutation({
+    mutationFn: async () => {
+      const parsed = parseMenuForm(form);
+      if (!parsed.ok) {
+        setErrors(parsed.errors);
+        return false;
+      }
+      setErrors({});
+      // Old photo objects are never deleted: listings may still reference them.
+      const photoPath = photo ? await ensureUploaded() : savedPath;
+      const input: MenuItemInput = { ...parsed.value, photo_path: photoPath };
+      if (item) await updateMenuItem(item.id, input);
+      else await createMenuItem(canteenId, input);
+      return true;
+    },
+    onSuccess: (done) => {
+      if (!done) return;
+      releasePhoto(photo);
+      void queryClient.invalidateQueries({ queryKey: ['canteen'] });
+      router.back();
+    },
+  });
+
+  const busy = submit.isPending || aiBusy;
+  const saveError = submit.error
+    ? isPhotoError(submit.error)
+      ? t(submit.error.message as 'photo.errors.upload')
+      : rpcErrorText(t, submit.error)
+    : null;
+  const known = MENU_CATEGORIES.some((c) => c.value === form.category);
+
+  const footer = (
+    <View style={styles.footer}>
+      {saveError ? (
+        <AppText variant="labelMd" color="danger" role="alert" testID="menu-save-error">
+          {saveError}
+        </AppText>
+      ) : null}
+      <Button
+        label={t('menu.save')}
+        icon="check"
+        onPress={() => submit.mutate()}
+        loading={submit.isPending}
+        disabled={aiBusy}
+        block
+        testID="menu-save"
+      />
+    </View>
+  );
+
+  return (
+    <Screen
+      padded={false}
+      safeTop={false}
+      footer={footer}
+      cap={theme.layout.formWideWidth}
+      testID="menu-form"
+    >
+      <MenuFormTop title={title} />
+      <View style={[styles.body, wide ? styles.bodyWide : null]}>
+        <View style={[styles.col, wide ? styles.colHalf : null]}>
+          <MenuPhotoField
+            savedPath={savedPath}
+            photo={photo}
+            onPhotoChange={changePhoto}
+            replacing={replacing}
+            onReplaceSaved={() => setReplacing(true)}
+            onCancelReplace={() => setReplacing(false)}
+            onRemoveSaved={() => {
+              setReplacing(false);
+              setSavedPath(null);
+            }}
+            itemName={form.name}
+            category={form.category}
+            disabled={busy}
+          />
+          <AiDraftPanel
+            ensureUploaded={ensureUploaded}
+            generate={generateListingDraft}
+            onDraft={applyDraft}
+            onBusyChange={setAiBusy}
+            disabled={(!photo && !savedPath) || submit.isPending}
+          />
+        </View>
+        <View style={[styles.col, wide ? styles.colHalf : null]}>
+          <TextField
+            label={t('menu.name')}
+            labelAccessory={t('menu.required')}
+            value={form.name}
+            onChangeText={(name) => setForm((f) => ({ ...f, name }))}
+            maxLength={120}
+            error={errors.name ? t(errors.name, { max: 120 }) : undefined}
+            testID="menu-name"
+          />
+          <TextField
+            label={t('menu.price')}
+            labelAccessory={t('menu.required')}
+            prefix="Rp"
+            value={form.price}
+            onChangeText={(price) => setForm((f) => ({ ...f, price: price.replace(/\D/g, '') }))}
+            keyboardType="number-pad"
+            inputMode="numeric"
+            maxLength={8}
+            error={errors.price ? t(errors.price) : undefined}
+            testID="menu-price"
+          />
+          <View style={styles.group}>
+            <AppText variant="labelMd">{t('menu.category')}</AppText>
+            <View style={styles.chips}>
+              {MENU_CATEGORIES.map((c) => (
+                <Chip
+                  key={c.value}
+                  role="radio"
+                  label={t(`menu.categories.${c.key}`)}
+                  selected={form.category === c.value}
+                  onPress={() => setForm((f) => ({ ...f, category: c.value }))}
+                  testID={`menu-category-${c.key}`}
+                />
+              ))}
+              {form.category !== '' && !known ? (
+                <Chip role="radio" label={form.category} selected onPress={() => undefined} />
+              ) : null}
+            </View>
+            {errors.category ? (
+              <AppText variant="labelSm" color="danger" role="alert">
+                {t(errors.category, { max: 60 })}
+              </AppText>
+            ) : null}
+          </View>
+          <TextField
+            label={t('menu.description')}
+            labelAccessory={t('menu.descriptionCount', {
+              count: form.description.length,
+              max: MENU_DESCRIPTION_MAX,
+            })}
+            value={form.description}
+            onChangeText={(description) => setForm((f) => ({ ...f, description }))}
+            multiline
+            maxLength={MENU_DESCRIPTION_MAX}
+            error={
+              errors.description ? t(errors.description, { max: MENU_DESCRIPTION_MAX }) : undefined
+            }
+            testID="menu-description"
+          />
+          <Card>
+            <View style={styles.activeRow}>
+              <View style={styles.activeIcon}>
+                <Icon name="store" size="lg" color="success" />
+              </View>
+              <View style={styles.activeText}>
+                <AppText variant="bodyStrong">{t('menu.active')}</AppText>
+                <AppText variant="labelSm" color="textMuted">
+                  {t('menu.activeHelper')}
+                </AppText>
+              </View>
+              <Switch
+                label={t('menu.active')}
+                labelHidden
+                value={form.isActive}
+                onValueChange={(isActive) => setForm((f) => ({ ...f, isActive }))}
+                testID="menu-active"
+              />
+            </View>
+          </Card>
+        </View>
+      </View>
+    </Screen>
+  );
+}
+
+const useStyles = makeStyles((t) => ({
+  body: { paddingHorizontal: t.layout.gutter, paddingVertical: t.spacing.lg, gap: t.spacing.lg },
+  bodyWide: { flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing.xl },
+  col: { gap: t.spacing.lg },
+  colHalf: { flex: 1, minWidth: 0 },
+  group: { gap: t.spacing.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
+  footer: { gap: t.spacing.sm },
+  top: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: t.spacing.sm,
+    paddingHorizontal: t.layout.gutter,
+  },
+  topTitle: { flex: 1, minWidth: 0, textAlign: 'center' },
+  activeRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
+  activeIcon: {
+    width: t.layout.thumbSm,
+    height: t.layout.thumbSm,
+    borderRadius: t.radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: t.colors.successSoft,
+  },
+  activeText: { flex: 1, minWidth: 0, gap: t.spacing.xs / 2 },
+}));

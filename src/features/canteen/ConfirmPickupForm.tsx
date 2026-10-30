@@ -1,161 +1,255 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, type TextInputInstance } from 'react-native';
+import { View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
-import { AppText, Button, Card, Icon, TextField, useMotionEnabled } from '@/components';
-import { formatPickupCode, formatRupiah } from '@/lib/format';
+import {
+  AppText,
+  Button,
+  Card,
+  CodeInput,
+  Icon,
+  StatusChip,
+  useMotionEnabled,
+} from '@/components';
+import { formatRupiah } from '@/lib/format';
 import { rpcErrorCode, rpcErrorText } from '@/lib/rpcErrors';
 import { makeStyles } from '@/theme';
 
-import type { PickupResult } from './api';
-import { isValidPickupCode, normalizePickupCode } from './pickupCode';
+import type { PickupPreview, PickupResult } from './api';
+import { isValidPickupCode } from './pickupCode';
 
-type ConfirmPickupFormProps = { confirm: (code: string) => Promise<PickupResult> };
+type ConfirmPickupFormProps = {
+  /** Read-only look at the order (preview_pickup). */
+  preview: (code: string) => Promise<PickupPreview>;
+  /** Completes the pickup (confirm_pickup). */
+  confirm: (code: string) => Promise<PickupResult>;
+};
 
-/** One field: the canteen types the student's code. Spaces, dashes and case don't matter. */
-export function ConfirmPickupForm({ confirm }: ConfirmPickupFormProps) {
+const SHOWN_ERRORS = ['INVALID_CODE', 'ALREADY_PICKED_UP', 'DEADLINE_PASSED', 'INVALID_STATUS'] as const;
+
+/**
+ * Two steps: the canteen types the student's code, "Cek kode" shows the order, "Tandai sudah
+ * diserahkan" completes it. Spaces, dashes and case do not matter.
+ */
+export function ConfirmPickupForm({ preview, confirm }: ConfirmPickupFormProps) {
   const styles = useStyles();
   const { t } = useTranslation();
   const motionEnabled = useMotionEnabled();
-  const [input, setInput] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const [code, setCode] = useState('');
+  const [checking, setChecking] = useState(false);
+  const [delivering, setDelivering] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<PickupResult | null>(null);
-  const inputRef = useRef<TextInputInstance>(null);
-  const code = normalizePickupCode(input);
-
-  // A ref, not state: two taps (or Enter + tap) in one frame must send one request.
+  const [order, setOrder] = useState<PickupPreview | null>(null);
+  const [done, setDone] = useState<PickupResult | null>(null);
+  // Refs, not state: two taps (or Enter + tap) in one frame must send one request.
   const inFlight = useRef(false);
 
-  async function submit() {
-    if (submitting || inFlight.current) return;
+  function fail(e: unknown) {
+    const known = rpcErrorCode(e);
+    setError(
+      known && (SHOWN_ERRORS as readonly string[]).includes(known)
+        ? t(`confirm.errors.${known as (typeof SHOWN_ERRORS)[number]}`)
+        : rpcErrorText(t, e),
+    );
+  }
+
+  async function check() {
+    if (checking || inFlight.current) return;
     setError(null);
     if (!isValidPickupCode(code)) {
       setError(t('confirm.errors.format'));
       return;
     }
-    setSubmitting(true);
     inFlight.current = true;
+    setChecking(true);
     try {
-      setResult(await confirm(code));
-      setInput('');
+      setOrder(await preview(code));
     } catch (e) {
-      // At the cashier, these two mean "do not hand the food over".
-      const code = rpcErrorCode(e);
-      setError(
-        code === 'DEADLINE_PASSED' || code === 'INVALID_STATUS'
-          ? t(`confirm.errors.${code}`)
-          : rpcErrorText(t, e),
-      );
+      fail(e);
     } finally {
       inFlight.current = false;
-      setSubmitting(false);
+      setChecking(false);
     }
   }
 
-  function next() {
-    setResult(null);
+  async function deliver() {
+    if (delivering || inFlight.current) return;
     setError(null);
-    setInput('');
-    inputRef.current?.focus();
+    inFlight.current = true;
+    setDelivering(true);
+    try {
+      setDone(await confirm(code));
+    } catch (e) {
+      fail(e);
+      setOrder(null);
+    } finally {
+      inFlight.current = false;
+      setDelivering(false);
+    }
   }
 
-  if (result) {
+  function reset() {
+    setCode('');
+    setOrder(null);
+    setDone(null);
+    setError(null);
+  }
+
+  if (done) {
     return (
       <Card style={styles.result} testID="confirm-success">
         <Animated.View entering={motionEnabled ? ZoomIn : undefined} style={styles.check}>
           <Icon name="check" color="onPrimary" size="xl" />
         </Animated.View>
-        <AppText variant="title2" color="success" align="center" role="alert">
-          {t('confirm.success')}
+        <AppText variant="titleLg" color="success" align="center" role="alert">
+          {t('confirm.done')}
         </AppText>
         <AppText align="center">
-          {t('confirm.summary', { title: result.listing_title, count: result.quantity })}
+          {t('confirm.orderTitle', { title: done.listing_title, quantity: done.quantity })}
         </AppText>
-        <View style={styles.dueBox}>
-          <AppText variant="display" align="center" testID="confirm-due">
-            {t('confirm.amountDue', { total: formatRupiah(result.total_due) })}
-          </AppText>
-        </View>
-        <Button label={t('confirm.next')} icon="hash" onPress={next} block testID="confirm-next" />
+        <AppText variant="metricLg" align="center" testID="confirm-due">
+          {formatRupiah(done.total_due)}
+        </AppText>
+        <Button label={t('confirm.next')} variant="secondary" onPress={reset} block testID="confirm-next" />
       </Card>
     );
   }
 
   return (
-    <Card style={styles.form}>
-      <TextField
-        ref={inputRef}
-        label={t('confirm.codeLabel')}
-        size="large"
-        value={input}
-        onChangeText={(text) => {
-          setInput(text.slice(0, 16));
-          setError(null);
-        }}
-        onSubmitEditing={() => void submit()}
-        autoCapitalize="characters"
-        autoCorrect={false}
-        autoComplete="off"
-        spellCheck={false}
-        returnKeyType="done"
-        maxLength={16}
-        placeholder={t('confirm.codePlaceholder')}
-        aria-invalid={error ? true : undefined}
-        testID="confirm-input"
-        autoFocus
-      />
-      {code.length > 0 ? (
-        <AppText variant="title3" color="textMuted" align="center" testID="confirm-preview">
-          {formatPickupCode(code)}
-        </AppText>
-      ) : null}
-      {error ? (
-        <View style={styles.errorBox}>
-          <Icon name="triangle-alert" color="danger" />
-          <AppText color="danger" role="alert" style={styles.flex} testID="confirm-error">
-            {error}
-          </AppText>
+    <View style={styles.wrap}>
+      <Card style={styles.form}>
+        <CodeInput
+          label={t('confirm.codeLabel')}
+          value={code}
+          onChange={(next) => {
+            setCode(next);
+            setError(null);
+            setOrder(null);
+          }}
+          onSubmit={() => void check()}
+          error={error ?? undefined}
+          disabled={checking || delivering}
+          autoFocus
+          testID="confirm-input"
+        />
+        <View style={styles.clearRow}>
+          <Button
+            label={t('confirm.clear')}
+            icon="delete"
+            variant="ghost"
+            size="compact"
+            onPress={() => {
+              setCode('');
+              setError(null);
+              setOrder(null);
+            }}
+            disabled={code.length === 0 || checking || delivering}
+            testID="confirm-clear"
+          />
         </View>
+        <Button
+          label={t('confirm.check')}
+          icon="circle-check"
+          onPress={() => void check()}
+          loading={checking}
+          disabled={code.length === 0}
+          block
+          testID="confirm-check"
+        />
+      </Card>
+      {order ? (
+        <Card style={styles.form} testID="confirm-order">
+          <View style={styles.resultHead}>
+            <View style={styles.resultIcon}>
+              <Icon name="circle-check" size="xl" color="success" />
+            </View>
+            <View style={styles.resultText}>
+              <StatusChip label={t('confirm.ready')} tone="success" />
+              <AppText variant="titleMd">
+                {t('confirm.orderTitle', { title: order.listing_title, quantity: order.quantity })}
+              </AppText>
+            </View>
+          </View>
+          <View style={styles.box}>
+            <AppText variant="labelSm" color="textMuted">
+              {t('confirm.totalLabel')}
+            </AppText>
+            <AppText variant="metricLg" testID="confirm-total">
+              {formatRupiah(order.total_due)}
+            </AppText>
+          </View>
+          <View style={styles.grid}>
+            <View style={[styles.box, styles.half]}>
+              <AppText variant="captionXs" color="textMuted">
+                {t('confirm.buyerLabel')}
+              </AppText>
+              <AppText variant="labelMd">{order.student_name}</AppText>
+            </View>
+            <View style={[styles.box, styles.half]}>
+              <AppText variant="captionXs" color="textMuted">
+                {t('confirm.paymentLabel')}
+              </AppText>
+              <AppText variant="labelMd">{t('confirm.paymentValue')}</AppText>
+            </View>
+          </View>
+          <View style={styles.note}>
+            <Icon name="info" size="md" color="primaryText" />
+            <AppText variant="labelSm" color="textMuted" style={styles.resultText}>
+              {t('confirm.note')}
+            </AppText>
+          </View>
+          <Button
+            label={t('confirm.deliver')}
+            icon="check-check"
+            onPress={() => void deliver()}
+            loading={delivering}
+            block
+            testID="confirm-deliver"
+          />
+        </Card>
       ) : null}
-      <Button
-        label={t('confirm.submit')}
-        icon="check"
-        onPress={() => void submit()}
-        loading={submitting}
-        disabled={code.length === 0}
-        block
-        testID="confirm-submit"
-      />
-    </Card>
+    </View>
   );
 }
 
 const useStyles = makeStyles((t) => ({
-  flex: { flex: 1 },
-  form: { gap: t.spacing.lg, padding: t.spacing.xl },
-  result: { alignItems: 'center', gap: t.spacing.md, padding: t.spacing.xl },
-  check: {
-    width: t.layout.thumbSize + t.spacing.lg,
-    height: t.layout.thumbSize + t.spacing.lg,
-    borderRadius: t.radius.pill,
+  wrap: { gap: t.spacing.lg },
+  form: { gap: t.spacing.md },
+  clearRow: { alignItems: 'flex-start' },
+  resultHead: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
+  resultIcon: {
+    width: t.layout.fabSize - t.spacing.sm,
+    height: t.layout.fabSize - t.spacing.sm,
+    borderRadius: t.radius.lg,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: t.colors.success,
-  },
-  dueBox: {
-    alignSelf: 'stretch',
-    padding: t.spacing.lg,
-    borderRadius: t.radius.md,
     backgroundColor: t.colors.successSoft,
   },
-  errorBox: {
+  resultText: { flex: 1, minWidth: 0, gap: t.spacing.xs, alignItems: 'flex-start' },
+  box: {
+    gap: t.spacing.xs / 2,
+    padding: t.spacing.md,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.surfaceAlt,
+  },
+  grid: { flexDirection: 'row', gap: t.spacing.sm },
+  half: { flex: 1, minWidth: 0 },
+  note: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: t.spacing.sm,
     padding: t.spacing.md,
     borderRadius: t.radius.md,
-    backgroundColor: t.colors.dangerSoft,
+    backgroundColor: t.colors.primarySoft,
+  },
+  result: { alignItems: 'center', gap: t.spacing.md },
+  check: {
+    width: t.layout.fabSize,
+    height: t.layout.fabSize,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.success,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 }));

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
-import { Button } from '@/components';
+import { Icon, PressableScale } from '@/components';
 import { makeStyles } from '@/theme';
 
 import {
@@ -73,16 +73,19 @@ export function ImageDropzone({ value, onChange, disabled = false }: ImageDropzo
   }
 
   return (
-    <View style={styles.zone}>
-      <Text style={styles.hint}>{t('photo.hintNative')}</Text>
-      <Button
-        label={t('photo.choose')}
-        variant="secondary"
+    <View style={styles.wrap}>
+      <PressableScale
         onPress={() => void pick()}
-        loading={busy}
-        disabled={disabled}
+        disabled={disabled || busy}
+        accessibilityRole="button"
+        accessibilityLabel={t('photo.choose')}
+        style={styles.zone}
         testID="photo-choose"
-      />
+      >
+        <Icon name="image-plus" size="xl" color="primary" />
+        <Text style={styles.title}>{t('photo.choose')}</Text>
+        <Text style={styles.hint}>{t('photo.hintNative')}</Text>
+      </PressableScale>
       {error ? (
         <Text style={styles.error} role="alert" testID="photo-error">
           {t(error)}
@@ -93,15 +96,18 @@ export function ImageDropzone({ value, onChange, disabled = false }: ImageDropzo
 }
 
 const useStyles = makeStyles((t) => ({
+  wrap: { gap: t.spacing.sm },
   zone: {
-    gap: t.spacing.sm,
-    padding: t.spacing.lg,
-    borderRadius: t.radius.lg,
-    borderWidth: 2,
+    alignItems: 'center',
+    gap: t.spacing.xs,
+    padding: t.spacing.xl,
+    borderRadius: t.radius.card,
+    borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: t.colors.border,
+    borderColor: t.colors.borderInput,
     backgroundColor: t.colors.surface,
   },
+  title: { ...t.type.titleMd, color: t.colors.text, textAlign: 'center' },
   hint: { ...t.type.body, color: t.colors.textMuted, textAlign: 'center' },
   error: { ...t.type.body, color: t.colors.danger },
 }));

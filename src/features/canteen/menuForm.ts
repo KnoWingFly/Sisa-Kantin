@@ -18,6 +18,15 @@ export type MenuFormInput = {
 /** Same cap as the database CHECK on menu_items.description. */
 export const MENU_DESCRIPTION_MAX = 200;
 
+/** Category chips of the menu form. `value` is what is stored (data), `key` the i18n label. */
+export const MENU_CATEGORIES = [
+  { value: 'Nasi', key: 'nasi' },
+  { value: 'Mie', key: 'mie' },
+  { value: 'Sayur', key: 'sayur' },
+  { value: 'Minuman', key: 'minuman' },
+  { value: 'Camilan', key: 'camilan' },
+] as const;
+
 // Descriptions may contain line breaks, but no other control characters and no runs of blank lines.
 const UNSAFE_MULTILINE =
   /[\u0001-\u0009\u000B-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/u;
