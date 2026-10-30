@@ -35,9 +35,9 @@ insert into public.orders (listing_id, student_id, quantity, unit_normal_price, 
   ('f7000000-0000-4000-8000-0000000000a1', 'd7000000-0000-4000-8000-000000000002', 2, 20000, 12000, 'MPCTAAA7', 'expired', null);
 
 select ok(not has_function_privilege('anon', 'public.get_my_impact()', 'EXECUTE'), 'anon cannot read impact');
-select ok(not has_function_privilege('anon', 'public.get_campus_impact()', 'EXECUTE'), 'anon cannot read campus impact');
+select ok(not has_function_privilege('anon', 'public.get_campus_impact(text)', 'EXECUTE'), 'anon cannot read campus impact');
 select ok(
-  not (select prosecdef from pg_proc where oid = 'public.get_campus_impact()'::regprocedure)
+  not (select prosecdef from pg_proc where oid = 'public.get_campus_impact(text)'::regprocedure)
   and not (select prosecdef from pg_proc where oid = 'public.get_my_impact()'::regprocedure),
   'both impact functions run with the caller''s rights (security invoker)'
 );

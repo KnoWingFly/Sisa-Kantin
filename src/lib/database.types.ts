@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "ai_usage": {
+            "admin_audit_log": {
+                  Row: {
+                    "action": string,"actor_id": string | null,"canteen_id": string | null,"created_at": string,"details": NonNullable<Json>,"id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_id"?: string | null,"canteen_id"?: string | null,"created_at"?: string,"details"?: NonNullable<Json>,"id"?: never
+                  }
+                  Update: {
+                    "action"?: string,"actor_id"?: string | null,"canteen_id"?: string | null,"created_at"?: string,"details"?: NonNullable<Json>,"id"?: never
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "admin_audit_log_canteen_id_fkey"
+      columns: ["canteen_id"]
+isOneToOne: false
+      referencedRelation: "canteens"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ai_usage": {
                   Row: {
                     "created_at": string,"id": number,"kind": string,"user_id": string
                   }
@@ -39,14 +59,14 @@ export type Database = {
                   ]
                 },"canteens": {
                   Row: {
-                    "created_at": string,"id": string,"is_active": boolean,"location": string,"name": string
+                    "created_at": string,"id": string,"is_active": boolean,"location": string,"login_id": string,"name": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"location"?: string,"name": string
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"location"?: string,"login_id"?: string,"name": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"location"?: string,"name"?: string
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"location"?: string,"login_id"?: string,"name"?: string
                   }
                   Relationships: [
                     
@@ -189,7 +209,33 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "cancel_order":
+            "admin_activate_canteen":
+{ Args: { "p_canteen_id": string }; Returns: undefined
+                           },
+"admin_canteen_history":
+{ Args: { "p_canteen_id": string,"p_limit"?: number }; Returns: {
+              "action": string,"actor_name": string,"created_at": string,"details": Json,"id": number
+            }[]
+                           },
+"admin_deactivate_canteen":
+{ Args: { "p_canteen_id": string }; Returns: {
+              "cancelled_orders": number,"closed_listings": number
+            }[]
+                           },
+"admin_get_canteen":
+{ Args: { "p_canteen_id": string }; Returns: {
+              "active_listings": number,"active_menu_items": number,"active_portions": number,"created_at": string,"has_account": boolean,"id": string,"is_active": boolean,"last_sign_in_at": string,"location": string,"login_id": string,"name": string,"pending_orders": number,"portions_saved": number,"rupiah_saved": number,"top_items": Json,"weekly_portions": Json
+            }[]
+                           },
+"admin_list_canteens":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "active_listings": number,"active_portions": number,"created_at": string,"id": string,"is_active": boolean,"last_sign_in_at": string,"location": string,"login_id": string,"name": string
+            }[]
+                           },
+"admin_update_canteen":
+{ Args: { "p_canteen_id": string,"p_location": string,"p_name": string }; Returns: undefined
+                           },
+"cancel_order":
 { Args: { "p_order_id": string }; Returns: undefined
                            },
 "confirm_pickup":
@@ -204,8 +250,8 @@ isOneToOne: false
 { Args: { "p_description"?: string,"p_discount_price": number,"p_menu_item_id": string,"p_pickup_deadline": string,"p_quantity": number,"p_title"?: string }; Returns: string
                            },
 "get_campus_impact":
-{ Args: Record<PropertyKey, never>; Returns: {
-              "canteen_id": string,"canteen_name": string,"picked_up_orders": number,"portions_saved": number,"rupiah_saved": number
+{ Args: { "p_period"?: string }; Returns: {
+              "canteen_id": string,"canteen_name": string,"has_account": boolean,"is_active": boolean,"last_activity_at": string,"last_sign_in_at": string,"picked_up_orders": number,"portions_saved": number,"rupiah_saved": number
             }[]
                            },
 "get_canteen_today_summary":
@@ -221,6 +267,16 @@ isOneToOne: false
 "get_my_orders":
 { Args: Record<PropertyKey, never>; Returns: {
               "canteen_name": string,"created_at": string,"id": string,"listing_id": string,"listing_title": string,"picked_up_at": string,"pickup_code": string,"pickup_deadline": string,"quantity": number,"status": Database["public"]['Enums']["order_status"],"unit_discount_price": number,"unit_normal_price": number
+            }[]
+                           },
+"get_my_weekly_impact":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "day": string,"portions": number,"rupiah_saved": number
+            }[]
+                           },
+"preview_pickup":
+{ Args: { "p_code": string }; Returns: {
+              "listing_title": string,"order_id": string,"pickup_deadline": string,"quantity": number,"student_name": string,"total_due": number,"unit_discount_price": number
             }[]
                            },
 "reserve_listing":
