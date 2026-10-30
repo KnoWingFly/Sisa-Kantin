@@ -2,17 +2,30 @@ import type { PropsWithChildren, ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { makeStyles, useTheme } from '@/theme';
+import { useBreakpoint } from '@/lib/useBreakpoint';
+import { makeStyles, useTheme, webBlur } from '@/theme';
 
 type ScreenProps = PropsWithChildren<{
   /** Wraps content in a ScrollView (default true). */
   scroll?: boolean;
   /**
    * 'wide' for grids and dashboards (1120); 'form' caps the column at 640 but keeps the same left
-   * edge as wide screens, so titles never jump between tabs; 'auth' is a centred card column.
+   * edge as wide screens, so titles never jump between tabs; 'narrow' caps at 640 and centers (Akun);
+   * 'auth' is a centred card column.
    */
-  width?: 'wide' | 'form' | 'auth';
-  /** Sticky bar under the scroll area (reserve bar, save bar). */
+  width?: 'wide' | 'form' | 'narrow' | 'auth';
+  /**
+   * Full-bleed screens (padded=false) are centered with a capped width from 768px: 840 on tablets,
+   * 1120 on desktop. false lets the screen span the whole width (sign-in split layout).
+   */
+  contain?: boolean;
+  /** Cap in px for bleed screens from 768px (overrides the 840 / 1120 default), e.g. a focused form. */
+  cap?: number;
+  /** false: no padding or max width, so a gradient ScreenHeader and full-bleed rows reach the edges. */
+  padded?: boolean;
+  /** false when a gradient ScreenHeader (safeTop) already covers the top inset. */
+  safeTop?: boolean;
+  /** Sticky dock under the scroll area (translucent, blurred on web): reserve bar, save bar. */
   footer?: ReactNode;
   /** Pull to refresh (native). */
   refreshing?: boolean;
@@ -25,6 +38,10 @@ export function Screen({
   children,
   scroll = true,
   width = 'wide',
+  contain = true,
+  cap: capOverride,
+  padded = true,
+  safeTop = true,
   footer,
   refreshing,
   onRefresh,
@@ -32,14 +49,38 @@ export function Screen({
 }: ScreenProps) {
   const styles = useStyles();
   const theme = useTheme();
-  const inner = width === 'wide' ? null : width === 'form' ? styles.form : styles.auth;
+  const { breakpoint } = useBreakpoint();
+  const inner =
+    width === 'wide'
+      ? null
+      : width === 'form'
+        ? styles.form
+        : width === 'narrow'
+          ? styles.narrow
+          : styles.auth;
+  // Bleed screens carry their own paddings, so the cap is applied here instead of by `content`.
+  const cap =
+    !padded && contain && breakpoint !== 'phone'
+      ? {
+          maxWidth:
+            capOverride ??
+            (breakpoint === 'tablet' ? theme.layout.tabletContentWidth : theme.layout.maxContentWidth),
+        }
+      : null;
   const content = (
-    <View style={[styles.content, width === 'auth' ? styles.authOuter : null]}>
+    <View
+      style={[
+        styles.content,
+        padded ? null : styles.bleed,
+        cap,
+        width === 'auth' ? styles.authOuter : width === 'form' || width === 'narrow' ? styles.formOuter : null,
+      ]}
+    >
       {inner ? <View style={inner}>{children}</View> : children}
     </View>
   );
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']} testID={testID}>
+    <SafeAreaView style={styles.safe} edges={safeTop ? ['top', 'left', 'right'] : ['left', 'right']} testID={testID}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -67,7 +108,15 @@ export function Screen({
         )}
         {footer ? (
           <View style={styles.footer}>
-            <View style={[styles.footerInner, width === 'form' ? styles.form : null]}>
+            <View
+              style={[
+                styles.footerInner,
+                width === 'form' ? styles.footerForm : null,
+                width === 'narrow' ? styles.footerNarrow : null,
+                !padded && breakpoint === 'tablet' ? styles.footerTablet : null,
+                !padded && capOverride && breakpoint !== 'phone' ? { maxWidth: capOverride } : null,
+              ]}
+            >
               {footer}
             </View>
           </View>
@@ -80,29 +129,48 @@ export function Screen({
 const useStyles = makeStyles((t) => ({
   safe: { flex: 1, backgroundColor: t.colors.bg },
   flex: { flex: 1 },
-  scrollContent: { flexGrow: 1, alignItems: 'center' },
+  scrollContent: { flexGrow: 1, alignItems: 'center', width: '100%' },
   content: {
     width: '100%',
     maxWidth: t.layout.maxContentWidth,
     flexGrow: 1,
     paddingHorizontal: t.layout.gutter,
-    paddingVertical: t.spacing.xl,
+    paddingVertical: t.spacing.lgx,
+    gap: t.spacing.lg,
+  },
+  bleed: { width: '100%', maxWidth: '100%', paddingHorizontal: 0, paddingVertical: 0, gap: 0 },
+  formOuter: { alignItems: 'center' },
+  form: {
+    width: '100%',
+    maxWidth: t.layout.maxFormWidth,
+    alignSelf: 'center',
     gap: t.spacing.xl,
   },
-  form: { width: '100%', maxWidth: t.layout.maxFormWidth, gap: t.spacing.xl },
+  narrow: {
+    width: '100%',
+    maxWidth: t.layout.accountMaxWidth,
+    alignSelf: 'center',
+    gap: t.spacing.xl,
+  },
   authOuter: { justifyContent: 'center', alignItems: 'center' },
   auth: { width: '100%', maxWidth: t.layout.maxAuthWidth, gap: t.spacing.lg },
   footer: {
     alignItems: 'center',
-    backgroundColor: t.colors.surface,
+    backgroundColor: t.colors.dock,
     borderTopWidth: t.layout.hairline,
-    borderTopColor: t.colors.border,
-    ...('boxShadow' in t.elevation ? { boxShadow: t.elevation.boxShadow } : null),
+    borderTopColor: t.colors.dockBorder,
+    ...webBlur('dock'),
   },
   footerInner: {
     width: '100%',
     maxWidth: t.layout.maxContentWidth,
     paddingHorizontal: t.layout.gutter,
     paddingVertical: t.spacing.md,
+  },
+  footerNarrow: { maxWidth: t.layout.accountMaxWidth, alignSelf: 'center' },
+  footerTablet: { maxWidth: t.layout.tabletContentWidth },
+  footerForm: {
+    maxWidth: t.layout.maxFormWidth,
+    alignSelf: 'center',
   },
 }));

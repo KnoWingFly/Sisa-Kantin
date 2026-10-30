@@ -61,7 +61,7 @@ export function EmptyState({ title, message, icon = 'leaf', action, testID }: Em
       <View style={styles.circle}>
         <Icon name={icon} size="xl" color="primary" />
       </View>
-      <AppText variant="title3" align="center" role="heading">
+      <AppText variant="titleMd" align="center" role="heading">
         {title}
       </AppText>
       {message ? (
@@ -90,11 +90,11 @@ export function ErrorState({ message, onRetry, testID }: ErrorStateProps) {
   return (
     <View style={styles.center} testID={testID}>
       <View style={[styles.circle, styles.errorCircle]}>
-        <Icon name="circle-alert" size="xl" color="danger" />
+        <Icon name="circle-alert" size="xl" color="dangerText" />
       </View>
       <AppText
-        variant="title3"
-        color="danger"
+        variant="titleMd"
+        color="dangerText"
         align="center"
         style={styles.message}
         role="alert"

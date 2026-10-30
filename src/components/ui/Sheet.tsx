@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Modal, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { makeStyles, useTheme } from '@/theme';
+import { makeStyles, useTheme, webBlur } from '@/theme';
 
 import { AppText } from './AppText';
 import { IconButton } from './IconButton';
@@ -30,7 +30,7 @@ export function Sheet({ visible, title, onClose, footer, testID, children }: She
   const content = (
     <>
       <View style={styles.header}>
-        <AppText variant="title2" role="heading" aria-level={2} style={styles.title}>
+        <AppText variant="titleLg" role="heading" aria-level={2} style={styles.title}>
           {title}
         </AppText>
         <IconButton icon="x" accessibilityLabel={t('common.close')} onPress={onClose} />
@@ -96,6 +96,7 @@ const useStyles = makeStyles((t) => ({
   backdrop: { flex: 1, backgroundColor: t.colors.bg },
   backdropWide: {
     backgroundColor: t.colors.scrim,
+    ...webBlur('scrim'),
     alignItems: 'center',
     justifyContent: 'center',
     padding: t.spacing.xxl,
@@ -112,9 +113,9 @@ const useStyles = makeStyles((t) => ({
     maxWidth: t.layout.maxFormWidth,
     maxHeight: '100%',
     minHeight: 0,
-    borderRadius: t.radius.xl,
+    borderRadius: t.radius.sheet,
     overflow: 'hidden',
-    ...t.elevation,
+    ...t.floating,
   },
   header: {
     flexDirection: 'row',

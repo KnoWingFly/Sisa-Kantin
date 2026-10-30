@@ -11,11 +11,11 @@ type PriceTagProps = {
   normalPrice: number;
   discountPrice: number;
   size?: 'normal' | 'large';
-  /** Hide the "Hemat X%" badge (e.g. when the photo already shows the discount). */
+  /** Hide the "Hemat X%" badge (the photo or a SavingsCallout already shows the discount). */
   hideBadge?: boolean;
 };
 
-/** Bold discount price, struck-through normal price and a "Hemat X%" badge. Integer IDR. */
+/** Struck-through normal price and bold discount price (integer IDR, tabular numbers). */
 export function PriceTag({
   normalPrice,
   discountPrice,
@@ -35,10 +35,10 @@ export function PriceTag({
       })}
       testID="price-tag"
     >
-      <AppText variant={size === 'large' ? 'display' : 'title2'} style={styles.tabular}>
+      <AppText variant={size === 'large' ? 'metricLg' : 'titleLg'} style={styles.tabular}>
         {formatRupiah(discountPrice)}
       </AppText>
-      <AppText color="textMuted" style={[styles.tabular, styles.strike]}>
+      <AppText color="textMuted" variant="body" style={[styles.tabular, styles.strike]}>
         {formatRupiah(normalPrice)}
       </AppText>
       {percent > 0 && !hideBadge ? (

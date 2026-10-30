@@ -10,7 +10,7 @@ import { Icon } from './Icon';
 
 export type CountdownUrgency = 'normal' | 'urgent' | 'expired';
 
-/** Urgency for a countdown: accent under 30 minutes (DESIGN.md section 6). */
+/** Urgency for a countdown: urgency colors under 30 minutes (DESIGN.md sections 1 and 6). */
 export function countdownUrgency(left: Countdown): CountdownUrgency {
   if (left.expired) return 'expired';
   return left.totalSeconds < layout.urgentMinutes * 60 ? 'urgent' : 'normal';
@@ -23,7 +23,7 @@ type CountdownPillProps = {
   testID?: string;
 };
 
-/** Live "time left" pill with a clock icon; turns to the urgency color under 30 minutes. */
+/** Live "time left" pill with a clock icon; urgency-colored under 30 minutes. */
 export function CountdownPill({ deadline, overlay = false, testID }: CountdownPillProps) {
   const { t } = useTranslation();
   const styles = useStyles();
@@ -39,19 +39,20 @@ export function CountdownPill({ deadline, overlay = false, testID }: CountdownPi
     label = t('listings.countdownMinutes', { minutes: left.minutes, seconds: left.seconds });
   else label = t('listings.countdownSeconds', { seconds: left.seconds });
 
-  const color = urgency === 'normal' ? 'text' : urgency === 'urgent' ? 'accent' : 'danger';
+  const color = urgency === 'normal' ? (overlay ? 'onHero' : 'text') : urgency === 'urgent' ? 'urgency' : 'dangerText';
   return (
     <View
       style={[
         styles.pill,
         overlay ? styles.overlay : null,
         urgency === 'urgent' ? styles.urgent : null,
+        urgency === 'expired' ? styles.expired : null,
       ]}
       accessibilityLiveRegion="none"
       testID={testID ?? 'countdown-pill'}
     >
       <Icon name="clock" size="xs" color={color} />
-      <AppText variant="caption" color={color} style={styles.tabular} numberOfLines={1}>
+      <AppText variant="captionXs" color={color} style={styles.tabular} numberOfLines={1}>
         {label}
       </AppText>
     </View>
@@ -69,7 +70,8 @@ const useStyles = makeStyles((t) => ({
     borderRadius: t.radius.pill,
     backgroundColor: t.colors.surfaceAlt,
   },
-  overlay: { backgroundColor: t.colors.surface },
-  urgent: { backgroundColor: t.colors.accentSoft },
+  overlay: { backgroundColor: t.colors.scrim },
+  urgent: { backgroundColor: t.colors.urgencySoft },
+  expired: { backgroundColor: t.colors.dangerSoft },
   tabular: { fontVariant: ['tabular-nums'] },
 }));

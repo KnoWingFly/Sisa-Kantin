@@ -5,13 +5,14 @@ import { makeStyles } from '@/theme';
 
 type CardProps = PropsWithChildren<{
   /** 'none' for cards whose content (e.g. a photo) touches the edges. */
-  padding?: 'none' | 'md' | 'lg';
+  padding?: 'none' | 'md' | 'lg' | 'xl';
+  /** surface: flat white card; soft: primarySoft fill (info banners). Never nest a card in a card. */
   tone?: 'surface' | 'soft';
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }>;
 
-/** Surface container: lg radius, soft shadow in light mode, 1px border in dark mode. */
+/** Flat surface (DESIGN.md section 5): radius 20, no shadow, a hairline in dark mode only. */
 export function Card({ padding = 'lg', tone = 'surface', style, testID, children }: CardProps) {
   const styles = useStyles();
   return (
@@ -27,12 +28,13 @@ export function Card({ padding = 'lg', tone = 'surface', style, testID, children
 const useStyles = makeStyles((t) => ({
   card: {
     backgroundColor: t.colors.surface,
-    borderRadius: t.radius.lg,
+    borderRadius: t.radius.card,
     gap: t.spacing.md,
     ...t.elevation,
   },
-  soft: { backgroundColor: t.colors.primarySoft, boxShadow: 'none' },
+  soft: { backgroundColor: t.colors.primarySoft, borderWidth: 0 },
   none: { padding: 0 },
   md: { padding: t.spacing.md },
-  lg: { padding: t.spacing.lg },
+  lg: { padding: t.layout.cardPadding },
+  xl: { padding: t.spacing.lgx },
 }));

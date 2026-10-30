@@ -10,19 +10,22 @@ type ChipProps = {
   onPress: () => void;
   icon?: IconName;
   disabled?: boolean;
+  /** 'urgency' colors the label and icon when unselected ("Segera berakhir"). */
+  tone?: 'default' | 'urgency';
   /** 'radio' inside a single-choice group, 'checkbox' for toggles; default 'button'. */
   role?: 'button' | 'radio' | 'checkbox';
   accessibilityLabel?: string;
   testID?: string;
 };
 
-/** Filter chip (pill). Selected state is shown by fill, weight and a check icon, never color alone. */
+/** Filter chip (pill, 36 high). Selected = primary fill; the label stays readable in both themes. */
 export function Chip({
   label,
   selected = false,
   onPress,
   icon,
   disabled = false,
+  tone = 'default',
   role = 'button',
   accessibilityLabel,
   testID,
@@ -44,9 +47,18 @@ export function Chip({
         disabled ? styles.disabled : null,
       ]}
     >
-      {selected ? <Icon name="check" size="sm" color="onPrimary" /> : null}
-      {icon && !selected ? <Icon name={icon} size="sm" color="textMuted" /> : null}
-      <AppText variant="label" color={selected ? 'onPrimary' : 'text'} numberOfLines={1}>
+      {icon ? (
+        <Icon
+          name={icon}
+          size="sm"
+          color={selected ? 'onPrimary' : tone === 'urgency' ? 'urgency' : 'textMuted'}
+        />
+      ) : null}
+      <AppText
+        variant="labelMd"
+        color={selected ? 'onPrimary' : tone === 'urgency' ? 'urgency' : 'text'}
+        numberOfLines={1}
+      >
         {label}
       </AppText>
     </PressableScale>
@@ -58,14 +70,12 @@ const useStyles = makeStyles((t) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: t.spacing.xs,
-    minHeight: t.layout.minTouchTarget,
+    height: t.layout.chipHeight,
     paddingHorizontal: t.spacing.lg,
     borderRadius: t.radius.pill,
     backgroundColor: t.colors.surfaceAlt,
-    borderWidth: t.layout.hairline,
-    borderColor: t.colors.surfaceAlt,
   },
-  selected: { backgroundColor: t.colors.primary, borderColor: t.colors.primary },
-  pressed: { borderColor: t.colors.borderStrong },
+  selected: { backgroundColor: t.colors.primary },
+  pressed: { opacity: t.opacity.pressedStrong },
   disabled: { opacity: t.opacity.disabled },
 }));

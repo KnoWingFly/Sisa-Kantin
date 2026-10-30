@@ -6,19 +6,29 @@ import { makeStyles, type ColorTokens } from '@/theme';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
 
-/** Text wordmark "Sisa Kantin" with a leaf mark (no university logo; DESIGN.md section 1). */
-export function Wordmark({ onHero = false }: { onHero?: boolean }) {
+/** Brand mark (a leaf in a rounded square) with the "Sisa Kantin" wordmark. No university logo. */
+export function Wordmark({
+  onHero = false,
+  markOnly = false,
+  size = 'md',
+}: {
+  onHero?: boolean;
+  markOnly?: boolean;
+  size?: 'md' | 'lg';
+}) {
   const { t } = useTranslation();
   const styles = useStyles();
-  const color: keyof ColorTokens = onHero ? 'onHero' : 'primary';
+  const color: keyof ColorTokens = onHero ? 'onHero' : 'primaryText';
   return (
     <View style={styles.row} accessible accessibilityLabel={t('common.brand')}>
-      <View style={[styles.mark, onHero ? styles.markHero : null]}>
-        <Icon name="leaf" size="md" color={onHero ? 'heroFrom' : 'onPrimary'} />
+      <View style={[styles.mark, size === 'lg' ? styles.markLg : null, onHero ? styles.markHero : null]}>
+        <Icon name="leaf" size={size === 'lg' ? 'xl' : 'md'} color={onHero ? 'navy' : 'onPrimary'} />
       </View>
-      <AppText variant="title3" color={color}>
-        {t('common.brand')}
-      </AppText>
+      {markOnly ? null : (
+        <AppText variant={size === 'lg' ? 'metricLg' : 'titleMd'} color={color}>
+          {t('common.brand')}
+        </AppText>
+      )}
     </View>
   );
 }
@@ -28,10 +38,11 @@ const useStyles = makeStyles((t) => ({
   mark: {
     width: t.spacing.xxl,
     height: t.spacing.xxl,
-    borderRadius: t.radius.sm,
+    borderRadius: t.radius.thumb,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: t.colors.primary,
   },
+  markLg: { width: t.layout.avatar.lg, height: t.layout.avatar.lg, borderRadius: t.radius.card },
   markHero: { backgroundColor: t.colors.onHero },
 }));

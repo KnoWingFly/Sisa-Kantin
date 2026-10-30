@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { SplashScreen, Stack } from 'expo-router';
+import { SplashScreen, Stack, ThemeProvider as NavThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -62,17 +62,40 @@ export default function RootLayout() {
 
 function AppContent({ queryClient }: { queryClient: QueryClient }) {
   const styles = useStyles();
+  const theme = useTheme();
+  const navTheme = {
+    dark: theme.scheme === 'dark',
+    colors: {
+      primary: theme.colors.primary,
+      background: theme.colors.bg,
+      card: theme.colors.surface,
+      text: theme.colors.text,
+      border: theme.colors.border,
+      notification: theme.colors.primary,
+    },
+    fonts: {
+      regular: { fontFamily: 'System', fontWeight: '400' as const },
+      medium: { fontFamily: 'System', fontWeight: '500' as const },
+      bold: { fontFamily: 'System', fontWeight: '700' as const },
+      heavy: { fontFamily: 'System', fontWeight: '900' as const },
+    },
+  };
+
   return isSupabaseConfigured ? (
-    <QueryClientProvider client={queryClient}>
-      <SessionProvider>
-        <View style={styles.root}>
-          <OfflineBanner />
-          <RootNavigator />
-        </View>
-      </SessionProvider>
-    </QueryClientProvider>
+    <NavThemeProvider value={navTheme}>
+      <QueryClientProvider client={queryClient}>
+        <SessionProvider>
+          <View style={styles.root}>
+            <OfflineBanner />
+            <RootNavigator />
+          </View>
+        </SessionProvider>
+      </QueryClientProvider>
+    </NavThemeProvider>
   ) : (
-    <ConfigMissing />
+    <NavThemeProvider value={navTheme}>
+      <ConfigMissing />
+    </NavThemeProvider>
   );
 }
 

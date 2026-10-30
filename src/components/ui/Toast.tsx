@@ -26,7 +26,7 @@ const toneIcon: Record<ToastTone, IconName> = {
 const toneColor: Record<ToastTone, keyof ColorTokens> = {
   success: 'success',
   danger: 'danger',
-  info: 'primary',
+  info: 'primaryText',
 };
 
 /** Short status message announced politely to screen readers. */
@@ -62,11 +62,9 @@ const useStyles = makeStyles((t) => ({
     gap: t.spacing.sm,
     paddingVertical: t.spacing.md,
     paddingHorizontal: t.spacing.lg,
-    borderRadius: t.radius.md,
+    borderRadius: t.radius.button,
     backgroundColor: t.colors.surface,
-    borderWidth: t.layout.hairline,
-    borderColor: t.colors.border,
-    ...t.elevation,
+    ...t.floating,
   },
   text: { flexShrink: 1 },
 }));

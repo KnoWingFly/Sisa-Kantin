@@ -24,6 +24,8 @@ type SegmentedControlProps<T extends string> = {
   disabled?: boolean;
   /** Show only the icons; labels remain the accessible names. */
   iconOnly?: boolean;
+  /** 'hero' sits on the gradient header: translucent track, white selected pill. */
+  tone?: 'default' | 'hero';
 };
 
 /** Single-choice control. Each option is a radio button for screen readers. */
@@ -34,10 +36,12 @@ export function SegmentedControl<T extends string>({
   onChange,
   disabled = false,
   iconOnly = false,
+  tone = 'default',
 }: SegmentedControlProps<T>) {
+  const hero = tone === 'hero';
   const styles = useStyles();
   return (
-    <View style={styles.track} accessibilityRole="radiogroup" accessibilityLabel={label}>
+    <View style={[styles.track, hero ? styles.trackHero : null]} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -51,16 +55,24 @@ export function SegmentedControl<T extends string>({
             onPress={() => {
               if (!selected) onChange(option.value);
             }}
-            style={[styles.option, selected ? styles.selected : null]}
+            style={[
+              styles.option,
+              hero ? styles.optionHero : null,
+              selected ? (hero ? [styles.selected, styles.selectedHero] : styles.selected) : null,
+            ]}
             testID={option.testID}
           >
             {option.icon ? (
-              <Icon name={option.icon} size="md" color={selected ? 'primary' : 'textMuted'} />
+              <Icon
+                name={option.icon}
+                size="md"
+                color={selected ? 'primaryText' : hero ? 'onHeroMuted' : 'textMuted'}
+              />
             ) : null}
             {iconOnly ? null : (
               <AppText
                 variant="label"
-                color={selected ? 'primary' : 'textMuted'}
+                color={selected ? 'primaryText' : hero ? 'onHeroMuted' : 'textMuted'}
                 numberOfLines={1}
                 style={selected ? styles.selectedText : null}
               >
@@ -79,9 +91,10 @@ const useStyles = makeStyles((t) => ({
     flexDirection: 'row',
     gap: t.spacing.xs,
     padding: t.spacing.xs,
-    borderRadius: t.radius.md,
+    borderRadius: t.radius.button,
     backgroundColor: t.colors.surfaceAlt,
   },
+  trackHero: { borderRadius: t.radius.pill, backgroundColor: t.colors.scrim },
   flex: { flex: 1, minWidth: 0 },
   option: {
     flexDirection: 'row',
@@ -90,13 +103,18 @@ const useStyles = makeStyles((t) => ({
     gap: t.spacing.xs,
     minHeight: t.layout.minTouchTarget,
     paddingHorizontal: t.spacing.sm,
-    borderRadius: t.radius.sm,
+    borderRadius: t.radius.button,
+  },
+  optionHero: {
+    borderRadius: t.radius.pill,
   },
   // Selected: a lifted tinted fill plus bold text, visible in both themes (not color alone).
   selected: {
-    backgroundColor: t.scheme === 'dark' ? t.colors.primarySoft : t.colors.surface,
-    borderWidth: t.layout.hairline,
-    borderColor: t.scheme === 'dark' ? t.colors.primary : t.colors.border,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.button,
+  },
+  selectedHero: {
+    borderRadius: t.radius.pill,
   },
   selectedText: { fontWeight: t.type.bodyStrong.fontWeight },
 }));

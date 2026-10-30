@@ -18,24 +18,24 @@ type BadgeProps = {
 };
 
 const softTone: Record<BadgeTone, [bg: keyof ColorTokens, fg: keyof ColorTokens]> = {
-  discount: ['accentSoft', 'accent'],
+  discount: ['urgencySoft', 'urgency'],
   success: ['successSoft', 'success'],
-  danger: ['dangerSoft', 'danger'],
-  warning: ['warningSoft', 'warning'],
-  info: ['primarySoft', 'primary'],
+  danger: ['dangerSoft', 'dangerText'],
+  warning: ['urgencySoft', 'urgency'],
+  info: ['primarySoft', 'primaryText'],
   neutral: ['surfaceAlt', 'textMuted'],
 };
 
 const solidTone: Record<BadgeTone, [bg: keyof ColorTokens, fg: keyof ColorTokens]> = {
-  discount: ['accent', 'onAccent'],
+  discount: ['urgency', 'onUrgency'],
   success: ['success', 'surface'],
-  danger: ['danger', 'surface'],
-  warning: ['warning', 'surface'],
+  danger: ['dangerSolid', 'onDanger'],
+  warning: ['urgency', 'onUrgency'],
   info: ['primary', 'onPrimary'],
   neutral: ['surface', 'text'],
 };
 
-/** Small status or discount label. Status always has text (and usually an icon), never color alone. */
+/** Small label with a 6px radius, e.g. the "-40%" discount badge on a photo (DESIGN.md section 4). */
 export function Badge({
   label,
   tone = 'neutral',
@@ -54,7 +54,7 @@ export function Badge({
       testID={testID}
     >
       {icon ? <Icon name={icon} size="xs" color={fg} /> : null}
-      <AppText variant="micro" color={fg} numberOfLines={1}>
+      <AppText variant="captionXs" color={fg} numberOfLines={1}>
         {label}
       </AppText>
     </View>
@@ -73,18 +73,16 @@ const useStyles = makeStyles((t) => ({
     gap: t.spacing.xs,
     paddingHorizontal: t.spacing.sm,
     paddingVertical: t.spacing.xs,
-    borderRadius: t.radius.pill,
+    borderRadius: t.radius.badge,
   },
-  accentSoft: { backgroundColor: t.colors.accentSoft },
+  urgencySoft: { backgroundColor: t.colors.urgencySoft },
   successSoft: { backgroundColor: t.colors.successSoft },
   dangerSoft: { backgroundColor: t.colors.dangerSoft },
-  warningSoft: { backgroundColor: t.colors.warningSoft },
   primarySoft: { backgroundColor: t.colors.primarySoft },
   surfaceAlt: { backgroundColor: t.colors.surfaceAlt },
-  accent: { backgroundColor: t.colors.accent },
+  urgency: { backgroundColor: t.colors.urgency },
   success: { backgroundColor: t.colors.success },
-  danger: { backgroundColor: t.colors.danger },
-  warning: { backgroundColor: t.colors.warning },
+  dangerSolid: { backgroundColor: t.colors.dangerSolid },
   primary: { backgroundColor: t.colors.primary },
   surface: { backgroundColor: t.colors.surface },
 }));

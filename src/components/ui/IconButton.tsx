@@ -8,15 +8,17 @@ type IconButtonProps = {
   /** Required: icon-only buttons need a screen-reader name. */
   accessibilityLabel: string;
   onPress: () => void;
-  tone?: 'neutral' | 'primary' | 'danger';
+  /** 'hero' for icons on the gradient header. */
+  tone?: 'neutral' | 'primary' | 'danger' | 'hero';
   disabled?: boolean;
   testID?: string;
 };
 
 const iconColor: Record<NonNullable<IconButtonProps['tone']>, keyof ColorTokens> = {
   neutral: 'text',
-  primary: 'primary',
+  primary: 'primaryText',
   danger: 'danger',
+  hero: 'onHero',
 };
 
 export function IconButton({

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { makeStyles, useTheme } from '@/theme';
+import { fabShadow, makeStyles, useTheme, webBlur } from '@/theme';
 
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
@@ -16,6 +16,8 @@ type NavProps = BottomTabBarProps & {
   icons: NavIcons;
   /** Hidden route name -> nav item that stays active while it is open. */
   parents?: Record<string, string>;
+  /** Route name shown as the raised circular center button (canteen "Kode"). */
+  fab?: string;
 };
 
 function useNavItems({
@@ -47,56 +49,93 @@ function useNavItems({
     });
 }
 
-/** Phone and tablet: bottom bar, icon above label, active item as a primarySoft pill. */
-export function TabBar(props: NavProps) {
+/**
+ * Bottom bar: icon above label. Active item = soft pill behind the icon, bold primary label (never an
+ * outline box). The `fab` route is a raised circle in the center. Translucent dock with blur on web.
+ */
+export function BottomBar(props: NavProps) {
   const styles = useStyles();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const items = useNavItems(props);
   return (
-    <View
-      style={[styles.bar, { paddingBottom: Math.max(insets.bottom, theme.spacing.xs) }]}
-      role="tablist"
-    >
-      {items.map((item) => (
-        <PressableScale
-          key={item.key}
-          containerStyle={styles.barItemWrap}
-          accessibilityRole="tab"
-          accessibilityLabel={item.label}
-          accessibilityState={{ selected: item.focused }}
-          onPress={item.onPress}
-          style={styles.barItem}
-          testID={`tab-${item.name}`}
-        >
-          <View style={[styles.pill, item.focused ? styles.pillActive : null]}>
-            <Icon
-              name={props.icons[item.name] ?? 'circle-alert'}
-              color={item.focused ? 'primary' : 'textMuted'}
-            />
-          </View>
-          <AppText
-            variant="micro"
-            color={item.focused ? 'primary' : 'textMuted'}
-            numberOfLines={1}
-            style={styles.barLabel}
-          >
-            {item.label}
-          </AppText>
-        </PressableScale>
-      ))}
+    <View style={styles.barContainer}>
+      <View
+        style={[styles.bar, { paddingBottom: Math.max(insets.bottom, theme.spacing.xs) }]}
+        role="tablist"
+      >
+        {items.map((item) => {
+          const isFab = item.name === props.fab;
+          return (
+            <PressableScale
+              key={item.key}
+              containerStyle={styles.itemWrap}
+              accessibilityRole="tab"
+              accessibilityLabel={item.label}
+              accessibilityState={{ selected: item.focused }}
+              onPress={item.onPress}
+              style={styles.item}
+              testID={`tab-${item.name}`}
+            >
+              {isFab ? (
+                <View style={styles.fab}>
+                  <Icon name={props.icons[item.name] ?? 'circle-alert'} size="xl" color="onPrimary" />
+                </View>
+              ) : (
+                <Icon
+                  name={props.icons[item.name] ?? 'circle-alert'}
+                  size="xl"
+                  color={item.focused ? 'primaryText' : 'textMuted'}
+                />
+              )}
+              <AppText
+                variant="labelSm"
+                color={item.focused || isFab ? 'primaryText' : 'textMuted'}
+                numberOfLines={1}
+                style={[item.focused ? styles.activeLabel : null, isFab ? styles.fabLabel : null]}
+              >
+                {item.label}
+              </AppText>
+            </PressableScale>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
-/** Desktop: 240px sidebar with the wordmark, nav items and settings controls at the bottom. */
-export function Sidebar({ footer, ...props }: NavProps & { footer?: ReactNode }) {
+/** @deprecated Older name of BottomBar. */
+export const TabBar = BottomBar;
+
+export type SideItem = {
+  key: string;
+  label: string;
+  icon: IconName;
+  focused: boolean;
+  onPress: () => void;
+  testID?: string;
+};
+
+/** Sidebar, 240px: wordmark, nav items (active = soft pill) and a footer (account chip). */
+export function SidebarView({
+  items,
+  footer,
+  brandCaption,
+}: {
+  items: SideItem[];
+  footer?: ReactNode;
+  brandCaption?: string;
+}) {
   const styles = useStyles();
-  const items = useNavItems(props);
   return (
     <View style={styles.sidebar}>
       <View style={styles.brand}>
         <Wordmark />
+        {brandCaption ? (
+          <AppText variant="labelSm" color="textMuted" style={styles.brandCaption}>
+            {brandCaption}
+          </AppText>
+        ) : null}
       </View>
       <ScrollView contentContainerStyle={styles.sideList} role="tablist">
         {items.map((item) => (
@@ -110,15 +149,15 @@ export function Sidebar({ footer, ...props }: NavProps & { footer?: ReactNode })
               styles.sideItem,
               item.focused ? styles.sideItemActive : pressed ? styles.sideItemPressed : null,
             ]}
-            testID={`tab-${item.name}`}
+            testID={item.testID}
           >
-            <View style={styles.sideIcon}>
-              <Icon
-                name={props.icons[item.name] ?? 'circle-alert'}
-                color={item.focused ? 'primary' : 'textMuted'}
-              />
-            </View>
-            <AppText variant="label" color={item.focused ? 'primary' : 'text'} numberOfLines={1}>
+            <Icon name={item.icon} color={item.focused ? 'primaryText' : 'textMuted'} />
+            <AppText
+              variant="bodyMedium"
+              color={item.focused ? 'primaryText' : 'text'}
+              style={item.focused ? styles.activeLabel : null}
+              numberOfLines={1}
+            >
               {item.label}
             </AppText>
           </PressableScale>
@@ -129,57 +168,82 @@ export function Sidebar({ footer, ...props }: NavProps & { footer?: ReactNode })
   );
 }
 
+/** Admin sidebar built from the tabs navigator state. */
+export function Sidebar({
+  footer,
+  brandCaption,
+  ...props
+}: NavProps & { footer?: ReactNode; brandCaption?: string }) {
+  const items = useNavItems(props).map((item) => ({
+    key: item.key,
+    label: item.label,
+    icon: props.icons[item.name] ?? ('circle-alert' as IconName),
+    focused: item.focused,
+    onPress: item.onPress,
+    testID: `tab-${item.name}`,
+  }));
+  return <SidebarView items={items} footer={footer} brandCaption={brandCaption} />;
+}
+
 const useStyles = makeStyles((t) => ({
+  barContainer: {
+    backgroundColor: t.colors.bg,
+  },
   bar: {
     flexDirection: 'row',
-    backgroundColor: t.colors.surface,
+    alignItems: 'flex-end',
+    backgroundColor: t.colors.dock,
     borderTopWidth: t.layout.hairline,
-    borderTopColor: t.colors.border,
+    borderTopColor: t.colors.dockBorder,
+    borderTopLeftRadius: t.radius.sheet,
+    borderTopRightRadius: t.radius.sheet,
     paddingTop: t.spacing.xs,
-    paddingHorizontal: t.spacing.xs,
+    paddingHorizontal: t.spacing.md,
+    ...t.barShadow,
+    ...webBlur('dock'),
   },
-  barItemWrap: { flex: 1, minWidth: 0 },
+  itemWrap: { flex: 1, minWidth: 0 },
   // Padding keeps the keyboard focus ring inside the bar so it is never clipped.
-  barItem: {
+  item: {
     alignItems: 'center',
     gap: t.spacing.xs / 2,
     paddingVertical: t.spacing.xs,
     marginHorizontal: t.spacing.xs / 2,
     minHeight: t.layout.minTouchTarget,
-    borderRadius: t.radius.md,
+    borderRadius: t.radius.button,
   },
-  pill: {
-    paddingHorizontal: t.spacing.lg,
-    paddingVertical: t.spacing.xs / 2,
+  activeLabel: { fontWeight: t.type.bodyStrong.fontWeight },
+  fab: {
+    width: t.layout.fabSize,
+    height: t.layout.fabSize,
+    marginTop: -t.layout.fabRaise,
     borderRadius: t.radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: t.colors.primary,
+    boxShadow: fabShadow[t.scheme],
   },
-  pillActive: { backgroundColor: t.colors.primarySoft },
-  barLabel: { textTransform: 'none', letterSpacing: 0 },
+  fabLabel: { marginTop: t.spacing.xs / 2, fontWeight: t.type.bodyStrong.fontWeight },
   sidebar: {
     width: t.layout.sidebarWidth,
     backgroundColor: t.colors.surface,
     borderRightWidth: t.layout.hairline,
     borderRightColor: t.colors.border,
-    paddingVertical: t.spacing.xl,
+    paddingVertical: t.spacing.lg,
   },
   brand: { paddingHorizontal: t.spacing.xl, paddingBottom: t.spacing.xl },
-  sideList: { gap: t.spacing.xs, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.xs },
+  // Lines the caption up under the wordmark text (mark width + gap).
+  brandCaption: { marginTop: -t.spacing.xs, marginLeft: t.spacing.xxl + t.spacing.sm },
+  sideList: { gap: t.spacing.xs, paddingHorizontal: t.spacing.md },
   sideItem: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: t.spacing.md,
     minHeight: t.layout.minTouchTarget,
     paddingHorizontal: t.spacing.md,
-    borderRadius: t.radius.md,
+    borderRadius: t.radius.pill,
   },
-  sideIcon: { width: t.layout.iconSize, alignItems: 'center' },
   sideItemActive: { backgroundColor: t.colors.primarySoft },
   sideItemPressed: { backgroundColor: t.colors.surfaceAlt },
-  sideFooter: {
-    gap: t.spacing.md,
-    paddingHorizontal: t.spacing.lg,
-    paddingTop: t.spacing.lg,
-    borderTopWidth: t.layout.hairline,
-    borderTopColor: t.colors.border,
-  },
+  sideFooter: { paddingHorizontal: t.spacing.md },
 }));

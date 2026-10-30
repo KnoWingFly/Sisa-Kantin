@@ -13,8 +13,12 @@ type ButtonProps = {
   onPress: () => void;
   variant?: ButtonVariant;
   icon?: IconName;
+  /** Icon after the label (arrow on Masuk and Pesan sekarang); default before it. */
+  iconEnd?: boolean;
   loading?: boolean;
   disabled?: boolean;
+  /** 'compact' (48 high) for admin desktop; default 52. */
+  size?: 'regular' | 'compact';
   /** Stretch to the container width. */
   block?: boolean;
   /** Horizontal placement when not `block` (default start). */
@@ -27,10 +31,10 @@ type ButtonProps = {
 
 const labelColor: Record<ButtonVariant, keyof ColorTokens> = {
   primary: 'onPrimary',
-  secondary: 'primary',
-  ghost: 'primary',
-  danger: 'onPrimary',
-  link: 'primary',
+  secondary: 'primaryText',
+  ghost: 'primaryText',
+  danger: 'onDanger',
+  link: 'primaryText',
 };
 
 export function Button({
@@ -38,8 +42,10 @@ export function Button({
   onPress,
   variant = 'primary',
   icon,
+  iconEnd = false,
   loading = false,
   disabled = false,
+  size = 'regular',
   block = false,
   align = 'start',
   accessibilityLabel,
@@ -49,7 +55,7 @@ export function Button({
   const styles = useStyles();
   const theme = useTheme();
   const isDisabled = disabled || loading;
-  const color = labelColor[variant];
+  const color = isDisabled && variant !== 'link' ? 'disabledText' : labelColor[variant];
   return (
     <PressableScale
       containerStyle={block ? styles.block : align === 'center' ? styles.center : styles.inline}
@@ -62,14 +68,15 @@ export function Button({
       testID={testID}
       style={({ pressed }) => [
         styles.base,
+        size === 'compact' ? styles.compact : null,
         styles[variant],
-        pressed && !isDisabled && pressedStyles(styles)[variant],
-        isDisabled && styles.disabled,
+        isDisabled && variant !== 'link' ? styles.disabledFill : null,
+        pressed && !isDisabled ? pressedStyles(styles)[variant] : null,
       ]}
     >
       {/* The label keeps its place while loading so the button never changes size. */}
       <View style={[styles.content, loading ? styles.hidden : null]}>
-        {icon ? <Icon name={icon} size="lg" color={color} /> : null}
+        {icon && !iconEnd ? <Icon name={icon} size="lg" color={color} /> : null}
         <AppText
           variant="bodyStrong"
           color={color}
@@ -78,6 +85,7 @@ export function Button({
         >
           {label}
         </AppText>
+        {icon && iconEnd ? <Icon name={icon} size="lg" color={color} /> : null}
       </View>
       {loading ? (
         // The button itself reports busy; the spinner is decoration for screen readers.
@@ -106,21 +114,18 @@ const useStyles = makeStyles((t) => ({
   base: {
     minHeight: t.layout.buttonHeight,
     paddingHorizontal: t.spacing.lgx,
-    borderRadius: t.radius.md,
+    borderRadius: t.radius.button,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  compact: { minHeight: t.layout.buttonHeightCompact },
   content: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   primary: { backgroundColor: t.colors.primary },
-  primaryPressed: { backgroundColor: t.colors.primaryStrong },
-  secondary: {
-    backgroundColor: t.colors.surface,
-    borderWidth: t.layout.hairline,
-    borderColor: t.colors.primary,
-  },
-  ghost: { backgroundColor: t.colors.primarySoft },
+  primaryPressed: { backgroundColor: t.colors.primaryPressed },
+  secondary: { backgroundColor: t.colors.primarySoft },
+  ghost: { backgroundColor: 'transparent' },
   softPressed: { backgroundColor: t.colors.surfaceAlt },
-  danger: { backgroundColor: t.colors.danger },
+  danger: { backgroundColor: t.colors.dangerSolid },
   dangerPressed: { opacity: t.opacity.pressedStrong },
   // No side padding, so link text lines up with the fields above it.
   link: {
@@ -130,7 +135,8 @@ const useStyles = makeStyles((t) => ({
   },
   linkPressed: { opacity: t.opacity.pressed },
   linkText: { textDecorationLine: 'underline' },
-  disabled: { opacity: t.opacity.disabled },
+  // Disabled stays readable: muted fill, muted (not faded) text.
+  disabledFill: { backgroundColor: t.colors.disabledBg },
   hidden: { opacity: 0 },
   spinner: {
     position: 'absolute',

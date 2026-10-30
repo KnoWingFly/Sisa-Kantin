@@ -111,8 +111,8 @@ function RemotePhoto(props: PhotoThumbProps & { path: string }) {
 
 const useStyles = makeStyles((t) => ({
   frame: { overflow: 'hidden', backgroundColor: t.colors.surfaceAlt },
-  thumb: { width: t.layout.thumbSize, height: t.layout.thumbSize, borderRadius: t.radius.sm },
-  card: { width: '100%', aspectRatio: 16 / 10, borderRadius: t.radius.md },
+  thumb: { width: t.layout.thumbSize, height: t.layout.thumbSize, borderRadius: t.radius.thumb },
+  card: { width: '100%', aspectRatio: 16 / 10, borderRadius: t.radius.thumb },
   hero: { width: '100%', aspectRatio: 4 / 3, borderRadius: t.radius.lg },
   placeholder: { alignItems: 'center', justifyContent: 'center' },
   image: { width: '100%', height: '100%' },
