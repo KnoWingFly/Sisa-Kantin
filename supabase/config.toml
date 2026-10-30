@@ -424,3 +424,13 @@ verify_jwt = true
 # Platform JWT check; the handler also verifies the user, the canteen role and
 # that the photo is in the caller's canteen folder.
 verify_jwt = true
+
+[functions.admin-create-canteen]
+# Platform JWT check; the handler verifies the user and requires profiles.role = admin.
+verify_jwt = true
+
+[functions.admin-reset-canteen-password]
+verify_jwt = true
+
+[functions.admin-set-canteen-active]
+verify_jwt = true

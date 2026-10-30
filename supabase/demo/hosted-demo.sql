@@ -1,11 +1,11 @@
 -- Demo data for a HOSTED Supabase project (run it yourself in Dashboard > SQL Editor).
 --
 -- Creates (or refreshes) the same demo world as the local seed:
---   Kantin Demo A + B, 7 menu items, 28 days of simulated daily logs (labelled
+--   Kantin A + B, 7 menu items, 28 days of simulated daily logs (labelled
 --   "Data simulasi" in the app), 5 fresh simulated offers, and 5 accounts:
 --     student1@demo.test, student2@demo.test   (student)
---     canteen.a@demo.test -> Kantin Demo A      (canteen)
---     canteen.b@demo.test -> Kantin Demo B      (canteen)
+--     kantin-a@canteen.test -> Kantin A      (canteen)
+--     kantin-b@canteen.test -> Kantin B      (canteen)
 --     admin@demo.test                           (admin)
 --
 -- BEFORE RUNNING: replace the password on the line marked "CHANGE ME". Use a
@@ -29,9 +29,9 @@ begin
   end if;
 
   -- Canteens and menus (left alone if they already exist).
-  insert into public.canteens (id, name, location) values
-    (v_canteen_a, 'Kantin Demo A', 'Gedung A, Lantai 1'),
-    (v_canteen_b, 'Kantin Demo B', 'Gedung C, Lantai Dasar')
+  insert into public.canteens (id, name, location, login_id) values
+    (v_canteen_a, 'Kantin A', 'Gedung A, Lantai 1', 'kantin-a'),
+    (v_canteen_b, 'Kantin B', 'Gedung C, Lantai Dasar', 'kantin-b')
   on conflict (id) do nothing;
 
   insert into public.menu_items (id, canteen_id, name, normal_price, category) values
@@ -60,8 +60,8 @@ begin
   from (values
     ('student1@demo.test', 'Budi (Demo)'),
     ('student2@demo.test', 'Sari (Demo)'),
-    ('canteen.a@demo.test', 'Staf Kantin A (Demo)'),
-    ('canteen.b@demo.test', 'Staf Kantin B (Demo)'),
+    ('kantin-a@canteen.test', 'Staf Kantin A (Demo)'),
+    ('kantin-b@canteen.test', 'Staf Kantin B (Demo)'),
     ('admin@demo.test', 'Admin (Demo)')
   ) as u (email, display_name)
   where not exists (select 1 from auth.users x where x.email = u.email);
@@ -70,8 +70,8 @@ begin
   set encrypted_password = extensions.crypt(v_password, extensions.gen_salt('bf')),
       email_confirmed_at = coalesce(email_confirmed_at, now()),
       updated_at = now()
-  where email in ('student1@demo.test', 'student2@demo.test', 'canteen.a@demo.test',
-                  'canteen.b@demo.test', 'admin@demo.test');
+  where email in ('student1@demo.test', 'student2@demo.test', 'kantin-a@canteen.test',
+                  'kantin-b@canteen.test', 'admin@demo.test');
 
   insert into auth.identities (
     id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at
@@ -80,17 +80,25 @@ begin
     jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', true),
     'email', now(), now(), now()
   from auth.users u
-  where u.email like '%@demo.test'
+  where (u.email like '%@demo.test' or u.email like '%@canteen.test')
     and not exists (
       select 1 from auth.identities i where i.user_id = u.id and i.provider = 'email'
     );
 
+  -- Canteens from an older run of this script: use the new names and ID logins, and demote the
+  -- old staff accounts (a canteen has at most one login account).
+  update public.canteens set name = 'Kantin A', login_id = 'kantin-a' where id = v_canteen_a;
+  update public.canteens set name = 'Kantin B', login_id = 'kantin-b' where id = v_canteen_b;
+  update public.profiles p set role = 'student', canteen_id = null
+  from auth.users u
+  where u.id = p.id and u.email in ('canteen.a@demo.test', 'canteen.b@demo.test');
+
   -- New users became students (trigger); assign the staff roles. Allowed here because
   -- the SQL Editor runs as a privileged role (the app's users cannot do this).
   update public.profiles p set role = 'canteen', canteen_id = v_canteen_a
-  from auth.users u where u.id = p.id and u.email = 'canteen.a@demo.test';
+  from auth.users u where u.id = p.id and u.email = 'kantin-a@canteen.test';
   update public.profiles p set role = 'canteen', canteen_id = v_canteen_b
-  from auth.users u where u.id = p.id and u.email = 'canteen.b@demo.test';
+  from auth.users u where u.id = p.id and u.email = 'kantin-b@canteen.test';
   update public.profiles p set role = 'admin', canteen_id = null
   from auth.users u where u.id = p.id and u.email = 'admin@demo.test';
   update public.profiles p set role = 'student', canteen_id = null

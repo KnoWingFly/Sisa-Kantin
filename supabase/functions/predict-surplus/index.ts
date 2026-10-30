@@ -21,6 +21,25 @@ const REQUEST_DEADLINE_MS = 20_000;
 const PAGE_SIZE = 1000; // PostgREST max_rows
 const MAX_LOG_ROWS = 20_000;
 
+/**
+ * An inactive canteen has no staff identity: the canteens policy hides it from its own staff,
+ * so a missing row means "inactive" and the handler answers 403 (canteenId null).
+ */
+async function activeCanteenId(
+  client: SupabaseClient,
+  role: string,
+  canteenId: string | null,
+): Promise<string | null> {
+  if (role !== 'canteen' || !canteenId) return canteenId;
+  const { data, error } = await client
+    .from('canteens')
+    .select('id')
+    .eq('id', canteenId)
+    .eq('is_active', true)
+    .maybeSingle();
+  return error || !data ? null : canteenId;
+}
+
 function depsFor(req: Request): PredictDeps {
   const deadline = AbortSignal.timeout(REQUEST_DEADLINE_MS);
   const fetchWithDeadline: typeof fetch = (input, init) =>
@@ -50,7 +69,11 @@ function depsFor(req: Request): PredictDeps {
         .eq('id', data.user.id)
         .single();
       if (profileError || !profile) return null;
-      return { userId: data.user.id, role: profile.role, canteenId: profile.canteen_id };
+      return {
+        userId: data.user.id,
+        role: profile.role,
+        canteenId: await activeCanteenId(userClient, profile.role, profile.canteen_id),
+      };
     },
     async loadMenuItems(canteenId) {
       const { data, error } = await userClient

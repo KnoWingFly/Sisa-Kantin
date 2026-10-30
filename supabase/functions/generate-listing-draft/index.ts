@@ -6,7 +6,7 @@
 // - OPENROUTER_API_KEY / OPENROUTER_MODEL are Supabase secrets, read only here.
 // - Usage rows (daily limit) are written server-side; API users can't write them.
 // - No prompts, keys, tokens or model output are logged.
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 import {
   handleDraftRequest,
@@ -16,6 +16,25 @@ import {
 import { corsHeadersFor, TOO_LARGE } from '../_shared/http.ts';
 
 const DB_DEADLINE_MS = 10_000;
+
+/**
+ * An inactive canteen has no staff identity: the canteens policy hides it from its own staff,
+ * so a missing row means "inactive" and the handler answers 403 (canteenId null).
+ */
+async function activeCanteenId(
+  client: SupabaseClient,
+  role: string,
+  canteenId: string | null,
+): Promise<string | null> {
+  if (role !== 'canteen' || !canteenId) return canteenId;
+  const { data, error } = await client
+    .from('canteens')
+    .select('id')
+    .eq('id', canteenId)
+    .eq('is_active', true)
+    .maybeSingle();
+  return error || !data ? null : canteenId;
+}
 
 function depsFor(req: Request): DraftDeps {
   const dbDeadline = AbortSignal.timeout(DB_DEADLINE_MS);
@@ -51,7 +70,7 @@ function depsFor(req: Request): DraftDeps {
       return {
         userId: data.user.id,
         role: profile.role,
-        canteenId: profile.canteen_id,
+        canteenId: await activeCanteenId(userClient, profile.role, profile.canteen_id),
         language: profile.preferred_language === 'en' ? 'en' : 'id',
       };
     },

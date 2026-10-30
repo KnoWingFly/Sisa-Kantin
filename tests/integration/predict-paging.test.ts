@@ -72,7 +72,7 @@ afterAll(async () => {
 });
 
 it('computes from every log even when there are more than 1000 rows', async () => {
-  const staff = await signedInClient('canteen.b@demo.test', DEMO_PASSWORD);
+  const staff = await signedInClient('kantin-b@canteen.test', DEMO_PASSWORD);
   const { data: session } = await staff.auth.getSession();
   const { apiUrl, anonKey } = localStack();
   const res = await fetch(`${apiUrl}/functions/v1/predict-surplus`, {

@@ -45,7 +45,7 @@ describe('generate-listing-draft (local stack)', () => {
       status: 403,
       body: { error: 'NOT_ALLOWED' },
     });
-    const staffB = await tokenOf('canteen.b@demo.test');
+    const staffB = await tokenOf('kantin-b@canteen.test');
     expect(await post(staffB, { photoPath: path })).toEqual({
       status: 403,
       body: { error: 'NOT_ALLOWED' },
@@ -54,14 +54,14 @@ describe('generate-listing-draft (local stack)', () => {
   });
 
   it('reports a missing photo', async () => {
-    const res = await post(await tokenOf('canteen.a@demo.test'), {
+    const res = await post(await tokenOf('kantin-a@canteen.test'), {
       photoPath: `${CANTEEN_A}/${randomUUID()}.jpg`,
     });
     expect(res).toEqual({ status: 400, body: { error: 'INVALID_INPUT', hint: 'PHOTO_MISSING' } });
   });
 
   it('fails gracefully without an AI key, and the listing can still be created manually', async () => {
-    const staff = await signedInClient('canteen.a@demo.test', DEMO_PASSWORD);
+    const staff = await signedInClient('kantin-a@canteen.test', DEMO_PASSWORD);
     // Menu photos live in the canteen's menu/ folder (redesign D3).
     const path = `${CANTEEN_A}/menu/${randomUUID()}.jpg`;
     const up = await staff.storage
@@ -88,7 +88,7 @@ describe('generate-listing-draft (local stack)', () => {
 
 describe('daily AI quota under concurrency', () => {
   it('lets exactly the limit through when 20 requests race', async () => {
-    const staff = await signedInClient('canteen.b@demo.test', DEMO_PASSWORD);
+    const staff = await signedInClient('kantin-b@canteen.test', DEMO_PASSWORD);
     const { data: who } = await staff.auth.getUser();
     const userId = who.user?.id ?? '';
     await admin.from('ai_usage').delete().eq('user_id', userId);
@@ -115,7 +115,7 @@ describe('daily AI quota under concurrency', () => {
   });
 
   it('cannot be called by a signed-in user', async () => {
-    const staff = await signedInClient('canteen.b@demo.test', DEMO_PASSWORD);
+    const staff = await signedInClient('kantin-b@canteen.test', DEMO_PASSWORD);
     const { data: who } = await staff.auth.getUser();
     const { error } = await staff.rpc('consume_ai_quota', {
       p_user_id: who.user?.id ?? '',

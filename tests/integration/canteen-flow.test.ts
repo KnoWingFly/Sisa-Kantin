@@ -44,8 +44,8 @@ async function newStudent(): Promise<SupabaseClient<Database>> {
 }
 
 beforeAll(async () => {
-  staffA = await signedInClient('canteen.a@demo.test', DEMO_PASSWORD);
-  staffB = await signedInClient('canteen.b@demo.test', DEMO_PASSWORD);
+  staffA = await signedInClient('kantin-a@canteen.test', DEMO_PASSWORD);
+  staffB = await signedInClient('kantin-b@canteen.test', DEMO_PASSWORD);
 });
 
 afterAll(async () => {

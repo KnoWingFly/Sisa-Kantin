@@ -51,13 +51,13 @@ describe('predict-surplus Edge Function (local stack)', () => {
   });
 
   it('rejects an invalid body', async () => {
-    const token = await tokenOf('canteen.a@demo.test');
+    const token = await tokenOf('kantin-a@canteen.test');
     expect((await post(token, { targetDate: 'besok' })).status).toBe(400);
     expect((await post(token, { menuItemIds: ['x'] })).status).toBe(400);
   });
 
   it('predicts tomorrow for the caller canteen only, stores it idempotently, and is reproducible', async () => {
-    const token = await tokenOf('canteen.a@demo.test');
+    const token = await tokenOf('kantin-a@canteen.test');
     const first = await post(token);
     expect(first.status).toBe(200);
     const items = (first.body?.items ?? []) as {
@@ -85,7 +85,7 @@ describe('predict-surplus Edge Function (local stack)', () => {
     expect(stored).toHaveLength(CANTEEN_A_ITEMS.length);
 
     // Canteen B cannot read canteen A's predictions, and neither can students.
-    const staffB = await signedInClient('canteen.b@demo.test', DEMO_PASSWORD);
+    const staffB = await signedInClient('kantin-b@canteen.test', DEMO_PASSWORD);
     const { data: seenByB } = await staffB
       .from('predictions')
       .select('id')

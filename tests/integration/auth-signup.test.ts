@@ -60,7 +60,7 @@ describe('student sign-up against the local stack', () => {
   });
 
   it('seeded canteen staff see only their canteen logs', async () => {
-    const staff = await signedInClient('canteen.a@demo.test', DEMO_PASSWORD);
+    const staff = await signedInClient('kantin-a@canteen.test', DEMO_PASSWORD);
     const { data, error } = await staff
       .from('daily_logs')
       .select('menu_items!inner(canteen_id)')
