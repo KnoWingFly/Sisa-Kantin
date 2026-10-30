@@ -44,10 +44,24 @@ describe('signUpSchema', () => {
 
 describe('signInSchema', () => {
   it('requires a password', () => {
-    const result = signInSchema.safeParse({ email: 'a@b.co', password: '' });
+    const result = signInSchema.safeParse({ login: 'a@b.co', password: '' });
     expect(result.success).toBe(false);
     if (result.success) return;
     expect(authFieldErrors(result.error)).toEqual({ password: 'auth.validation.passwordRequired' });
+  });
+
+  it('keeps an email as typed and appends the internal domain to an ID login', () => {
+    expect(signInSchema.parse({ login: ' Budi@Example.com ', password: 'x' }).email).toBe(
+      'Budi@Example.com',
+    );
+    expect(signInSchema.parse({ login: ' Kantin-A ', password: 'x' }).email).toBe(
+      'kantin-a@canteen.test',
+    );
+  });
+
+  it('rejects a login that is neither an email nor a valid ID login', () => {
+    const result = signInSchema.safeParse({ login: 'no spaces allowed', password: 'x' });
+    expect(result.success).toBe(false);
   });
 });
 

@@ -119,7 +119,7 @@ for (const size of SHOT_SIZES) {
   test(`focus ring on the Menu tab ${size.name}`, async ({ page }) => {
     mkdirSync(`${OUT}/focus`, { recursive: true });
     await page.setViewportSize({ width: size.width, height: size.height });
-    await signIn(page, 'canteen.a@demo.test', /\/canteen$/);
+    await signIn(page, 'kantin-a@canteen.test', /\/canteen$/);
     await settle(page);
     const menuTab = page.getByTestId('tab-menu');
     let focused = false;

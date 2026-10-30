@@ -23,7 +23,7 @@ export const SHOT_ROLES: readonly ShotRole[] = [
   },
   {
     name: 'canteen',
-    email: 'canteen.a@demo.test',
+    email: 'kantin-a@canteen.test',
     home: /\/canteen$/,
     routes: [
       '/canteen',

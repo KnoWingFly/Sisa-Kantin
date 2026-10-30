@@ -17,7 +17,7 @@ const ROLES = [
     routes: ['/student', LISTING_DETAIL, '/student/orders', '/student/impact', '/student/settings'],
   },
   {
-    email: 'canteen.a@demo.test',
+    email: 'kantin-a@canteen.test',
     home: /\/canteen$/,
     routes: [
       '/canteen',

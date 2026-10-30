@@ -35,7 +35,7 @@ describe('theme preference', () => {
 
     await user.press(screen.getByRole('radio', { name: 'Gelap' }));
 
-    expect(screen.getByTestId('scheme')).toHaveTextContent('dark #0A1226');
+    expect(screen.getByTestId('scheme')).toHaveTextContent('dark #0B0D11');
     expect(screen.getByRole('radio', { name: 'Gelap' })).toBeChecked();
     expect(await AsyncStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
     expect(await loadThemePreference()).toBe('dark');
@@ -45,7 +45,7 @@ describe('theme preference', () => {
     await AsyncStorage.setItem(THEME_STORAGE_KEY, 'dark');
     const initial = await loadThemePreference();
     await render(<Harness initial={initial} />);
-    expect(screen.getByTestId('scheme')).toHaveTextContent('dark #0A1226');
+    expect(screen.getByTestId('scheme')).toHaveTextContent('dark #0B0D11');
   });
 
   it('falls back to the system setting when nothing valid is stored', async () => {

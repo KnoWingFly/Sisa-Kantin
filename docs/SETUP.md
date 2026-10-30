@@ -49,7 +49,7 @@ npm run e2e
 ```
 
 Local demo accounts (seed only, password `DemoPass123!`): `student1@demo.test`, `student2@demo.test`,
-`canteen.a@demo.test` (Kantin Demo A), `canteen.b@demo.test` (Kantin Demo B), `admin@demo.test`.
+`kantin-a@canteen.test` (Kantin Demo A), `kantin-b@canteen.test` (Kantin Demo B), `admin@demo.test`.
 
 Optional real food photos for the local demo: put files named after the menu items in
 `supabase/seed-images/` (see the README there), then run the following after every `demo:reset`.
@@ -134,29 +134,44 @@ Authentication > URL Configuration:
 - **Site URL**: your Vercel production URL, e.g. `https://<your-app>.vercel.app`
 - **Redirect URLs**: add the same URL (and preview URLs if you use them, e.g. `https://*-<team>.vercel.app`).
 
-## 4. Create canteen and admin accounts
+## 4. Create the first admin, then canteens from the app
 
-Roles are never self-selected. Have the person sign up in the app (they become a student), then
-promote them in Dashboard > SQL Editor (runs as a privileged role, so the protection trigger allows it):
+Roles are never self-selected. Only the **first admin** is made by hand; every canteen and its single
+shared login is then created by that admin in the app (Kantin > + Tambah kantin). There is no
+forgot-password flow and no email service is needed: nothing in the app sends email, and an admin resets a
+canteen's password.
+
+First admin: sign up in the app with your own email (you become a student), then run in
+Dashboard > SQL Editor (a privileged role, so the protection trigger allows it):
 
 ```sql
--- 1) Create the canteen (once per canteen)
-insert into public.canteens (name, location)
-values ('Kantin Gedung A', 'Gedung A, Lantai 1')
-returning id;
-
--- 2) Make an existing user canteen staff for that canteen
-update public.profiles
-set role = 'canteen', canteen_id = '<canteen-id-from-step-1>'
-where id = (select id from auth.users where email = 'staff@example.com');
-
--- 3) Make an existing user an admin
 update public.profiles
 set role = 'admin', canteen_id = null
 where id = (select id from auth.users where email = 'admin@example.com');
 ```
 
-A canteen account must have a `canteen_id`; other roles must not (a database constraint enforces this).
+Canteen accounts sign in with an **ID login** (for example `kantin-a`); the app appends the internal
+domain `canteen.test` (src/config/auth.ts and the Edge Functions use the same constant). A canteen account
+must have a `canteen_id`, other roles must not (a database constraint), and a canteen has at most one account.
+
+### 4a. Redesign v2: migration and admin Edge Functions (you run these)
+
+1. Push the migration `20261103000100_admin.sql` with `npx supabase db push` (adds `canteens.login_id`, the
+   audit log, the admin RPCs, `preview_pickup` and the inactive-canteen rules). Existing canteens get a login
+   id derived from their name.
+2. Deploy these five Edge Functions, each with `npx supabase functions deploy <name>`: `admin-create-canteen`,
+   `admin-reset-canteen-password`, `admin-set-canteen-active`, `predict-surplus`, `generate-listing-draft`.
+   The service-role key is injected by the platform; do not set it as a secret. `ALLOWED_ORIGINS` must
+   include your Vercel URL, as for the other functions.
+3. **Test the canteen ID login on the HOSTED project.** `canteen.test` works on the local stack but is
+   untested on hosted Auth, which may reject reserved or non-resolving domains. After deploying: sign in as the
+   admin, add a test canteen with an ID login and a generated password, then sign in with that ID login. If
+   creation fails (AUTH_CREATE_FAILED) or the login is rejected, change `CANTEEN_LOGIN_DOMAIN` in
+   `src/config/auth.ts` and `supabase/functions/_shared/admin/common.ts` (a Jest test keeps them equal) to a
+   domain you control, redeploy, and recreate the canteen.
+4. Known limit: after a password reset an already-issued access token stays valid until it expires (set the JWT
+   expiry to 900 seconds, section 3); refresh tokens die at once. After a deactivation the database rejects the
+   account immediately.
 
 ## 4b. Demo data on the hosted project (optional, for demos and UAT)
 
@@ -169,8 +184,8 @@ is public.
 3. On the line marked `CHANGE ME`, replace `CHANGE-ME-to-your-own-password` with a password of your own
    (12+ characters). The script refuses to run until you do.
 4. Press **Run**. The result shows "Demo data ready: 5 accounts, 2 canteens, 7 menu items, 5 offers."
-5. Sign in on your web app with `student1@demo.test`, `student2@demo.test`, `canteen.a@demo.test`,
-   `canteen.b@demo.test` or `admin@demo.test` and the password you chose.
+5. Sign in on your web app with `student1@demo.test`, `student2@demo.test`, `kantin-a@canteen.test`,
+   `kantin-b@canteen.test` or `admin@demo.test` and the password you chose.
 
 It creates Kantin Demo A and B with their menus and 28 days of simulated logs (shown with the
 "Data simulasi" badge), five offers that expire 20 minutes to 4 hours after the run, and the five accounts.

@@ -1,5 +1,4 @@
-import en from '@/i18n/en.json';
-import id from '@/i18n/id.json';
+import { enResource as en, idResource as id } from '@/i18n/resources';
 
 type Tree = { [key: string]: string | Tree };
 

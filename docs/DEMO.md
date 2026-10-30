@@ -1,81 +1,58 @@
-# Demo script (3 to 4 minutes)
+# Demo script and accounts (local)
 
-Follows SPEC §11. Before the demo, reset the local demo data (offers expire 20 min to 4 h after
-a reset):
+Reset the local demo data first (offers expire 20 minutes to 4 hours after a reset; the stack must be running):
 
 ```bash
 npm run demo:reset
 ```
 
-Optional: put real food photos in `supabase/seed-images/` (see the README there), then run:
+Optional real food photos: put files named after the menu items in `supabase/seed-images/` (see the README
+there) and run `npm run seed:photos`. Without photos every item shows a placeholder tile with a category icon.
+Simulated data is flagged `is_simulated` and shows the "Data simulasi" badge. Nothing is downloaded.
 
-```bash
-npm run seed:photos
-```
+## Local accounts (seed only; password for all: `DemoPass123!`)
 
-Without photos every item shows a coloured placeholder with a category icon. Seeded data is
-marked **Data simulasi**.
+| Role | Login field | Notes |
+| --- | --- | --- |
+| Admin | `admin@demo.test` | display name "Admin UMN" |
+| Canteen | `kantin-a` | Kantin A, active |
+| Canteen | `kantin-b` | Kantin B, active |
+| Canteen | `kantin-c` | Kantin C, active |
+| Canteen | `kantin-d` | Kantin D, inactive: sign-in shows "Akun kantin dinonaktifkan" |
+| Student | `student1@demo.test` | "Mahasiswa Demo" with picked-up orders (impact numbers) |
+| Student | `student2@demo.test` | second student (used by the tests) |
 
-Use two browser windows side by side: the canteen (`canteen.a@demo.test`) on a laptop width, the
-student (`student1@demo.test`) at phone width (e.g. 390 px in the browser's device toolbar).
-Password: `DemoPass123!`.
+Canteen staff type the ID login (no "@"); the app appends the internal domain. Use two browser windows: the
+canteen at phone width, the student at phone width in another window, the admin on a desktop width.
 
-## 1. The new look (20 s)
+## Flow 1: admin manages canteens (2 min)
 
-- Sign in as the canteen. Point out the sidebar on desktop and the tab bar on phones.
-- In **Setelan**, switch between Light and Dark, and between Bahasa Indonesia and English. The
-  choice is remembered.
+1. Sign in as `admin@demo.test`. **Dasbor**: switch Mingguan / Bulanan / Semua; the bars and "Perlu perhatian"
+   (Kantin D is inactive) come from the database.
+2. **Kantin** > **+ Tambah kantin**: name, location, ID login (a taken one shows "ID login sudah dipakai"),
+   "Buat otomatis" for the password, Switch Aktif. After **Buat kantin dan akun** the "Akun siap" dialog shows the
+   ID login and password once: copy them.
+3. Open the new canteen (**Lihat**): tabs Ringkasan, Akun, Riwayat perubahan. **Ubah** edits name and location.
+4. **Akun** tab > **Reset kata sandi**: the old password stops working at once; the new one is shown once.
+5. **Nonaktifkan** on Kantin A: the dialog lists the real counts (active offers closed, reserved orders
+   cancelled). Afterwards the canteen cannot sign in and students no longer see it. **Aktifkan kembali** restores the
+   login only; closed offers stay closed.
 
-## 2. Log today's production (30 s)
+## Flow 2: the rescue loop (3 min)
 
-- **Catatan**: for "Nasi Goreng Spesial" use the − / + buttons or type "Dibuat" 20 and "Terjual" 14.
-  "Sisa" shows 6 as you type.
-- The bar at the bottom counts unsaved rows. Press **Simpan catatan**.
+1. Canteen (`kantin-a`): **Catatan** (Catat produksi): enter Dibuat/Terjual for a menu item, **Simpan catatan**.
+2. **Menu** > **Ubah** an item: drop a photo, **Isi otomatis dari foto** (needs the OpenRouter key, see SETUP),
+   edit the draft, **Simpan menu**.
+3. **Beranda** > **Buat penawaran**: pick the item, set portions, a discount chip (30/40/50%; "Rekomendasi" marks
+   the predicted one), a pickup deadline, **Tayangkan penawaran**.
+4. Student (`student1@demo.test`): **Beranda** shows the offer live; open it, pick a quantity, **Pesan sekarang**;
+   **Pesanan** shows the pickup code in two groups of four.
+5. Canteen: **Kode**: type the code, **Cek kode** (preview), **Tandai sudah diserahkan**.
+6. Student **Dampak** and the admin **Dasbor** numbers rise.
+7. Canteen **Prediksi** (Prediksi besok): suggested production and discount from the simulated history;
+   **Pakai saran diskon** opens Buat penawaran prefilled.
 
-## 3. A photo on the menu item, with the AI draft (50 s)
+## Everyone: Akun
 
-- **Menu**: thumbnails lead each row. **Ubah** on "Nasi Goreng Spesial".
-- Drag a food photo onto the drop zone (or click to choose a file).
-- Press **Isi dari foto (AI)**. This needs an OpenRouter key: for the local stack in
-  `supabase/functions/.env`, for the hosted project as a function secret (docs/SETUP.md §5c).
-  - name, category and description are filled in as a draft;
-  - point out the note that the AI can be wrong and does not judge food safety;
-  - edit a word, then **Simpan perubahan**: nothing is saved before that.
-- Without the AI key, or offline: a short error, and the form still saves by hand.
-
-## 4. Create the offer, with no upload (30 s)
-
-- **Dasbor** → **Buat penawaran** → pick "Nasi Goreng Spesial":
-  - its photo shows, with "Foto diambil dari menu ini.";
-  - the description is prefilled from the menu item (the one saved in step 3; seeded items have
-    none, so the field stays empty until a description is saved);
-  - portions are prefilled from today's leftover (6).
-- Type a discount price of 9000: the live preview shows **Hemat 43%**. Tap "1 jam lagi" →
-  **Terbitkan penawaran**.
-
-## 5. The student reserves (40 s)
-
-- **Beranda**:
-  - the hero card shows what the student has rescued;
-  - the offer appears within seconds as a photo card with a "-43%" badge, a countdown and "Sisa 6";
-  - a countdown under 30 minutes turns orange.
-- Open it, use the bottom bar to choose 2 portions → **Pesan**. The bar turns into the pickup ticket
-  with a large code. The canteen dashboard's stock drops live.
-- **Pesanan**: a ticket card with the code, Copy, and the countdown.
-
-## 6. Confirm the pickup (30 s)
-
-- Canteen **Kode**: type the code in lowercase with a space. The success card shows
-  **Total bayar: Rp 18.000**.
-- Student **Dampak**: the numbers count up to 2 portions and Rp 14.000 saved.
-
-## 7. Tomorrow's prediction (20 s)
-
-- **Dasbor** → **Prediksi besok**: cards with bars for suggested production and expected leftover,
-  the suggested discount, and the **Data simulasi** badge.
-- "Pakai saran diskon di penawaran" prefills a new offer.
-
-## If something goes wrong
-
-- Home is empty: the seeded offers expired. Run `npm run demo:reset` again.
-- Edge Function errors (HTTP 503) locally: restart the stack (docs/SETUP.md §0).
+Bahasa (Indonesia / English), Tema (Sistem / Terang / Gelap), **Ubah kata sandi** (minimum 10 characters),
+**Keluar**. There is no forgot-password flow: an admin resets a canteen's password; students can change their own.

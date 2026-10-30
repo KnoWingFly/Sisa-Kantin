@@ -24,8 +24,8 @@ feedback form at the end. The app is in Indonesian by default; the button names 
    | Role | Account |
    |---|---|
    | Student | `student1@demo.test`, `student2@demo.test` |
-   | Canteen staff, Kantin Demo A | `canteen.a@demo.test` |
-   | Canteen staff, Kantin Demo B | `canteen.b@demo.test` |
+   | Canteen staff, Kantin Demo A | `kantin-a@canteen.test` |
+   | Canteen staff, Kantin Demo B | `kantin-b@canteen.test` |
    | Admin | `admin@demo.test` |
 
 4. Remind testers:
@@ -56,7 +56,7 @@ Result columns: **P** = pass, **F** = fail, **?** = unclear. Write the case ID i
 
 | ID | Steps | Expected result | P / F / ? | Notes |
 |---|---|---|---|---|
-| C1 | Sign in as `canteen.a@demo.test`. | **Dasbor kantin** with today's summary, incoming orders and active offers. | | |
+| C1 | Sign in as `kantin-a@canteen.test`. | **Dasbor kantin** with today's summary, incoming orders and active offers. | | |
 | C2 | **Menu** → "Tambah menu": add a photo first (drag a file onto the box on a laptop, or tap to choose one), then name, normal price, category, description → "Tambah". Then "Ubah" it and switch "Aktif" off. | The item appears with its photo as a thumbnail (items without a photo show a coloured placeholder). Inactive items are hidden from the daily log and from new offers. A non-image or a file over 10 MB shows a translated error. | | |
 | C3 | **Catatan**: fill "Dibuat" and "Terjual" for two items using only the keyboard (Enter moves to the next field) → "Simpan catatan". | "Sisa" is calculated as you type. Saving shows "… menu tersimpan.". If "Terjual" is greater than "Dibuat", an error stops the save. | | |
 | C4 | **Dasbor** → "Buat penawaran". Pick an item you logged. | The number of portions is prefilled with today's leftover. | | |

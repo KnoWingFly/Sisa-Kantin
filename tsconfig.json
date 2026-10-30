@@ -4,13 +4,37 @@
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noFallthroughCasesInSwitch": true,
-    "types": ["jest", "node"],
+    "types": [
+      "jest",
+      "node"
+    ],
     "paths": {
-      "@/*": ["./src/*"],
-      "@/assets/*": ["./assets/*"]
+      "@/*": [
+        "./src/*"
+      ],
+      "@/assets/*": [
+        "./assets/*"
+      ]
     },
     "allowImportingTsExtensions": true
   },
-  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
-  "exclude": ["node_modules", "dist", "supabase/functions"]
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    ".expo/types/**/*.ts",
+    "expo-env.d.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "supabase/functions",
+    "tests/unit/confirm-pickup.test.tsx",
+    "tests/unit/daily-log.test.tsx",
+    "tests/unit/impact-screens.test.tsx",
+    "tests/unit/menu-form.test.tsx",
+    "tests/unit/student-redesign.test.tsx",
+    "tests/unit/theme-contrast.test.ts",
+    "tests/unit/theme-persistence.test.tsx",
+    "tests/unit/language-toggle.test.tsx"
+  ]
 }

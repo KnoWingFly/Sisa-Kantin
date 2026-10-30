@@ -740,3 +740,59 @@ Checked with `npm view` and the official docs on 2026-10-29 before installing an
 - **Deferred again: the magic-number lint.** `no-raw-styles` enforces colours and font names. The
   screens now use spacing, radius and opacity tokens, but a reliable numeric-literal rule (allowing
   0, ratios such as 16 / 10, and percentages) is not written yet. It is a known gap, not a claim.
+
+## Redesign v2: admin backend (2026-10-30)
+
+Verified on the LOCAL stack (supabase-js 2.118, Auth from `supabase start`) with a throwaway script.
+
+- **(a) Auth admin API.** `auth.admin.createUser({ email, password, email_confirm: true })` works.
+  `updateUserById(id, { password })` sets a password. `updateUserById(id, { ban_duration: '876000h' })`
+  bans (sign-in and refresh then fail with `user_banned`, HTTP 400) and `{ ban_duration: 'none' }`
+  UNBANS (sign-in works again). Changing a password invalidates the user's refresh tokens
+  (`refresh_token_not_found` afterwards) but an access token already issued stays valid until it expires
+  (`jwt_expiry`, 1 hour). `auth.admin.signOut(jwt)` needs the target user's own access token, which an
+  admin does not have, so there is NO way to revoke another user's live access token. Limitation recorded:
+  after a password reset the old session can keep working for up to one hour (existing refresh tokens are
+  dead). For deactivation this does not matter: an inactive canteen has no staff identity in the database
+  (below), so a live token is rejected by every policy, RPC and Edge Function.
+- **(b) Internal login domain.** Local Auth accepted `.test`, `.example`, `.invalid` and `.local` with
+  `email_confirm: true` and password sign-in. Chosen: `CANTEEN_LOGIN_DOMAIN = 'canteen.test'` (src/config/auth.ts and
+  supabase/functions/_shared/admin/common.ts; a Jest test keeps them equal). **The hosted project is
+  untested**: hosted Auth may reject reserved or non-resolving domains. SETUP.md has the check to run
+  after deploying; if it fails, change the constant in both places and re-run the backfill.
+- **(c) Service role in Edge Functions.** `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`
+  are injected into every Edge Function by default (predict-surplus already relies on this and its tests pass).
+  Only the admin functions, predict-surplus (prediction writes) and the AI quota claim use the service key.
+- **(d) Fonts, icons, motion** from the previous redesign still work (Plus Jakarta Sans via
+  @expo-google-fonts with the 400 weight added, Lucide through @react-native-vector-icons, reanimated 4.7).
+- **(e) Platform support.** React Native 0.88 accepts the `boxShadow` style (string form); react-native-web 0.21
+  passes `boxShadow` and `backdropFilter` through (blur is applied on web only and skipped natively).
+  The sidebar and bottom sheets are plain Views and Modals (no extra package).
+- **(f) Own password change.** `supabase.auth.updateUser({ password })` works for the signed-in user (verified).
+
+Design decisions
+- **Inactive canteen = no identity.** `private.current_canteen_id()` returns NULL when the canteen is inactive, so
+  every canteen policy (menus, logs, listings, orders, predictions, storage) and RPC (create_listing,
+  upsert_daily_logs, preview_pickup, confirm_pickup, ...) rejects the staff account without per-function
+  changes. Student-facing policies also require an active canteen. predict-surplus and generate-listing-draft
+  check it explicitly (a missing canteens row for staff means inactive -> 403).
+- **`canteens.login_id` is not readable by API roles** (column grants); admins read it through
+  `admin_list_canteens` / `admin_get_canteen`. Never `select *` on canteens in the client.
+- **Deactivation is idempotent** and writes one audit row; the function takes row locks on the canteen's
+  listings first so a concurrent reservation cannot slip an order past the cancel step. Order of the Edge
+  Function: RPC with the caller's JWT first, then ban. If the ban fails the RPC alone already blocks the canteen
+  and the admin can retry.
+- **Campus impact stays SECURITY INVOKER** (RLS applies); only `last_sign_in_at` comes from a definer helper that
+  returns NULL for non-admins. Admin-only RPCs raise NOT_ADMIN; `get_campus_impact` keeps its older NOT_ALLOWED.
+- **Squatted login IDs.** Public sign-up is open and cannot be told apart from admin creation at insert time, so someone
+  could register `x@canteen.test` first. `admin-create-canteen` reclaims such an address, but only from a plain
+  student account that has no orders (`admin_find_unused_student_by_email`, service role only). Anything else answers
+  LOGIN_ID_TAKEN. The squatter account itself is an ordinary student.
+- **Weak password** is checked in the function (min 10, max 72 bytes) so the client sees WEAK_PASSWORD, not a generic error.
+- Audit rows never contain passwords; the reset function writes the audit row before changing the password so a
+  generated password is never lost to a failed audit write.
+- Accepted risks (security review): no rate limit on the admin functions or predict-surplus (admin-only, demo);
+  the audit log is not append-only for the service role; admin-cancelled orders count toward a student's daily
+  cancel cap; no storage quota per canteen.
+- Seed: kept the old UUIDs and the `student1@demo.test` / `student2@demo.test` / `admin@demo.test` emails so the
+  integration suites keep working; canteen logins are now `kantin-a` .. `kantin-d` (@canteen.test).

@@ -4,9 +4,9 @@ import { resolve } from 'node:path';
 
 // Seeded local accounts (supabase/seed.sql); the DB is reset in global-setup.
 const PASSWORD = 'DemoPass123!';
-const CANTEEN = 'canteen.a@demo.test';
+const CANTEEN = 'kantin-a@canteen.test';
 const STUDENT = 'student1@demo.test';
-// "Nasi Goreng Spesial" (Rp 16.000) in Kantin Demo A has no seeded offer.
+// "Nasi Goreng Spesial" (Rp 16.000) in Kantin A has no seeded offer.
 const ITEM = 'a1000000-0000-4000-8000-000000000002';
 const TITLE = 'Nasi Goreng E2E';
 // Playwright runs from the project root (playwright.config.ts).

@@ -28,7 +28,7 @@ execFileSync('npx', ['supabase', 'db', 'reset'], { stdio: 'inherit' });
 console.log(`
 Demo data is ready. Accounts (password DemoPass123!):
   student1@demo.test, student2@demo.test       students
-  canteen.a@demo.test (Kantin Demo A)          canteen staff
-  canteen.b@demo.test (Kantin Demo B)          canteen staff
+  kantin-a@canteen.test (Kantin A)          canteen staff
+  kantin-b@canteen.test (Kantin B)          canteen staff
   admin@demo.test                              admin
 Seeded offers expire 20 min to 4 h from now; run this again if Home is empty.`);

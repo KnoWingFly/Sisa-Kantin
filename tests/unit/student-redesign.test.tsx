@@ -37,7 +37,7 @@ const listing: Listing = {
   status: 'active',
   is_simulated: false,
   canteen_id: 'c1',
-  canteen_name: 'Kantin Demo A',
+  canteen_name: 'Kantin A',
   normal_price: 15000,
   category: 'Mie',
 };
@@ -100,7 +100,7 @@ describe('ListingCard', () => {
     expect(screen.getByTestId('listing-stock-l1')).toHaveTextContent('Sisa 3 porsi', {
       exact: false,
     });
-    expect(screen.getByRole('link')).toHaveAccessibleName(/Mie Ayam dari Kantin Demo A/);
+    expect(screen.getByRole('link')).toHaveAccessibleName(/Mie Ayam dari Kantin A/);
   });
 
   it('says sold out when no stock is left', async () => {
