@@ -1,3 +1,3 @@
-import { SettingsScreen } from '@/features/settings/SettingsScreen';
+import { AdminAccountScreen } from '@/features/admin/AdminAccountScreen';
 
-export default SettingsScreen;
+export default AdminAccountScreen;

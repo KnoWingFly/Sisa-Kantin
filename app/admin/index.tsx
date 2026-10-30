@@ -1,3 +1,3 @@
-import { CampusImpactScreen } from '@/features/impact/CampusImpactScreen';
+import { AdminDashboardScreen } from '@/features/admin/AdminDashboardScreen';
 
-export default CampusImpactScreen;
+export default AdminDashboardScreen;

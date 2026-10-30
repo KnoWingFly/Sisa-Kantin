@@ -1,10 +1,19 @@
 import { useTranslation } from 'react-i18next';
 
-import { RoleTabs } from '@/components/RoleTabs';
+import { AppTabs } from '@/components/AppTabs';
 
+/** Admin: sidebar from 1024px up, bottom bar below (Dasbor, Kantin, Akun). */
 export default function AdminLayout() {
   const { t } = useTranslation();
   return (
-    <RoleTabs tabs={[{ name: 'index', title: t('nav.campusImpact'), icon: 'chart-column' }]} />
+    <AppTabs
+      mode="admin"
+      tabs={[
+        { name: 'index', title: t('nav.adminDashboard'), icon: 'layout-dashboard' },
+        { name: 'canteens/index', title: t('nav.canteens'), icon: 'store' },
+        { name: 'settings', title: t('nav.account'), icon: 'user' },
+      ]}
+      hidden={[{ name: 'canteens/[id]', title: t('nav.canteens'), parent: 'canteens/index' }]}
+    />
   );
 }
