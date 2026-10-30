@@ -14,6 +14,8 @@ import {
   buildTypography,
   darkColors,
   elevation,
+  floating,
+  barShadow,
   layout,
   lightColors,
   motion,
@@ -34,8 +36,12 @@ export type Theme = {
   motion: typeof motion;
   opacity: typeof opacity;
   type: ReturnType<typeof buildTypography>;
-  /** Card elevation for the current scheme (shadow in light, border in dark). */
+  /** Card elevation for the current scheme (flat in light, hairline in dark). */
   elevation: (typeof elevation)[ColorScheme];
+  /** The one floating card per screen. */
+  floating: (typeof floating)[ColorScheme];
+  /** Upward shadow under the bottom bar. */
+  barShadow: (typeof barShadow)[ColorScheme];
 };
 
 const themeCache = new Map<string, Theme>();
@@ -55,6 +61,8 @@ export function getTheme(scheme: ColorScheme, fontsLoaded: boolean): Theme {
       opacity,
       type: buildTypography(fontsLoaded),
       elevation: elevation[scheme],
+      floating: floating[scheme],
+      barShadow: barShadow[scheme],
     };
     themeCache.set(key, theme);
   }
@@ -151,8 +159,13 @@ function applyWebDocumentTheme(theme: Theme) {
   const root = document.documentElement;
   root.style.colorScheme = theme.scheme;
   root.style.backgroundColor = theme.colors.bg;
-  root.style.setProperty('--focus-ring', theme.colors.primary);
-  if (document.body) document.body.style.backgroundColor = theme.colors.bg;
+  root.style.setProperty('--focus-ring', theme.colors.primaryBright);
+  root.setAttribute('translate', 'no');
+  root.classList.add('notranslate');
+  if (document.body) {
+    document.body.style.backgroundColor = theme.colors.bg;
+    document.body.classList.add('notranslate');
+  }
   let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   if (!meta) {
     meta = document.createElement('meta');
@@ -160,4 +173,12 @@ function applyWebDocumentTheme(theme: Theme) {
     document.head.appendChild(meta);
   }
   meta.content = theme.scheme === 'dark' ? theme.colors.bg : theme.colors.primary;
+
+  let googleMeta = document.querySelector<HTMLMetaElement>('meta[name="google"]');
+  if (!googleMeta) {
+    googleMeta = document.createElement('meta');
+    googleMeta.name = 'google';
+    googleMeta.content = 'notranslate';
+    document.head.appendChild(googleMeta);
+  }
 }

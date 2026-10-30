@@ -3,8 +3,7 @@ import { createInstance } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { Platform } from 'react-native';
 
-import en from './en.json';
-import id from './id.json';
+import { enResource, idResource } from './resources';
 
 export const SUPPORTED_LANGUAGES = ['id', 'en'] as const;
 export type AppLanguage = (typeof SUPPORTED_LANGUAGES)[number];
@@ -17,8 +16,8 @@ export function isAppLanguage(value: unknown): value is AppLanguage {
 }
 
 export const resources = {
-  id: { translation: id },
-  en: { translation: en },
+  id: { translation: idResource },
+  en: { translation: enResource },
 } as const;
 
 const i18n = createInstance();

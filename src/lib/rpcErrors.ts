@@ -3,6 +3,14 @@ import type { TFunction } from 'i18next';
 /** Stable error codes raised by database RPCs (exception message, SQLSTATE P0001). */
 export const RPC_ERROR_CODES = [
   'NOT_ALLOWED',
+  'NOT_ADMIN',
+  'CANTEEN_NOT_FOUND',
+  'ACCOUNT_NOT_FOUND',
+  'VALIDATION_ERROR',
+  'LOGIN_ID_TAKEN',
+  'WEAK_PASSWORD',
+  'AUTH_CREATE_FAILED',
+  'AUTH_UPDATE_FAILED',
   'NOT_FOUND',
   'INVALID_INPUT',
   'INVALID_QUANTITY',

@@ -57,14 +57,22 @@ Types: feat, fix, test, docs, chore, refactor, build, ci, perf, style, security.
 Scopes: auth, db, rls, orders, listings, logs, predictions, ai, impact, i18n, ui, web, config, docs, tests, security.
 Group changes into logical commits, one concern each. For each commit print the exact `git add` paths and the message in a code block, in the order to run them.
 
-## Design (see DESIGN.md)
-- Read DESIGN.md before any UI work and after any context compaction. It is the source of truth for look and motion.
-- All colors, fonts, spacing, radii and shadows come from src/theme. No raw hex colors, font names or magic numbers in app/ or src/ outside src/theme (a Jest test enforces this).
-- Use the shared components in src/components/ui. Use the single Icon wrapper; never import an icon package directly in screens.
-- Every screen must work in light and dark, in Indonesian and English, at 390px and 1280px width.
-- Run /design-check before closing any UI work. Review the Playwright screenshots (npm run shots) with Read and fix visible problems.
+## Design (see DESIGN.md): v2, replaces the earlier Design section
+- Read DESIGN.md and view the approved screens in design/stitch/ before any UI work and after any context compaction. Screens are the authority for layout; DESIGN.md for tokens, sizes, states and corrections.
+- All colors, fonts, spacing, radii and shadows come from src/theme. No raw hex colors, font names or magic numbers in app/ or src/ outside src/theme. Use the shared components in src/components/ui and the single Icon wrapper.
+- No invented content. Build only what docs/SPEC.md and DESIGN.md describe. All names, numbers and photos come from the database; screens contain no mock data. The campus name comes from src/config/campus.ts (UMN).
+- Never claim in the UI that food is safe, fresh, hygienic or verified. Payment is only "bayar di kasir saat mengambil". No QR, no QRIS, no SSO.
+- Every screen works in light and dark and in Indonesian and English; student and canteen screens are mobile-first but responsive (phone bottom bar; sidebar and multi-column layouts from 1024px, never a forced phone column); admin is desktop-first.
 
-## Updated product decisions (redesign)
-- Menu items own the photo. The Tambah menu / Ubah menu form has the ImageDropzone and the AI "Isi dari foto" action. Create listing (Buat penawaran) has NO photo upload; it uses the menu item's photo.
-- listings.photo_path stays as a snapshot copied from the menu item when the listing is created, so existing student photo access rules keep working. Never delete a storage object that any listing references.
-- menu_items gains photo_path and description (nullable, max 200 chars). The listing description is prefilled from the menu item and editable.
+## Product decisions (updated)
+- Menu items own the photo (ImageDropzone and the AI "Isi otomatis dari foto" are on the Tambah/Ubah menu form). Buat penawaran has NO photo upload; listings copy the menu item's photo_path (snapshot) and description. Never delete a storage object that a listing references.
+- Admin manages canteens: add (creates the canteen and its single shared login account together), edit name and location, deactivate and reactivate (never delete), reset the canteen password, view history. One canteen has exactly one login account used by all its staff. No per-staff accounts. No invite emails.
+- Canteen login uses "ID login"; a value without "@" gets the internal domain appended (src/config/auth.ts, must match the Edge Functions). Students sign up with any email; there is no email-domain rule and no forgot-password flow. Every role can change their own password in Akun.
+- Deactivating a canteen closes its active listings, cancels its unpicked reserved orders, hides it from students and blocks its login. Reactivating does not reopen listings or restore orders.
+- All admin actions go through admin-only RPCs or Edge Functions and are written to admin_audit_log (never with passwords).
+- Pickup is two steps: preview_pickup(code), then confirm_pickup(code).
+
+## Verification for the redesign run (replaces the Definition of Done for this run)
+- The owner reviews the UI manually. Do NOT write or run UI, component, e2e, screenshot or theme tests, and do not use /design-check, /verify, /phase-done or the design-reviewer agent.
+- DO run: npm run typecheck, npm run lint, npm run web:build, and the backend suites via npm run test:backend, supabase test db (pgTAP) and npm run test:integration. Show real output. Never weaken a test.
+- Print Conventional Commit messages at the end; never commit.

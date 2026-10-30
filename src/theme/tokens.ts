@@ -1,101 +1,149 @@
 // Design tokens: the only place raw colors, font names and scale numbers live (DESIGN.md sections 3-6).
 // tests/theme-contrast.test.ts checks the color pairs; if a pair fails, change the token here.
+//
+// Neumorphic shadow pattern (light mode): two-layer shadow — highlight top-left + shadow bottom-right.
+// Usage in makeStyles: boxShadow: '4px 4px 12px rgba(163,177,198,0.6), -4px -4px 12px rgba(255,255,255,0.9)'
+
+// Design tokens v2: the only place raw colors, font names and scale numbers live (DESIGN.md sections 2-6).
+// Values are exactly the ones in DESIGN.md; if a pair fails a contrast check, change DESIGN.md first.
 
 export type ColorTokens = {
   bg: string;
   surface: string;
+  /** Inactive chips, skeletons, inputs in dark, nested areas. */
   surfaceAlt: string;
+  primarySoft: string;
+  /** Decorative hairline only. */
   border: string;
-  borderStrong: string;
+  /** Visible edge of inputs and outlined controls. */
+  borderInput: string;
   text: string;
   textMuted: string;
+  placeholder: string;
   primary: string;
-  primaryStrong: string;
-  primarySoft: string;
+  primaryPressed: string;
+  /** Large fills, indicators and icons only (dark: 4.31:1 on surface). */
+  primaryBright: string;
+  /** Links, active tab label and text on primarySoft. */
+  primaryText: string;
   onPrimary: string;
-  accent: string;
-  accentSoft: string;
-  accentBright: string;
-  onAccent: string;
+  navy: string;
+  /** Discounts, countdowns and low stock only. */
+  urgency: string;
+  urgencySoft: string;
+  urgencyBorder: string;
+  onUrgency: string;
+  /** Success and savings only. */
   success: string;
   successSoft: string;
+  successBorder: string;
+  /** Text, outline and icons for errors. */
   danger: string;
   dangerSoft: string;
-  warning: string;
-  warningSoft: string;
-  /** Two-stop hero gradient, top-left to bottom-right. */
+  /** Text on dangerSoft. */
+  dangerText: string;
+  /** Fill of solid danger buttons and its text. */
+  dangerSolid: string;
+  onDanger: string;
+  disabledBg: string;
+  disabledText: string;
+  /** Header gradient stops (the same in both themes) and the text on it. */
   heroFrom: string;
   heroTo: string;
-  /** Text and icons placed on the hero gradient. */
   onHero: string;
   onHeroMuted: string;
-  /** Dims content behind a modal sheet. */
+  /** Translucent tile on the gradient (icon box) and the live status dot on it. */
+  heroTile: string;
+  heroDot: string;
+  /** Dims content behind a modal sheet (web adds a 12px blur). */
   scrim: string;
+  /** Bottom dock and bar background (translucent; web adds a 12px blur) and its top hairline. */
+  dock: string;
+  dockBorder: string;
   /** Skeleton shimmer highlight. */
   shimmer: string;
 };
 
+const gradient = { heroFrom: '#0B1F5C', heroTo: '#1F4FD8', onHero: '#FFFFFF', onHeroMuted: '#DCE6FF',
+  heroTile: 'rgba(255, 255, 255, 0.16)',
+  heroDot: '#34D399',
+} as const;
+
 export const lightColors: ColorTokens = {
-  bg: '#F4F7FD',
+  bg: '#F4F7FE',
   surface: '#FFFFFF',
-  surfaceAlt: '#E8EFFB',
-  border: '#D3DDF0',
-  borderStrong: '#6E82A8',
+  surfaceAlt: '#EAEFFD',
+  primarySoft: '#EEF2FF',
+  border: 'rgba(13, 27, 54, 0.06)',
+  borderInput: '#7A8BB0',
   text: '#0D1B36',
   textMuted: '#475779',
-  primary: '#15479E',
-  primaryStrong: '#0B2C6B',
-  primarySoft: '#DCE8FF',
+  placeholder: '#5B6B8C',
+  primary: '#1F4FD8',
+  primaryPressed: '#153EAE',
+  primaryBright: '#1F4FD8',
+  primaryText: '#1F4FD8',
   onPrimary: '#FFFFFF',
-  accent: '#C2410C',
-  accentSoft: '#FFF0E5',
-  accentBright: '#F97316',
-  onAccent: '#FFFFFF',
+  navy: '#0B1F5C',
+  urgency: '#C2410C',
+  urgencySoft: '#FFF0E5',
+  urgencyBorder: 'rgba(194, 65, 12, 0.20)',
+  onUrgency: '#FFFFFF',
   success: '#0F7B55',
-  successSoft: '#E2F6EE',
-  danger: '#C0262D',
-  dangerSoft: '#FDE8E9',
-  warning: '#8A5300',
-  warningSoft: '#FFF4D6',
-  heroFrom: '#0B2C6B',
-  heroTo: '#15479E',
-  onHero: '#FFFFFF',
-  onHeroMuted: '#DCE8FF',
+  successSoft: '#E3F6EE',
+  successBorder: 'rgba(15, 123, 85, 0.20)',
+  danger: '#BA1A1A',
+  dangerSoft: '#FFDAD6',
+  dangerText: '#93000A',
+  dangerSolid: '#BA1A1A',
+  onDanger: '#FFFFFF',
+  disabledBg: '#E2E8F0',
+  disabledText: '#64748B',
+  ...gradient,
   scrim: 'rgba(13, 27, 54, 0.5)',
-  shimmer: 'rgba(255, 255, 255, 0.55)',
+  dock: 'rgba(244, 247, 254, 0.92)',
+  dockBorder: 'rgba(13, 27, 54, 0.04)',
+  shimmer: 'rgba(255, 255, 255, 0.65)',
 };
 
 export const darkColors: ColorTokens = {
-  bg: '#0A1226',
-  surface: '#111C36',
-  surfaceAlt: '#192747',
-  border: '#26375F',
-  borderStrong: '#6B82B5',
-  text: '#EAF0FF',
-  textMuted: '#A3B3D6',
-  primary: '#7FB0FF',
-  primaryStrong: '#B9D3FF',
-  primarySoft: '#16305F',
-  onPrimary: '#08142B',
-  accent: '#FF8A4C',
-  accentSoft: '#3A2012',
-  accentBright: '#FF8A4C',
-  onAccent: '#1A0B02',
-  success: '#4AD19B',
-  successSoft: '#0E2E24',
-  danger: '#FF7B80',
-  dangerSoft: '#3A1517',
-  warning: '#F2B24C',
-  warningSoft: '#3A2A0A',
-  heroFrom: '#0B2C6B',
-  heroTo: '#15479E',
-  onHero: '#FFFFFF',
-  onHeroMuted: '#DCE8FF',
-  scrim: 'rgba(5, 9, 19, 0.72)',
+  bg: '#0F1115',
+  surface: '#1A1D24',
+  surfaceAlt: '#222631',
+  primarySoft: 'rgba(67, 120, 255, 0.16)',
+  border: 'rgba(255, 255, 255, 0.08)',
+  borderInput: '#6B7280',
+  text: '#F3F4F6',
+  textMuted: '#9CA3AF',
+  placeholder: '#9CA3AF',
+  primary: '#3666DE',
+  primaryPressed: '#2D57C0',
+  primaryBright: '#4378FF',
+  primaryText: '#B4C5FF',
+  onPrimary: '#FFFFFF',
+  navy: '#0B1F5C',
+  urgency: '#F59E0B',
+  urgencySoft: 'rgba(245, 158, 11, 0.15)',
+  urgencyBorder: 'rgba(245, 158, 11, 0.30)',
+  onUrgency: '#1A1D24',
+  success: '#10B981',
+  successSoft: 'rgba(16, 185, 129, 0.12)',
+  successBorder: 'rgba(16, 185, 129, 0.25)',
+  danger: '#FFB4AB',
+  dangerSoft: '#93000A',
+  dangerText: '#FFDAD6',
+  dangerSolid: '#93000A',
+  onDanger: '#FFDAD6',
+  disabledBg: '#222631',
+  disabledText: '#6B7280',
+  ...gradient,
+  scrim: 'rgba(15, 17, 21, 0.75)',
+  dock: 'rgba(15, 17, 21, 0.92)',
+  dockBorder: 'rgba(255, 255, 255, 0.08)',
   shimmer: 'rgba(255, 255, 255, 0.08)',
 };
 
-/** Spacing scale in px (DESIGN.md section 5). */
+/** Spacing scale in px: 8px rhythm, 4px only inside badges and icon gaps (DESIGN.md section 4). */
 export const spacing = {
   xs: 4,
   sm: 8,
@@ -108,35 +156,119 @@ export const spacing = {
   huge: 56,
 } as const;
 
+/** Radii (DESIGN.md section 4). sm/md/lg/xl are kept for older components. */
 export const radius = {
+  badge: 6,
   sm: 8,
+  thumb: 12,
   md: 12,
+  button: 14,
+  input: 14,
   lg: 16,
+  card: 20,
   xl: 24,
+  sheet: 24,
   pill: 999,
 } as const;
 
 export const layout = {
-  /** Content column cap on desktop. */
+  /** Admin content column cap on desktop. */
   maxContentWidth: 1120,
   /** Forms and reading screens use a narrower column inside the content area. */
-  maxFormWidth: 640,
-  /** Sign-in and sign-up card column. */
+  maxFormWidth: 720,
+  /** Sign-in and sign-up column. */
   maxAuthWidth: 480,
-  /** At or above this width the sidebar replaces the bottom tab bar. */
+  /** Student and canteen mobile column on screens at least `columnBreakpoint` wide. */
+  /** Width of bottom sheets on wide screens. */
+  columnWidth: 480,
+  /** Tablet starts here: content is centered with a capped width and the bottom bar stays. */
+  columnBreakpoint: 768,
+  /** Content caps: tablet (768 to 1023), account/settings page, narrow centered cards (Kode). */
+  tabletContentWidth: 840,
+  accountMaxWidth: 640,
+  /** Two-column forms on desktop (photo | fields, form | preview). */
+  formWideWidth: 960,
+  narrowMaxWidth: 560,
+  /** Auth split layout: width of the brand panel next to the form at wideBreakpoint. */
+  authFormWidth: 480,
+  /** At or above this width the admin sidebar replaces the bottom bar. */
   wideBreakpoint: 1024,
   sidebarWidth: 240,
-  gutter: 16,
+  /** Admin side panel (right) and dialog widths. */
+  panelWidth: 480,
+  dialogWidth: 440,
+  /** Screen side margin and card padding. */
+  gutter: 20,
+  cardPadding: 16,
+  gap: 12,
   minTouchTarget: 44,
-  buttonHeight: 48,
-  inputHeight: 48,
+  /** Primary buttons: 52 on mobile, 48 on admin desktop. */
+  buttonHeight: 52,
+  buttonHeightCompact: 48,
+  inputHeight: 50,
+  chipHeight: 36,
   iconSize: 22,
   /** Icon scale (default 22 above). */
   icon: { xs: 14, sm: 16, md: 18, lg: 20, xl: 28 },
   switchTrack: { width: 48, height: 28, thumb: 20 },
   thumbSize: 56,
+  /** Row thumbnails in the daily log. */
+  thumbSm: 48,
+  /** Menu item cards in the create-offer picker. */
+  menuCardWidth: 168,
+  /** Bottom bar content height and the raised center button of the canteen bar. */
+  bottomBarHeight: 64,
+  fabSize: 56,
+  /** Quick action icon box on the canteen Beranda. */
+  quickActionIcon: 44,
+  stepperButtonSm: 36,
+  /** Avatar in order rows. */
+  avatarRow: 44,
+  /** Thin progress bar. */
+  progressHeight: 8,
+  fabRaise: 18,
+  avatar: { sm: 32, md: 44, lg: 64 },
+  /** Weekly activity bars (Dampak): chart height and bar width. */
+  weekBarsHeight: 120,
+  weekBarWidth: 28,
+  /** One box of the 8-character code input. */
+  codeBox: { width: 34, height: 52 },
+  /** Semicircle notches of the ticket card. */
+  notch: 20,
+  quickAction: 64,
+  cartButton: 40,
+  /** Brand badge on the sign-in hero. */
+  authBadge: 84,
+  /** Detail screen photo height. */
+  detailHero: 280,
+  /** Detail photo height on desktop (photo beside the details). */
+  detailHeroWide: 420,
+  /** Round overlay buttons on photos (back). */
+  overlayButton: 40,
+  stepperButton: 44,
+  tableRowMin: 64,
+  /** Admin: height of the fading gradient behind the page title, icon tiles, charts, wide dialog. */
+  adminBandHeight: 140,
+  iconTile: 40,
+  iconTileLg: 48,
+  adminThumb: 80,
+  adminChartHeight: 176,
+  adminBarWidth: 40,
+  adminBarMin: 8,
+  barTrack: 12,
+  dialogWideWidth: 520,
+  adminSummaryMin: 220,
+  adminProfileAvatar: 64,
+  /** Dialog and panel content never grow taller than this share of the screen. */
+  maxSheetHeight: '90%',
+  /** Field border width, resting and focused. */
+  fieldBorder: 1.5,
+  /** Listing card photo ratio (16:10). */
+  listingPhotoRatio: 1.6,
   /** Stat tiles wrap below this width. */
   statTileMin: 150,
+  /** Smallest cell of two-up grids (order tickets, menu rows, prediction cards, impact cards). */
+  gridCellMin: 420,
   /** Offer cards: the grid adds a column for every this many px of width. */
   listingCardMin: 300,
   /** Header title column wraps under its action below this width. */
@@ -146,6 +278,8 @@ export const layout = {
   hairline: 1,
   /** Countdown pills turn to the urgency color below this many minutes. */
   urgentMinutes: 30,
+  /** "Segera berakhir" filter: ends within this many minutes. */
+  endingSoonMinutes: 60,
 } as const;
 
 /** Opacity steps for interaction states. */
@@ -171,6 +305,7 @@ export const motion = {
 
 /** Loaded font files, keyed by weight. Names must match the keys given to useFonts. */
 export const fontFiles = {
+  regular: 'PlusJakartaSans_400Regular',
   medium: 'PlusJakartaSans_500Medium',
   semibold: 'PlusJakartaSans_600SemiBold',
   bold: 'PlusJakartaSans_700Bold',
@@ -180,6 +315,7 @@ export const fontFiles = {
 export type FontWeightKey = keyof typeof fontFiles;
 
 const weightValue = {
+  regular: '400',
   medium: '500',
   semibold: '600',
   bold: '700',
@@ -195,18 +331,35 @@ type TypeSpec = {
   tabular?: boolean;
 };
 
-/** Type scale (DESIGN.md section 4). `label` is a project extension for form labels and chips. */
-export const typeScale = {
-  display: { size: 32, line: 38, weight: 'extrabold', tabular: true },
-  title1: { size: 24, line: 30, weight: 'extrabold' },
-  title2: { size: 20, line: 26, weight: 'bold' },
-  title3: { size: 17, line: 24, weight: 'bold' },
-  body: { size: 15, line: 22, weight: 'medium' },
-  bodyStrong: { size: 15, line: 22, weight: 'bold' },
-  label: { size: 14, line: 20, weight: 'semibold' },
-  caption: { size: 13, line: 18, weight: 'semibold' },
-  micro: { size: 11, line: 14, weight: 'bold', letterSpacing: 0.4, upper: true },
+const typeSpecs = {
+  metricXl: { size: 34, line: 40, weight: 'extrabold', letterSpacing: -0.68, tabular: true },
+  metricLg: { size: 28, line: 34, weight: 'bold', letterSpacing: -0.28, tabular: true },
+  titleLg: { size: 20, line: 26, weight: 'bold', letterSpacing: -0.2 },
+  titleMd: { size: 17, line: 22, weight: 'semibold' },
+  body: { size: 15, line: 21, weight: 'regular' },
+  bodyMedium: { size: 15, line: 21, weight: 'medium' },
+  /** Buttons: bold 15px. */
+  bodyStrong: { size: 15, line: 21, weight: 'bold' },
+  labelMd: { size: 13, line: 17, weight: 'semibold' },
+  labelSm: { size: 12, line: 16, weight: 'medium' },
+  captionXs: { size: 11, line: 14, weight: 'semibold', letterSpacing: 0.22 },
+  /** Pickup code: metric-xl with wide letter spacing. */
   code: { size: 34, line: 40, weight: 'extrabold', letterSpacing: 6, tabular: true },
+} as const satisfies Record<string, TypeSpec>;
+
+/**
+ * Type scale (DESIGN.md section 3). The old names (display, title1, ...) stay as aliases of the new
+ * ones while older components are rebuilt; do not use them in new code.
+ */
+export const typeScale = {
+  ...typeSpecs,
+  display: typeSpecs.metricXl,
+  title1: typeSpecs.metricLg,
+  title2: typeSpecs.titleLg,
+  title3: typeSpecs.titleMd,
+  label: typeSpecs.labelMd,
+  caption: typeSpecs.labelMd,
+  micro: { ...typeSpecs.captionXs, upper: true },
 } as const satisfies Record<string, TypeSpec>;
 
 export type TypeStyleName = keyof typeof typeScale;
@@ -238,10 +391,35 @@ export function buildTypography(fontsLoaded: boolean): Record<TypeStyleName, Tex
   return Object.fromEntries(entries) as Record<TypeStyleName, TextStyleToken>;
 }
 
-/** Elevation: light uses a soft two-layer shadow; dark uses a 1px border instead (DESIGN.md section 5). */
+/**
+ * Elevation (DESIGN.md section 5). Cards are flat: light has no border or shadow, dark a hairline.
+ * `floating` is for the ONE floating summary card per screen (and sheets in dark).
+ */
 export const elevation = {
-  light: {
-    boxShadow: '0px 1px 2px rgba(13, 27, 54, 0.06), 0px 8px 24px rgba(13, 27, 54, 0.06)',
-  },
+  light: {},
   dark: { borderWidth: 1, borderColor: darkColors.border },
 } as const;
+
+export const floating = {
+  light: { boxShadow: '0 10px 25px -5px rgba(11, 31, 92, 0.08)' },
+  dark: {
+    boxShadow: '0 4px 20px -2px rgba(0, 0, 0, 0.45)',
+    borderWidth: 1,
+    borderColor: darkColors.border,
+  },
+} as const;
+
+/** Upward shadow of the bottom bar (light only; dark separates with the hairline). */
+export const barShadow = {
+  light: { boxShadow: '0 -8px 24px rgba(11, 31, 92, 0.06)' },
+  dark: {},
+} as const;
+
+/** Shadow of the raised center button of the canteen bar. */
+export const fabShadow = {
+  light: '0 8px 16px rgba(31, 79, 216, 0.35)',
+  dark: '0 4px 20px -2px rgba(0, 0, 0, 0.45)',
+} as const;
+
+/** Web-only blur for the dock, bars and the scrim (ignored where unsupported). */
+export const blur = { dock: 'blur(12px)', scrim: 'blur(12px)' } as const;

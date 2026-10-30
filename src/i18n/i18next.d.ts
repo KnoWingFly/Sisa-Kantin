@@ -1,11 +1,11 @@
 import 'i18next';
 
-import type id from './id.json';
+import type { idResource } from './resources';
 
 // Type-checks translation keys against the Indonesian (default) resource file.
 declare module 'i18next' {
   interface CustomTypeOptions {
     defaultNS: 'translation';
-    resources: { translation: typeof id };
+    resources: { translation: typeof idResource };
   }
 }

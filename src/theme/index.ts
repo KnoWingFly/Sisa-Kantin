@@ -17,3 +17,4 @@ export {
   type ThemePreference,
 } from './preference';
 export { useAppFonts } from './fonts';
+export { webBlur } from './web';
