@@ -3,6 +3,7 @@ import type { PropsWithChildren } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import { useNotificationsRealtime } from '@/features/notifications/useNotificationsRealtime';
 import { useBreakpoint } from '@/lib/useBreakpoint';
 import { makeStyles } from '@/theme';
 
@@ -30,6 +31,7 @@ export function RoleShell({ role, children }: PropsWithChildren<{ role: 'student
   const styles = useStyles();
   const { breakpoint } = useBreakpoint();
   const pathname = usePathname();
+  useNotificationsRealtime();
   if (breakpoint !== 'desktop') return <View style={styles.full}>{children}</View>;
 
   const base = `/${role}`;
@@ -37,20 +39,67 @@ export function RoleShell({ role, children }: PropsWithChildren<{ role: 'student
     role === 'student'
       ? [
           { key: 'home', label: t('nav.home'), icon: 'house', href: '/student', prefix: base },
-          { key: 'orders', label: t('nav.orders'), icon: 'ticket', href: '/student/orders', prefix: `${base}/orders` },
-          { key: 'impact', label: t('nav.impact'), icon: 'leaf', href: '/student/impact', prefix: `${base}/impact` },
-          { key: 'settings', label: t('nav.account'), icon: 'user', href: '/student/settings', prefix: `${base}/settings` },
+          {
+            key: 'orders',
+            label: t('nav.orders'),
+            icon: 'ticket',
+            href: '/student/orders',
+            prefix: `${base}/orders`,
+          },
+          {
+            key: 'impact',
+            label: t('nav.impact'),
+            icon: 'leaf',
+            href: '/student/impact',
+            prefix: `${base}/impact`,
+          },
+          {
+            key: 'settings',
+            label: t('nav.account'),
+            icon: 'user',
+            href: '/student/settings',
+            prefix: `${base}/settings`,
+          },
         ]
       : [
           { key: 'home', label: t('nav.home'), icon: 'house', href: '/canteen', prefix: base },
-          { key: 'log', label: t('nav.dailyLog'), icon: 'clipboard-list', href: '/canteen/log', prefix: `${base}/log` },
-          { key: 'confirm', label: t('nav.confirm'), icon: 'hash', href: '/canteen/confirm', prefix: `${base}/confirm` },
-          { key: 'menu', label: t('nav.menu'), icon: 'utensils', href: '/canteen/menu', prefix: `${base}/menu` },
-          { key: 'settings', label: t('nav.account'), icon: 'user', href: '/canteen/settings', prefix: `${base}/settings` },
+          {
+            key: 'log',
+            label: t('nav.dailyLog'),
+            icon: 'clipboard-list',
+            href: '/canteen/log',
+            prefix: `${base}/log`,
+          },
+          {
+            key: 'offers',
+            label: t('nav.offers'),
+            icon: 'tag',
+            href: '/canteen/offers',
+            prefix: `${base}/offers`,
+          },
+          {
+            key: 'confirm',
+            label: t('nav.confirm'),
+            icon: 'hash',
+            href: '/canteen/confirm',
+            prefix: `${base}/confirm`,
+          },
+          {
+            key: 'menu',
+            label: t('nav.menu'),
+            icon: 'utensils',
+            href: '/canteen/menu',
+            prefix: `${base}/menu`,
+          },
+          {
+            key: 'settings',
+            label: t('nav.account'),
+            icon: 'user',
+            href: '/canteen/settings',
+            prefix: `${base}/settings`,
+          },
         ];
-  const matches = defs.filter(
-    (d) => pathname === d.prefix || pathname.startsWith(`${d.prefix}/`),
-  );
+  const matches = defs.filter((d) => pathname === d.prefix || pathname.startsWith(`${d.prefix}/`));
   const activeKey = (matches.sort((a, b) => b.prefix.length - a.prefix.length)[0] ?? defs[0])?.key;
   const items: SideItem[] = defs.map((d) => ({
     key: d.key,

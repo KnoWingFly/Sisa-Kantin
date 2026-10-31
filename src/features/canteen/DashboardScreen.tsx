@@ -22,6 +22,7 @@ import {
   StatusChip,
 } from '@/components';
 import { useSession } from '@/features/auth/SessionProvider';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { useNow } from '@/hooks/useNow';
 import { useBreakpoint } from '@/lib/useBreakpoint';
 import { formatCount, formatDate, formatRupiah } from '@/lib/format';
@@ -96,7 +97,10 @@ export function DashboardScreen() {
         eyebrow={formatDate(todayJakarta(nowMs), i18n.language)}
         title={canteen.data?.name ?? t('nav.home')}
         action={
-          <StatusChip label={t('canteen.status.active')} tone="success" icon="circle-check" />
+          <View style={styles.headerActions}>
+            <StatusChip label={t('canteen.status.active')} tone="success" icon="circle-check" />
+            <NotificationBell tone="hero" />
+          </View>
         }
       >
         {canteen.data?.location ? (
@@ -306,6 +310,7 @@ function OrderRow({ order, nowMs }: { order: CanteenOrder; nowMs: number }) {
 }
 
 const useStyles = makeStyles((t) => ({
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   bodyWide: { flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing.xl },
   col: { gap: t.spacing.lg },
   colMain: { flex: 1.2, minWidth: 0 },
