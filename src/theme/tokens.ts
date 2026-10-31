@@ -62,9 +62,25 @@ export type ColorTokens = {
   dockBorder: string;
   /** Skeleton shimmer highlight. */
   shimmer: string;
+  /** QR code tile: dark modules on white in BOTH themes so it scans in dark mode. */
+  qrInk: string;
+  qrPaper: string;
+  /** Camera scanner overlay: dimmed surround and the framed square. */
+  scannerShade: string;
+  scannerFrame: string;
 };
 
-const gradient = { heroFrom: '#0B1F5C', heroTo: '#1F4FD8', onHero: '#FFFFFF', onHeroMuted: '#DCE6FF',
+const qr = {
+  qrInk: '#0D1B36',
+  qrPaper: '#FFFFFF',
+  scannerShade: 'rgba(0, 0, 0, 0.55)',
+  scannerFrame: '#FFFFFF',
+} as const;
+const gradient = {
+  heroFrom: '#0B1F5C',
+  heroTo: '#1F4FD8',
+  onHero: '#FFFFFF',
+  onHeroMuted: '#DCE6FF',
   heroTile: 'rgba(255, 255, 255, 0.16)',
   heroDot: '#34D399',
 } as const;
@@ -100,6 +116,7 @@ export const lightColors: ColorTokens = {
   disabledBg: '#E2E8F0',
   disabledText: '#64748B',
   ...gradient,
+  ...qr,
   scrim: 'rgba(13, 27, 54, 0.5)',
   dock: 'rgba(244, 247, 254, 0.92)',
   dockBorder: 'rgba(13, 27, 54, 0.04)',
@@ -137,6 +154,7 @@ export const darkColors: ColorTokens = {
   disabledBg: '#222631',
   disabledText: '#6B7280',
   ...gradient,
+  ...qr,
   scrim: 'rgba(15, 17, 21, 0.75)',
   dock: 'rgba(15, 17, 21, 0.92)',
   dockBorder: 'rgba(255, 255, 255, 0.08)',
@@ -276,6 +294,16 @@ export const layout = {
   focusRingWidth: 2,
   focusRingOffset: 2,
   hairline: 1,
+  /** QR on the ticket: module area and the white quiet zone around it. */
+  qrSize: 168,
+  qrQuietZone: 16,
+  /** Scanner modal: side of the framed square and its border width. */
+  scannerBox: 240,
+  scannerBorder: 3,
+  /** Notification badge on the bell (min width / height). */
+  badgeSize: 18,
+  /** Admin sales bars: the track height. */
+  salesBar: 8,
   /** Countdown pills turn to the urgency color below this many minutes. */
   urgentMinutes: 30,
   /** "Segera berakhir" filter: ends within this many minutes. */

@@ -56,6 +56,7 @@ export { categoryIcon } from './categoryIcon';
 export { Chip } from './Chip';
 export { CODE_LENGTH, CodeInput, normalizeCode } from './CodeInput';
 export { CountUp } from './CountUp';
+export { ConsumeByChip } from './ConsumeByChip';
 export { CountdownPill, countdownUrgency, type CountdownUrgency } from './CountdownPill';
 export { DataTable, type DataColumn } from './DataTable';
 export { Dialog } from './Dialog';

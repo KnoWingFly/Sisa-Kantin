@@ -58,10 +58,16 @@ export function BottomBar(props: NavProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const items = useNavItems(props);
+  // Six equal tabs (canteen) need the compact label size and less side padding to fit at 360px.
+  const dense = items.length > 5;
   return (
     <View style={styles.barContainer}>
       <View
-        style={[styles.bar, { paddingBottom: Math.max(insets.bottom, theme.spacing.xs) }]}
+        style={[
+          styles.bar,
+          dense ? styles.barDense : null,
+          { paddingBottom: Math.max(insets.bottom, theme.spacing.xs) },
+        ]}
         role="tablist"
       >
         {items.map((item) => {
@@ -74,12 +80,16 @@ export function BottomBar(props: NavProps) {
               accessibilityLabel={item.label}
               accessibilityState={{ selected: item.focused }}
               onPress={item.onPress}
-              style={styles.item}
+              style={[styles.item, dense ? styles.itemDense : null]}
               testID={`tab-${item.name}`}
             >
               {isFab ? (
                 <View style={styles.fab}>
-                  <Icon name={props.icons[item.name] ?? 'circle-alert'} size="xl" color="onPrimary" />
+                  <Icon
+                    name={props.icons[item.name] ?? 'circle-alert'}
+                    size="xl"
+                    color="onPrimary"
+                  />
                 </View>
               ) : (
                 <Icon
@@ -89,7 +99,7 @@ export function BottomBar(props: NavProps) {
                 />
               )}
               <AppText
-                variant="labelSm"
+                variant={dense ? 'captionXs' : 'labelSm'}
                 color={item.focused || isFab ? 'primaryText' : 'textMuted'}
                 numberOfLines={1}
                 style={[item.focused ? styles.activeLabel : null, isFab ? styles.fabLabel : null]}
@@ -202,7 +212,9 @@ const useStyles = makeStyles((t) => ({
     ...t.barShadow,
     ...webBlur('dock'),
   },
+  barDense: { paddingHorizontal: t.spacing.xs },
   itemWrap: { flex: 1, minWidth: 0 },
+  itemDense: { marginHorizontal: 0 },
   // Padding keeps the keyboard focus ring inside the bar so it is never clipped.
   item: {
     alignItems: 'center',

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
-import { Icon, PressableScale } from '@/components';
+import { Button, Icon, PressableScale } from '@/components';
 import { makeStyles } from '@/theme';
 
 import {
@@ -22,21 +22,41 @@ export type ImageDropzoneProps = {
   disabled?: boolean;
 };
 
-/** Native: choose from the photo library (no camera capture), then resize and re-encode. */
+/** Native: choose from the photo library or take a photo with the camera, then resize and re-encode. */
 export function ImageDropzone({ value, onChange, disabled = false }: ImageDropzoneProps) {
   const styles = useStyles();
   const { t } = useTranslation();
   const [error, setError] = useState<PhotoErrorKey | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function pick() {
+  async function pick(source: 'library' | 'camera') {
     setError(null);
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 1,
-      exif: false,
-      allowsMultipleSelection: false,
-    });
+    let result: ImagePicker.ImagePickerResult;
+    if (source === 'camera') {
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permission.granted) {
+        setError('photo.errors.cameraDenied');
+        return;
+      }
+      try {
+        result = await ImagePicker.launchCameraAsync({
+          mediaTypes: ['images'],
+          quality: 1,
+          exif: false,
+        });
+      } catch {
+        // No camera on this device (emulator, some tablets).
+        setError('photo.errors.noCamera');
+        return;
+      }
+    } else {
+      result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 1,
+        exif: false,
+        allowsMultipleSelection: false,
+      });
+    }
     const asset = result.canceled ? null : result.assets[0];
     if (!asset) return;
     const type = asset.mimeType ?? guessImageType(asset.fileName ?? asset.uri);
@@ -75,7 +95,7 @@ export function ImageDropzone({ value, onChange, disabled = false }: ImageDropzo
   return (
     <View style={styles.wrap}>
       <PressableScale
-        onPress={() => void pick()}
+        onPress={() => void pick('library')}
         disabled={disabled || busy}
         accessibilityRole="button"
         accessibilityLabel={t('photo.choose')}
@@ -86,6 +106,15 @@ export function ImageDropzone({ value, onChange, disabled = false }: ImageDropzo
         <Text style={styles.title}>{t('photo.choose')}</Text>
         <Text style={styles.hint}>{t('photo.hintNative')}</Text>
       </PressableScale>
+      <Button
+        label={t('photo.takePhoto')}
+        icon="camera"
+        variant="secondary"
+        onPress={() => void pick('camera')}
+        disabled={disabled || busy}
+        block
+        testID="photo-camera"
+      />
       {error ? (
         <Text style={styles.error} role="alert" testID="photo-error">
           {t(error)}

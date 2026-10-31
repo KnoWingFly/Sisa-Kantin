@@ -18,7 +18,12 @@ export const MAX_DIMENSION = 1280;
 const JPEG_QUALITY = 0.7;
 
 export type PhotoErrorKey =
-  'photo.errors.type' | 'photo.errors.tooLarge' | 'photo.errors.processing' | 'photo.errors.upload';
+  | 'photo.errors.type'
+  | 'photo.errors.tooLarge'
+  | 'photo.errors.processing'
+  | 'photo.errors.upload'
+  | 'photo.errors.cameraDenied'
+  | 'photo.errors.noCamera';
 
 /** A photo that has been resized and re-encoded on the device, ready to upload. */
 export type PreparedPhoto = { uri: string; width: number; height: number };
