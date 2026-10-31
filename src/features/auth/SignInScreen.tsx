@@ -55,6 +55,7 @@ export function SignInScreen() {
         <TextField
           label={t('auth.login')}
           leftIcon="id-card"
+          placeholder={t('auth.placeholders.login')}
           value={login}
           onChangeText={setLogin}
           autoCapitalize="none"
@@ -68,6 +69,7 @@ export function SignInScreen() {
           ref={passwordRef}
           label={t('auth.password')}
           leftIcon="lock"
+          placeholder={t('auth.placeholders.password')}
           value={password}
           onChangeText={setPassword}
           secureTextEntry
@@ -77,6 +79,15 @@ export function SignInScreen() {
           error={fieldErrors.password ? t(fieldErrors.password) : undefined}
           testID="sign-in-password"
         />
+        <View style={styles.forgotRow}>
+          <Button
+            label={t('auth.forgot.link')}
+            variant="link"
+            size="compact"
+            onPress={() => router.push('/forgot-password')}
+            testID="sign-in-forgot"
+          />
+        </View>
         {formError ? (
           <AppText color="danger" role="alert" accessibilityLiveRegion="polite">
             {formError}
@@ -103,6 +114,7 @@ export function SignInScreen() {
 
 const useStyles = makeStyles((t) => ({
   form: { gap: t.spacing.md },
+  forgotRow: { alignItems: 'flex-end', marginTop: -t.spacing.sm },
   notice: {
     backgroundColor: t.colors.urgencySoft,
     borderRadius: t.radius.md,

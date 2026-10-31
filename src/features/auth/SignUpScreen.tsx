@@ -5,6 +5,7 @@ import { View, type TextInputInstance } from 'react-native';
 
 import { AppText, Button, TextField } from '@/components';
 import i18n, { isAppLanguage } from '@/i18n';
+import { webRouteUrl } from '@/config/web';
 import { supabase } from '@/lib/supabase';
 import { makeStyles } from '@/theme';
 
@@ -48,6 +49,8 @@ export function SignUpScreen() {
         email: parsed.data.email,
         password: parsed.data.password,
         options: {
+          // The confirmation link opens a page that says the email is confirmed and to go back.
+          emailRedirectTo: webRouteUrl('/auth-confirmed'),
           data: {
             display_name: parsed.data.displayName,
             preferred_language: isAppLanguage(i18n.language) ? i18n.language : 'id',
@@ -80,6 +83,7 @@ export function SignUpScreen() {
       <View style={styles.form}>
         <TextField
           label={t('auth.displayName')}
+          placeholder={t('auth.placeholders.displayName')}
           leftIcon="user"
           value={displayName}
           onChangeText={setDisplayName}
@@ -93,6 +97,7 @@ export function SignUpScreen() {
         <TextField
           ref={emailRef}
           label={t('auth.email')}
+          placeholder={t('auth.placeholders.email')}
           leftIcon="mail"
           value={email}
           onChangeText={setEmail}
@@ -108,6 +113,7 @@ export function SignUpScreen() {
         <TextField
           ref={passwordRef}
           label={t('auth.password')}
+          placeholder={t('auth.placeholders.newPassword')}
           leftIcon="lock"
           value={password}
           onChangeText={setPassword}

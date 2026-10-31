@@ -168,6 +168,9 @@ function RootNavigator() {
       <Stack.Protected guard={access.admin}>
         <Stack.Screen name="admin" />
       </Stack.Protected>
+      {/* Email link landing pages: reachable signed in or not. */}
+      <Stack.Screen name="reset-password" options={{ title: t('auth.reset.title') }} />
+      <Stack.Screen name="auth-confirmed" options={{ title: t('auth.confirmed.title') }} />
       <Stack.Screen name="+not-found" options={{ title: t('notFound.title') }} />
     </Stack>
   );

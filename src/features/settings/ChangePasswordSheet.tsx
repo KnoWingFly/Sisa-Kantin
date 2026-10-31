@@ -12,19 +12,29 @@ export const NEW_PASSWORD_MIN = 10;
 
 type Props = { visible: boolean; onClose: () => void; onChanged: () => void };
 
-/** "Ubah kata sandi": new password and confirmation, saved with supabase.auth.updateUser. */
+/**
+ * "Ubah kata sandi": the current password first (checked by signing in again with it), then the new
+ * password and its confirmation, saved with supabase.auth.updateUser.
+ */
 export function ChangePasswordSheet({ visible, onClose, onChanged }: Props) {
   const { t } = useTranslation();
   const styles = useStyles();
+  const [current, setCurrent] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
-  const [fieldError, setFieldError] = useState<{ password?: string; confirm?: string }>({});
+  const [fieldError, setFieldError] = useState<{
+    current?: string;
+    password?: string;
+    confirm?: string;
+  }>({});
+  const newRef = useRef<TextInputInstance>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const confirmRef = useRef<TextInputInstance>(null);
 
   function close() {
     // Passwords never outlive the sheet.
+    setCurrent('');
     setPassword('');
     setConfirm('');
     setFieldError({});
@@ -35,13 +45,31 @@ export function ChangePasswordSheet({ visible, onClose, onChanged }: Props) {
   async function submit() {
     if (saving) return;
     setFormError(null);
-    const errors: { password?: string; confirm?: string } = {};
+    const errors: { current?: string; password?: string; confirm?: string } = {};
+    if (current === '') errors.current = t('settings.currentPasswordRequired');
     if (password.length < NEW_PASSWORD_MIN) errors.password = t('settings.passwordMin');
+    else if (password === current) errors.password = t('settings.passwordSameAsCurrent');
     if (confirm !== password) errors.confirm = t('settings.passwordMismatch');
     setFieldError(errors);
-    if (errors.password || errors.confirm) return;
+    if (errors.current || errors.password || errors.confirm) return;
     setSaving(true);
     try {
+      // Re-authenticate: a stolen, still-open session alone must not be able to change the password.
+      const { data: userData } = await supabase.auth.getUser();
+      const email = userData.user?.email;
+      if (!email) {
+        setFormError(t('errors.UNAUTHENTICATED'));
+        return;
+      }
+      const check = await supabase.auth.signInWithPassword({ email, password: current });
+      if (check.error) {
+        if (check.error.code === 'invalid_credentials') {
+          setFieldError({ current: t('settings.currentPasswordWrong') });
+        } else {
+          setFormError(authErrorText(t, check.error));
+        }
+        return;
+      }
       const { error } = await supabase.auth.updateUser({ password });
       if (error) {
         setFormError(authErrorText(t, error));
@@ -76,7 +104,21 @@ export function ChangePasswordSheet({ visible, onClose, onChanged }: Props) {
       }
     >
       <TextField
+        label={t('settings.currentPassword')}
+        value={current}
+        onChangeText={setCurrent}
+        secureTextEntry
+        autoComplete="current-password"
+        returnKeyType="next"
+        onSubmitEditing={() => newRef.current?.focus()}
+        placeholder={t('settings.currentPasswordPlaceholder')}
+        error={fieldError.current}
+        testID="password-current"
+      />
+      <TextField
+        ref={newRef}
         label={t('settings.newPassword')}
+        placeholder={t('settings.newPasswordPlaceholder')}
         value={password}
         onChangeText={setPassword}
         secureTextEntry
@@ -90,6 +132,7 @@ export function ChangePasswordSheet({ visible, onClose, onChanged }: Props) {
       <TextField
         ref={confirmRef}
         label={t('settings.confirmPassword')}
+        placeholder={t('settings.confirmPasswordPlaceholder')}
         value={confirm}
         onChangeText={setConfirm}
         secureTextEntry
