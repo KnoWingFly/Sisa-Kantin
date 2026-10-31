@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { APP_TIME_ZONE } from '@/lib/format';
+import { jakartaDate, jakartaInstant } from '@/lib/format';
 
 /** Mirrors create_listing in the database (which stays the authority). */
 export const MIN_DEADLINE_MINUTES = 10;
@@ -15,6 +15,8 @@ export type ListingFormErrorKey =
   | 'createListing.errors.priceTooHigh'
   | 'createListing.errors.deadline'
   | 'createListing.errors.deadlineRange'
+  | 'createListing.errors.deadlineAfterConsumeBy'
+  | 'createListing.errors.cookedAt'
   | 'createListing.errors.textTooLong';
 
 const intText = z
@@ -23,7 +25,8 @@ const intText = z
   .regex(/^\d{1,8}$/)
   .transform(Number);
 
-export function listingFormSchema(normalPrice: number, nowMs: number) {
+/** consumeBy: the "Habiskan sebelum" time; the pickup deadline may not pass it (DB rule too). */
+export function listingFormSchema(normalPrice: number, nowMs: number, consumeBy?: Date | null) {
   return z
     .object({
       menuItemId: z.uuid({ message: 'createListing.errors.menuItem' }),
@@ -56,6 +59,12 @@ export function listingFormSchema(normalPrice: number, nowMs: number) {
           path: ['deadline'],
           message: 'createListing.errors.deadlineRange',
         });
+      } else if (consumeBy && ms > consumeBy.getTime()) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['deadline'],
+          message: 'createListing.errors.deadlineAfterConsumeBy',
+        });
       }
     });
 }
@@ -73,6 +82,7 @@ const KNOWN = new Set<string>(
   Object.values(FIELD_FALLBACK).concat([
     'createListing.errors.priceTooHigh',
     'createListing.errors.deadlineRange',
+    'createListing.errors.deadlineAfterConsumeBy',
   ]),
 );
 
@@ -95,17 +105,35 @@ export function deadlineFromClock(text: string, nowMs: number): Date | null {
   const hours = Number(match[1]);
   const minutes = Number(match[2]);
   if (hours > 23 || minutes > 59) return null;
-  const ymd = new Intl.DateTimeFormat('en-CA', {
-    timeZone: APP_TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date(nowMs));
-  const hh = String(hours).padStart(2, '0');
-  const mm = String(minutes).padStart(2, '0');
   // Jakarta is UTC+7 all year (no daylight saving).
-  const today = new Date(`${ymd}T${hh}:${mm}:00+07:00`);
+  const today = jakartaInstant(jakartaDate(nowMs), hours, minutes);
   return today.getTime() > nowMs ? today : new Date(today.getTime() + 24 * 3_600_000);
+}
+
+/**
+ * Typed discount price: digits only, and never the normal price or more. Returns null when the
+ * keystroke would reach the normal price, so the field keeps its previous value.
+ */
+export function discountPriceInput(text: string, normalPrice: number): string | null {
+  const digits = text.replace(/\D/g, '').slice(0, 8);
+  if (digits !== '' && normalPrice > 0 && Number(digits) >= normalPrice) return null;
+  return digits;
+}
+
+/** "HH:MM" cooking time: today in Jakarta, or yesterday when that time is still ahead. */
+export function cookedFromClock(text: string, nowMs: number): Date | null {
+  const match = /^(\d{1,2})[.:](\d{2})$/.exec(text.trim());
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return null;
+  const today = jakartaInstant(jakartaDate(nowMs), hours, minutes);
+  return today.getTime() <= nowMs + 5 * 60_000 ? today : new Date(today.getTime() - 24 * 3_600_000);
+}
+
+/** "Habiskan sebelum" = cooked at + the menu item's shelf life. */
+export function consumeByFrom(cookedAt: Date, shelfLifeHours: number): Date {
+  return new Date(cookedAt.getTime() + shelfLifeHours * 3_600_000);
 }
 
 /** Quick-pick deadlines, rounded up to the next 5 minutes. */

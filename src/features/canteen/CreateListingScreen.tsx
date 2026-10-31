@@ -10,6 +10,7 @@ import {
   Button,
   Card,
   Chip,
+  ConsumeByChip,
   EmptyState,
   ErrorState,
   Icon,
@@ -23,7 +24,14 @@ import {
   TextField,
 } from '@/components';
 import { useSession } from '@/features/auth/SessionProvider';
-import { discountPercent, formatCount, formatRupiah, formatTime } from '@/lib/format';
+import {
+  discountPercent,
+  formatCount,
+  formatRupiah,
+  formatTime,
+  groupDigitsInput,
+  PRICE_INPUT_MAX_LENGTH,
+} from '@/lib/format';
 import { rpcErrorKey, rpcErrorText } from '@/lib/rpcErrors';
 import { useBreakpoint } from '@/lib/useBreakpoint';
 import { makeStyles, useTheme } from '@/theme';
@@ -39,6 +47,9 @@ import {
   type MenuItem,
 } from './api';
 import {
+  consumeByFrom,
+  discountPriceInput,
+  cookedFromClock,
   deadlineFromClock,
   deadlineFromNow,
   listingFormErrors,
@@ -111,6 +122,10 @@ export function CreateListingScreen() {
   const [errors, setErrors] = useState<Partial<Record<string, ListingFormErrorKey>>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [priceCapped, setPriceCapped] = useState(false);
+  // "Dimasak pukul": null means "now" (the time the screen opened) until the canteen types a time.
+  const [openedAt] = useState(currentTime);
+  const [cookedText, setCookedText] = useState<string | null>(null);
   // A ref, not state: two taps in one frame must not publish two offers.
   const inFlight = useRef(false);
 
@@ -139,6 +154,9 @@ export function CreateListingScreen() {
   const price = /^\d{1,8}$/.test(priceText) ? Number(priceText) : null;
   const normal = selected?.normal_price ?? 0;
   const savingsPercent = price !== null && selected ? discountPercent(normal, price) : 0;
+  const cookedAt = cookedText === null ? new Date(openedAt) : cookedFromClock(cookedText, openedAt);
+  const consumeBy =
+    selected && cookedAt ? consumeByFrom(cookedAt, selected.shelf_life_hours) : null;
 
   function selectItem(item: MenuItem) {
     setMenuItemId(item.id);
@@ -160,7 +178,11 @@ export function CreateListingScreen() {
   async function submit(now: number) {
     if (submitting || inFlight.current || !selected) return;
     setSubmitError(null);
-    const parsed = listingFormSchema(selected.normal_price, now).safeParse({
+    if (!cookedAt || !consumeBy) {
+      setErrors({ cookedAt: 'createListing.errors.cookedAt' });
+      return;
+    }
+    const parsed = listingFormSchema(selected.normal_price, now, consumeBy).safeParse({
       menuItemId: selected.id,
       quantity: String(quantity),
       discountPrice: priceText,
@@ -176,7 +198,7 @@ export function CreateListingScreen() {
     inFlight.current = true;
     setSubmitting(true);
     try {
-      await createListing(parsed.data);
+      await createListing({ ...parsed.data, cookedAt, consumeBy });
       void queryClient.invalidateQueries({ queryKey: ['canteen'] });
       void queryClient.invalidateQueries({ queryKey: ['listings'] });
       router.replace('/canteen');
@@ -397,17 +419,24 @@ export function CreateListingScreen() {
                 </View>
                 <TextField
                   label={t('createListing.priceLabel')}
+                  placeholder={t('createListing.pricePlaceholder')}
                   prefix="Rp"
-                  value={priceText}
-                  onChangeText={(text) => setPriceInput(text.replace(/\D/g, ''))}
+                  value={groupDigitsInput(priceText)}
+                  onChangeText={(text) => {
+                    const next = discountPriceInput(text, normal);
+                    setPriceCapped(next === null);
+                    if (next !== null) setPriceInput(next);
+                  }}
                   keyboardType="number-pad"
                   inputMode="numeric"
-                  maxLength={8}
+                  maxLength={PRICE_INPUT_MAX_LENGTH}
                   helper={t('createListing.normalPrice', { price: formatRupiah(normal) })}
                   error={
-                    errors.discountPrice
-                      ? t(errors.discountPrice, { normal: formatRupiah(normal) })
-                      : undefined
+                    priceCapped
+                      ? t('createListing.errors.priceTooHigh', { normal: formatRupiah(normal) })
+                      : errors.discountPrice
+                        ? t(errors.discountPrice, { normal: formatRupiah(normal) })
+                        : undefined
                   }
                   testID="listing-price"
                 />
@@ -427,6 +456,37 @@ export function CreateListingScreen() {
           </Section>
 
           <Section number={4} title={t('createListing.step4')}>
+            <View style={styles.timesRow}>
+              <View style={styles.timeField}>
+                <TextField
+                  label={t('createListing.cookedAt')}
+                  value={cookedText ?? formatTime(new Date(openedAt).toISOString(), i18n.language)}
+                  onChangeText={setCookedText}
+                  placeholder={t('createListing.clockPlaceholder')}
+                  inputMode="numeric"
+                  maxLength={5}
+                  error={
+                    errors.cookedAt || (cookedText !== null && !cookedAt)
+                      ? t('createListing.errors.cookedAt')
+                      : undefined
+                  }
+                  testID="listing-cooked-at"
+                />
+              </View>
+              <View style={styles.timeField}>
+                <AppText variant="labelMd">{t('createListing.consumeBy')}</AppText>
+                {consumeBy ? (
+                  <ConsumeByChip iso={consumeBy.toISOString()} testID="listing-consume-by" />
+                ) : (
+                  <AppText color="textMuted">{t('createListing.consumeByPending')}</AppText>
+                )}
+              </View>
+            </View>
+            {selected ? (
+              <AppText variant="labelSm" color="textMuted">
+                {t('createListing.consumeByHelper', { count: selected.shelf_life_hours })}
+              </AppText>
+            ) : null}
             <View style={styles.chips}>
               {QUICK_DEADLINES.map(({ minutes, key }) => (
                 <Chip
@@ -490,6 +550,7 @@ export function CreateListingScreen() {
                 normalPrice={normal}
                 discountPrice={price}
                 deadline={deadline?.toISOString()}
+                consumeBy={consumeBy?.toISOString()}
                 available={quantity}
               />
             </View>
@@ -598,6 +659,8 @@ const useStyles = makeStyles((t) => ({
     backgroundColor: t.colors.scrim,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
+  timesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.md },
+  timeField: { flex: 1, minWidth: t.layout.gridCellMin / 2, gap: t.spacing.sm },
   chipWrap: { alignItems: 'flex-start', gap: t.spacing.xs },
   preview: {
     flexDirection: 'row',

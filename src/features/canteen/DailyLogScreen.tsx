@@ -1,9 +1,20 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { EmptyState, ErrorState, Screen, Skeleton } from '@/components';
+import {
+  AppText,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Icon,
+  Screen,
+  Skeleton,
+} from '@/components';
 import { useSession } from '@/features/auth/SessionProvider';
+import { useNow } from '@/hooks/useNow';
 import { formatDate } from '@/lib/format';
 import { rpcErrorText } from '@/lib/rpcErrors';
 import { makeStyles, useTheme } from '@/theme';
@@ -19,7 +30,9 @@ export function DailyLogScreen() {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const canteenId = useSession().profile?.canteen_id ?? null;
-  const date = todayJakarta();
+  // Re-evaluated every 30 s: at 00:00 WIB the date changes and the form (keyed by date) starts fresh.
+  const nowMs = useNow(30_000);
+  const date = todayJakarta(nowMs);
 
   const menu = useQuery({
     queryKey: canteenKeys.menu,
@@ -33,14 +46,40 @@ export function DailyLogScreen() {
   });
 
   const activeItems = menu.data?.filter((item) => item.is_active) ?? [];
+  const activeIds = new Set(activeItems.map((item) => item.id));
+  // Saved logs only: the bulk screen reads leftovers from the database, not unsaved rows.
+  const withLeftover = (logs.data ?? []).filter(
+    (log) => log.leftover > 0 && activeIds.has(log.menu_item_id),
+  ).length;
 
   const header = (
-    <PlainHeader
-      eyebrow={t('dailyLog.eyebrow')}
-      title={formatDate(date, i18n.language)}
-      documentTitle={t('dailyLog.title')}
-      hint={t('dailyLog.hint')}
-    />
+    <>
+      <PlainHeader
+        eyebrow={t('dailyLog.eyebrow')}
+        title={formatDate(date, i18n.language)}
+        documentTitle={t('dailyLog.title')}
+        hint={t('dailyLog.hint')}
+      />
+      {withLeftover > 0 ? (
+        <View style={styles.bulk}>
+          <Card tone="soft">
+            <View style={styles.bulkRow}>
+              <Icon name="tag" size="md" color="primaryText" />
+              <AppText variant="labelMd" style={styles.flex}>
+                {t('dailyLog.bulkHint', { count: withLeftover })}
+              </AppText>
+              <Button
+                label={t('dailyLog.bulkAction')}
+                icon="zap"
+                size="compact"
+                onPress={() => router.push('/canteen/listing/bulk')}
+                testID="log-bulk-offers"
+              />
+            </View>
+          </Card>
+        </View>
+      ) : null}
+    </>
   );
 
   if (menu.isSuccess && logs.isSuccess && activeItems.length > 0) {
@@ -90,4 +129,7 @@ export function DailyLogScreen() {
 
 const useStyles = makeStyles((t) => ({
   body: { paddingHorizontal: t.layout.gutter, paddingVertical: t.spacing.lg, gap: t.spacing.md },
+  bulk: { paddingHorizontal: t.layout.gutter, paddingTop: t.spacing.md },
+  bulkRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: t.spacing.sm },
+  flex: { flex: 1, minWidth: t.layout.headerTitleMin },
 }));

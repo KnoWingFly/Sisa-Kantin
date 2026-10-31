@@ -6,6 +6,7 @@ import { makeStyles } from '@/theme';
 
 import { AppText } from './AppText';
 import { Badge } from './Badge';
+import { ConsumeByChip } from './ConsumeByChip';
 import { CountdownPill } from './CountdownPill';
 import { Icon } from './Icon';
 import { PhotoThumb } from './PhotoThumb';
@@ -23,6 +24,8 @@ export type ListingCardProps = {
   discountPrice: number;
   /** ISO deadline for the countdown pill. Omit to hide the pill (previews). */
   deadline?: string;
+  /** ISO "Habiskan sebelum" time (the canteen's own limit); omit to hide the chip. */
+  consumeBy?: string;
   available: number;
   /** Opens the detail screen; omit for a non-interactive preview. */
   onPress?: () => void;
@@ -43,6 +46,7 @@ export function ListingCard({
   normalPrice,
   discountPrice,
   deadline,
+  consumeBy,
   available,
   onPress,
   testID,
@@ -92,6 +96,7 @@ export function ListingCard({
         </View>
         <StatusChip label={stockText} tone={soldOut ? 'neutral' : 'urgency'} />
       </View>
+      {consumeBy ? <ConsumeByChip iso={consumeBy} /> : null}
       <View style={styles.priceRow}>
         <View style={styles.shrink}>
           <PriceTag normalPrice={normalPrice} discountPrice={discountPrice} hideBadge />
@@ -104,7 +109,7 @@ export function ListingCard({
   );
   if (!onPress) {
     return (
-      <View style={styles.card} testID={testID}>
+      <View style={[styles.card, soldOut ? styles.soldOut : null]} testID={testID}>
         {body}
       </View>
     );
@@ -116,7 +121,7 @@ export function ListingCard({
       accessibilityLabel={a11y}
       accessibilityHint={t('common.viewDetail')}
       onPress={onPress}
-      style={styles.card}
+      style={[styles.card, soldOut ? styles.soldOut : null]}
       testID={testID}
     >
       {body}
@@ -134,11 +139,31 @@ const useStyles = makeStyles((t) => ({
     ...t.elevation,
   },
   photo: { borderRadius: t.radius.lg },
-  discount: { position: 'absolute', top: t.spacing.sm + t.spacing.xs / 2, left: t.spacing.sm + t.spacing.xs / 2 },
-  countdown: { position: 'absolute', top: t.spacing.sm + t.spacing.xs / 2, right: t.spacing.sm + t.spacing.xs / 2 },
-  titleRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: t.spacing.sm },
+  // Sold out: the whole card is muted (the "Habis" chip still says why).
+  soldOut: { opacity: t.opacity.disabled, backgroundColor: t.colors.surfaceAlt },
+  discount: {
+    position: 'absolute',
+    top: t.spacing.sm + t.spacing.xs / 2,
+    left: t.spacing.sm + t.spacing.xs / 2,
+  },
+  countdown: {
+    position: 'absolute',
+    top: t.spacing.sm + t.spacing.xs / 2,
+    right: t.spacing.sm + t.spacing.xs / 2,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: t.spacing.sm,
+  },
   row: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.xs },
-  priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.spacing.md },
+  priceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: t.spacing.md,
+  },
   shrink: { flexShrink: 1, minWidth: 0 },
   cart: {
     width: t.layout.cartButton,

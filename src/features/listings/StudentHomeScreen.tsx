@@ -19,6 +19,7 @@ import {
   StatusChip,
   Skeleton,
 } from '@/components';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { useSession } from '@/features/auth/SessionProvider';
 import { fetchMyImpact, impactKeys } from '@/features/impact/api';
 import { campus } from '@/config/campus';
@@ -64,10 +65,15 @@ export function StudentHomeScreen() {
     refetchInterval: 60_000,
   });
 
-  const shown =
+  const [availableOnly, setAvailableOnly] = useState(false);
+  const filtered =
     filter.kind === 'soon' && listings.data
       ? endingSoon(listings.data, now, theme.layout.endingSoonMinutes)
       : (listings.data ?? []);
+  // Sold-out offers stay visible (greyed) but sink to the end; "Masih tersedia" hides them.
+  const shown = filtered
+    .filter((l) => !availableOnly || l.quantity_available > 0)
+    .sort((a, b) => Number(a.quantity_available === 0) - Number(b.quantity_available === 0));
 
   const columns = gridColumns(gridWidth, theme.layout.listingCardMin);
   const cardWidth =
@@ -101,6 +107,7 @@ export function StudentHomeScreen() {
               </AppText>
             </View>
           </View>
+          <NotificationBell tone="hero" />
           {profile ? (
             <Pressable
               onPress={() => router.navigate('/student/settings')}
@@ -191,6 +198,14 @@ export function StudentHomeScreen() {
             selected={isSelected({ kind: 'soon' })}
             onPress={() => setFilter({ kind: 'soon' })}
             testID="filter-soon"
+          />
+          <Chip
+            label={t('student.filterAvailable')}
+            icon="circle-check"
+            role="checkbox"
+            selected={availableOnly}
+            onPress={() => setAvailableOnly((v) => !v)}
+            testID="filter-available"
           />
         </ScrollView>
 

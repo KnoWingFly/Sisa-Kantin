@@ -62,24 +62,20 @@ export function Stepper({
     if (Number.isFinite(parsed)) onChange(Math.min(max, Math.max(min, parsed)));
   }
 
-  return (
-    <View
-      style={[styles.row, fieldLabel ? styles.field : null, large ? styles.largeRow : null]}
-      accessibilityLabel={label}
-      testID={testID}
-    >
-      {fieldLabel ? (
-        <AppText variant="captionXs" color="textMuted" style={styles.fieldLabel} numberOfLines={1}>
-          {fieldLabel}
-        </AppText>
-      ) : null}
+  const controls = (
+    <>
       <PressableScale
         accessibilityRole="button"
         accessibilityLabel={decreaseLabel ?? t('common.decrease', { label })}
         accessibilityState={{ disabled: !canDec }}
         disabled={!canDec}
         onPress={() => onChange(Math.max(min, value - 1))}
-        style={[styles.button, fieldLabel ? styles.buttonField : null, large ? styles.buttonLarge : null, !canDec ? styles.off : null]}
+        style={[
+          styles.button,
+          fieldLabel ? styles.buttonField : null,
+          large ? styles.buttonLarge : null,
+          !canDec ? styles.off : null,
+        ]}
         testID={testID ? `${testID}-dec` : undefined}
       >
         <Icon name="minus" color="primaryText" />
@@ -130,11 +126,38 @@ export function Stepper({
         accessibilityState={{ disabled: !canInc }}
         disabled={!canInc}
         onPress={() => onChange(Math.min(max, value + 1))}
-        style={[styles.button, fieldLabel ? styles.buttonField : null, large ? styles.buttonLarge : null, !canInc ? styles.off : null]}
+        style={[
+          styles.button,
+          fieldLabel ? styles.buttonField : null,
+          large ? styles.buttonLarge : null,
+          !canInc ? styles.off : null,
+        ]}
         testID={testID ? `${testID}-inc` : undefined}
       >
         <Icon name="plus" color="primaryText" />
       </PressableScale>
+    </>
+  );
+
+  // Field variant: the caption sits on its own line above the controls, so it is never cut off.
+  if (fieldLabel) {
+    return (
+      <View style={styles.field} accessibilityLabel={label} testID={testID}>
+        <AppText variant="labelSm" color="textMuted" style={styles.fieldLabel}>
+          {fieldLabel}
+        </AppText>
+        <View style={[styles.row, styles.fieldRow]}>{controls}</View>
+      </View>
+    );
+  }
+
+  return (
+    <View
+      style={[styles.row, large ? styles.largeRow : null]}
+      accessibilityLabel={label}
+      testID={testID}
+    >
+      {controls}
     </View>
   );
 }
@@ -151,13 +174,16 @@ const useStyles = makeStyles((t) => ({
   },
   field: {
     flex: 1,
-    minWidth: 0,
+    alignItems: 'center',
+    minWidth: t.layout.statTileMin,
+    gap: t.spacing.xs / 2,
     paddingHorizontal: t.spacing.sm,
     paddingVertical: t.spacing.xs,
     borderRadius: t.radius.md,
     backgroundColor: t.colors.surfaceAlt,
   },
-  fieldLabel: { flexShrink: 1, marginRight: 'auto' },
+  fieldLabel: { textAlign: 'center' },
+  fieldRow: { justifyContent: 'center' },
   buttonField: {
     width: t.layout.stepperButtonSm,
     height: t.layout.stepperButtonSm,
