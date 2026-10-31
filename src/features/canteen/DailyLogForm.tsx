@@ -55,10 +55,11 @@ export function DailyLogForm({ header, items, existing, onSave }: DailyLogFormPr
   const [toast, setToast] = useState<string | null>(null);
 
   function set(itemId: string, patch: Partial<NonNullable<Row>>) {
-    setRows((current) => ({
-      ...current,
-      [itemId]: { produced: 0, sold: 0, ...current[itemId], ...patch },
-    }));
+    setRows((current) => {
+      const next = { produced: 0, sold: 0, ...current[itemId], ...patch };
+      // Terjual can never exceed Dibuat (the database rejects it too).
+      return { ...current, [itemId]: { ...next, sold: Math.min(next.sold, next.produced) } };
+    });
     setToast(null);
   }
 
@@ -70,7 +71,9 @@ export function DailyLogForm({ header, items, existing, onSave }: DailyLogFormPr
   });
   const invalid = changed.some((item) => {
     const row = rows[item.id];
-    return row ? rowError({ produced: String(row.produced), sold: String(row.sold) }) !== null : false;
+    return row
+      ? rowError({ produced: String(row.produced), sold: String(row.sold) }) !== null
+      : false;
   });
 
   async function save() {
@@ -114,7 +117,11 @@ export function DailyLogForm({ header, items, existing, onSave }: DailyLogFormPr
   const footer = (
     <View style={styles.dock}>
       <View style={styles.dockText}>
-        <AppText variant="labelMd" color={changed.length > 0 ? 'urgency' : 'success'} testID="log-unsaved">
+        <AppText
+          variant="labelMd"
+          color={changed.length > 0 ? 'urgency' : 'success'}
+          testID="log-unsaved"
+        >
           {changed.length > 0
             ? t('dailyLog.unsaved', { count: changed.length })
             : t('dailyLog.allSaved')}
@@ -151,7 +158,9 @@ export function DailyLogForm({ header, items, existing, onSave }: DailyLogFormPr
         {toast ? <Toast message={toast} tone="success" onHide={() => setToast(null)} /> : null}
         {items.map((item, index) => {
           const row = rows[item.id] ?? null;
-          const err = row ? rowError({ produced: String(row.produced), sold: String(row.sold) }) : null;
+          const err = row
+            ? rowError({ produced: String(row.produced), sold: String(row.sold) })
+            : null;
           return (
             <FadeIn key={item.id} index={index}>
               <Card testID={`log-row-${item.id}`}>
@@ -193,7 +202,7 @@ export function DailyLogForm({ header, items, existing, onSave }: DailyLogFormPr
                     label={t('dailyLog.soldFor', { item: item.name })}
                     value={row?.sold ?? 0}
                     min={0}
-                    max={MAX_COUNT}
+                    max={Math.min(MAX_COUNT, row?.produced ?? 0)}
                     onChange={(sold) => set(item.id, { sold })}
                     testID={`log-sold-${item.id}`}
                   />
@@ -218,7 +227,7 @@ const useStyles = makeStyles((t) => ({
   thumb: { width: t.layout.thumbSm, height: t.layout.thumbSm },
   name: { flex: 1, minWidth: 0 },
   divider: { height: t.layout.hairline, backgroundColor: t.colors.borderInput, opacity: 0.25 },
-  steppers: { flexDirection: 'row', gap: t.spacing.sm },
+  steppers: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
   dock: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
   dockText: { flex: 1, minWidth: 0, gap: t.spacing.xs / 2 },
 }));
