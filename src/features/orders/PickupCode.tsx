@@ -2,14 +2,19 @@ import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import QRCode from 'react-native-qrcode-svg';
 
 import { AppText, Button } from '@/components';
 import { formatPickupCode } from '@/lib/format';
-import { makeStyles } from '@/theme';
+import { makeStyles, useTheme } from '@/theme';
 
-/** Pickup code as large text in two groups of four (no QR), with the cashier hint and a copy action. */
+/**
+ * Pickup code as large text in two groups of four plus a QR whose payload is exactly the code
+ * string. The QR sits on a white tile with a quiet zone in both themes, so it scans in dark mode.
+ */
 export function PickupCode({ code }: { code: string }) {
   const styles = useStyles();
+  const theme = useTheme();
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
 
@@ -27,6 +32,22 @@ export function PickupCode({ code }: { code: string }) {
       <AppText variant="labelMd" color="textMuted" align="center">
         {t('orders.showCodeLabel')}
       </AppText>
+      <View
+        style={styles.qrTile}
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={t('orders.qrA11y')}
+        testID="pickup-qr"
+      >
+        <QRCode
+          value={code}
+          size={theme.layout.qrSize}
+          color={theme.colors.qrInk}
+          backgroundColor={theme.colors.qrPaper}
+          quietZone={theme.layout.qrQuietZone}
+          ecl="M"
+        />
+      </View>
       <View style={styles.code}>
         <AppText
           variant="code"
@@ -54,6 +75,12 @@ export function PickupCode({ code }: { code: string }) {
 
 const useStyles = makeStyles((t) => ({
   box: { gap: t.spacing.md },
+  qrTile: {
+    alignSelf: 'center',
+    borderRadius: t.radius.thumb,
+    overflow: 'hidden',
+    backgroundColor: t.colors.qrPaper,
+  },
   code: {
     alignItems: 'center',
     paddingVertical: t.spacing.md,

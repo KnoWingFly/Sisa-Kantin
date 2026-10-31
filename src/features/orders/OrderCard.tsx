@@ -5,6 +5,7 @@ import { View } from 'react-native';
 
 import {
   AppText,
+  ConsumeByChip,
   PressableScale,
   Button,
   Dialog,
@@ -98,6 +99,7 @@ export function OrderTicket({ order, extra }: { order: MyOrder; extra?: OrderExt
                 })}
               </AppText>
             </View>
+            {order.consume_by ? <ConsumeByChip iso={order.consume_by} /> : null}
           </>
         }
         bottom={
@@ -187,7 +189,12 @@ const useStyles = makeStyles((t) => ({
   flex: { flex: 1, minWidth: 0 },
   head: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   whereRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.xs },
-  cancel: { alignSelf: 'center', minHeight: t.layout.minTouchTarget, justifyContent: 'center', paddingHorizontal: t.spacing.lg },
+  cancel: {
+    alignSelf: 'center',
+    minHeight: t.layout.minTouchTarget,
+    justifyContent: 'center',
+    paddingHorizontal: t.spacing.lg,
+  },
   rowThumb: { width: t.layout.avatar.md, height: t.layout.avatar.md },
   rowTitle: { fontWeight: t.type.bodyStrong.fontWeight },
   rowEnd: { alignItems: 'flex-end', gap: t.spacing.xs },

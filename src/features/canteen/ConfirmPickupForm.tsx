@@ -1,23 +1,16 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
-import {
-  AppText,
-  Button,
-  Card,
-  CodeInput,
-  Icon,
-  StatusChip,
-  useMotionEnabled,
-} from '@/components';
+import { AppText, Button, Card, CodeInput, Icon, StatusChip, useMotionEnabled } from '@/components';
 import { formatRupiah } from '@/lib/format';
 import { rpcErrorCode, rpcErrorText } from '@/lib/rpcErrors';
 import { makeStyles } from '@/theme';
 
 import type { PickupPreview, PickupResult } from './api';
 import { isValidPickupCode } from './pickupCode';
+import { QrScannerModal } from './QrScannerModal';
 
 type ConfirmPickupFormProps = {
   /** Read-only look at the order (preview_pickup). */
@@ -26,7 +19,12 @@ type ConfirmPickupFormProps = {
   confirm: (code: string) => Promise<PickupResult>;
 };
 
-const SHOWN_ERRORS = ['INVALID_CODE', 'ALREADY_PICKED_UP', 'DEADLINE_PASSED', 'INVALID_STATUS'] as const;
+const SHOWN_ERRORS = [
+  'INVALID_CODE',
+  'ALREADY_PICKED_UP',
+  'DEADLINE_PASSED',
+  'INVALID_STATUS',
+] as const;
 
 /**
  * Two steps: the canteen types the student's code, "Cek kode" shows the order, "Tandai sudah
@@ -42,8 +40,11 @@ export function ConfirmPickupForm({ preview, confirm }: ConfirmPickupFormProps) 
   const [error, setError] = useState<string | null>(null);
   const [order, setOrder] = useState<PickupPreview | null>(null);
   const [done, setDone] = useState<PickupResult | null>(null);
+  const [scanning, setScanning] = useState(false);
   // Refs, not state: two taps (or Enter + tap) in one frame must send one request.
   const inFlight = useRef(false);
+  // Native phones only: on web and desktop staff type the code.
+  const canScan = Platform.OS !== 'web';
 
   function fail(e: unknown) {
     const known = rpcErrorCode(e);
@@ -54,17 +55,17 @@ export function ConfirmPickupForm({ preview, confirm }: ConfirmPickupFormProps) 
     );
   }
 
-  async function check() {
+  async function check(value: string = code) {
     if (checking || inFlight.current) return;
     setError(null);
-    if (!isValidPickupCode(code)) {
+    if (!isValidPickupCode(value)) {
       setError(t('confirm.errors.format'));
       return;
     }
     inFlight.current = true;
     setChecking(true);
     try {
-      setOrder(await preview(code));
+      setOrder(await preview(value));
     } catch (e) {
       fail(e);
     } finally {
@@ -89,6 +90,20 @@ export function ConfirmPickupForm({ preview, confirm }: ConfirmPickupFormProps) 
     }
   }
 
+  /** A scan only fills the code and previews it; staff still confirm the handover. */
+  function onScanned(data: string) {
+    setScanning(false);
+    const scanned = data.replace(/\s+/g, '').toUpperCase();
+    setOrder(null);
+    setDone(null);
+    if (!isValidPickupCode(scanned)) {
+      setError(t('confirm.errors.format'));
+      return;
+    }
+    setCode(scanned);
+    void check(scanned);
+  }
+
   function reset() {
     setCode('');
     setOrder(null);
@@ -111,7 +126,13 @@ export function ConfirmPickupForm({ preview, confirm }: ConfirmPickupFormProps) 
         <AppText variant="metricLg" align="center" testID="confirm-due">
           {formatRupiah(done.total_due)}
         </AppText>
-        <Button label={t('confirm.next')} variant="secondary" onPress={reset} block testID="confirm-next" />
+        <Button
+          label={t('confirm.next')}
+          variant="secondary"
+          onPress={reset}
+          block
+          testID="confirm-next"
+        />
       </Card>
     );
   }
@@ -157,7 +178,28 @@ export function ConfirmPickupForm({ preview, confirm }: ConfirmPickupFormProps) 
           block
           testID="confirm-check"
         />
+        {canScan ? (
+          <Button
+            label={t('confirm.scan')}
+            icon="scan-qr-code"
+            variant="secondary"
+            onPress={() => {
+              setError(null);
+              setScanning(true);
+            }}
+            disabled={checking || delivering}
+            block
+            testID="confirm-scan"
+          />
+        ) : null}
       </Card>
+      {canScan ? (
+        <QrScannerModal
+          visible={scanning}
+          onClose={() => setScanning(false)}
+          onScanned={onScanned}
+        />
+      ) : null}
       {order ? (
         <Card style={styles.form} testID="confirm-order">
           <View style={styles.resultHead}>

@@ -11,7 +11,9 @@ import { makeStyles, useTheme } from '@/theme';
 import { canteenKeys, confirmPickup, fetchCanteenOrders, previewPickup } from './api';
 import { ConfirmPickupForm } from './ConfirmPickupForm';
 import { effectiveStatus } from './orderView';
+import { PickupHistory } from './PickupHistory';
 import { PlainHeader } from './PlainHeader';
+import { usePickupBroadcast } from './usePickupBroadcast';
 
 /** Kode (DESIGN.md section 11, screen 12): type the code, check it, hand the food over. */
 export function ConfirmPickupScreen() {
@@ -21,6 +23,7 @@ export function ConfirmPickupScreen() {
   const queryClient = useQueryClient();
   const canteenId = useSession().profile?.canteen_id ?? null;
   const nowMs = useNow(30_000);
+  const announcePickup = usePickupBroadcast(canteenId);
   const orders = useQuery({
     queryKey: canteenKeys.orders,
     queryFn: () => fetchCanteenOrders(canteenId as string),
@@ -38,7 +41,12 @@ export function ConfirmPickupScreen() {
   const count = (n: number) => formatCount(n, i18n.language);
 
   return (
-    <Screen padded={false} safeTop={false} cap={theme.layout.narrowMaxWidth} testID="canteen-confirm">
+    <Screen
+      padded={false}
+      safeTop={false}
+      cap={theme.layout.narrowMaxWidth}
+      testID="canteen-confirm"
+    >
       <PlainHeader title={t('confirm.title')} hint={t('confirm.hint')} />
       <View style={styles.body}>
         <ConfirmPickupForm
@@ -46,6 +54,7 @@ export function ConfirmPickupScreen() {
           confirm={async (code) => {
             const result = await confirmPickup(code);
             void queryClient.invalidateQueries({ queryKey: ['canteen'] });
+            announcePickup();
             return result;
           }}
         />
@@ -60,6 +69,7 @@ export function ConfirmPickupScreen() {
             { label: t('confirm.todayExpired'), value: count(expired) },
           ]}
         />
+        <PickupHistory />
       </View>
     </Screen>
   );
