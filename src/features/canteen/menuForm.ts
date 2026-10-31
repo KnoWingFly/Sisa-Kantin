@@ -10,22 +10,32 @@ export type MenuFormField = 'name' | 'price' | 'category' | 'description';
 export type MenuFormInput = {
   name: string;
   price: string;
+  /** menu_categories.id */
   category: string;
+  /** "Tahan sampai (jam)", 1 to 24. */
+  shelfLifeHours: number;
   description: string;
   isActive: boolean;
 };
 
+/** Same range as the database CHECK on menu_items.shelf_life_hours. */
+export const SHELF_LIFE_MIN = 1;
+export const SHELF_LIFE_MAX = 24;
+export const SHELF_LIFE_DEFAULT = 4;
+/** Same rules as add_menu_category. */
+export const CATEGORY_NAME_MIN = 2;
+export const CATEGORY_NAME_MAX = 24;
+
 /** Same cap as the database CHECK on menu_items.description. */
 export const MENU_DESCRIPTION_MAX = 200;
 
-/** Category chips of the menu form. `value` is what is stored (data), `key` the i18n label. */
-export const MENU_CATEGORIES = [
-  { value: 'Nasi', key: 'nasi' },
-  { value: 'Mie', key: 'mie' },
-  { value: 'Sayur', key: 'sayur' },
-  { value: 'Minuman', key: 'minuman' },
-  { value: 'Camilan', key: 'camilan' },
-] as const;
+/** Default category slugs (seeded for every canteen); labels are i18n keys menu.categories.<slug>. */
+export const DEFAULT_CATEGORY_SLUGS = ['nasi', 'mie', 'sayur', 'minuman', 'camilan'] as const;
+export type DefaultCategorySlug = (typeof DEFAULT_CATEGORY_SLUGS)[number];
+
+export function isDefaultSlug(slug: string | null | undefined): slug is DefaultCategorySlug {
+  return (DEFAULT_CATEGORY_SLUGS as readonly string[]).includes(slug ?? '');
+}
 
 // Descriptions may contain line breaks, but no other control characters and no runs of blank lines.
 const UNSAFE_MULTILINE =
@@ -53,11 +63,8 @@ const schema = z.object({
         .min(1, { message: 'menu.errors.price' })
         .max(10_000_000, { message: 'menu.errors.price' }),
     ),
-  category: z
-    .string()
-    .trim()
-    .max(60, { message: 'menu.errors.category' })
-    .refine((v) => !UNSAFE_CHARS.test(v), { message: 'menu.errors.category' }),
+  category: z.uuid({ message: 'menu.errors.category' }),
+  shelfLifeHours: z.number().int().min(SHELF_LIFE_MIN).max(SHELF_LIFE_MAX),
   description: z
     .string()
     .transform((v) => v.replace(/\r\n?/g, '\n').trim())
@@ -87,13 +94,14 @@ export function parseMenuForm(
   | { ok: false; errors: Partial<Record<MenuFormField, MenuFormErrorKey>> } {
   const parsed = schema.safeParse(input);
   if (parsed.success) {
-    const { name, price, category, description, isActive } = parsed.data;
+    const { name, price, category, shelfLifeHours, description, isActive } = parsed.data;
     return {
       ok: true,
       value: {
         name,
         normal_price: price,
-        category,
+        category_id: category,
+        shelf_life_hours: shelfLifeHours,
         description: description === '' ? null : description,
         is_active: isActive,
       },

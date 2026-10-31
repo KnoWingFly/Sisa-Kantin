@@ -9,7 +9,9 @@ import {
   Button,
   Card,
   Chip,
+  Dialog,
   Icon,
+  IconButton,
   categoryIcon,
   EmptyState,
   ErrorState,
@@ -25,10 +27,18 @@ import {
 } from '@/components';
 import { useSession } from '@/features/auth/SessionProvider';
 import { formatRupiah } from '@/lib/format';
-import { rpcErrorText } from '@/lib/rpcErrors';
+import { rpcErrorCode, rpcErrorText } from '@/lib/rpcErrors';
 import { makeStyles, useTheme } from '@/theme';
 
-import { canteenKeys, fetchCanteen, fetchMenu, setMenuItemActive, type MenuItem } from './api';
+import {
+  canteenKeys,
+  deleteMenuItem,
+  fetchCanteen,
+  fetchMenu,
+  setMenuItemActive,
+  type MenuItem,
+} from './api';
+import { categoryLabel } from './CategoryPicker';
 
 /** Menu (DESIGN.md section 11, screen 09): search, category chips and one row per item. */
 export function MenuScreen() {
@@ -54,6 +64,19 @@ export function MenuScreen() {
     mutationFn: ({ id, active }: { id: string; active: boolean }) => setMenuItemActive(id, active),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['canteen'] }),
   });
+  const [deleting, setDeleting] = useState<MenuItem | null>(null);
+  const remove = useMutation({
+    mutationFn: (id: string) => deleteMenuItem(id),
+    onSuccess: () => {
+      setDeleting(null);
+      void queryClient.invalidateQueries({ queryKey: ['canteen'] });
+    },
+  });
+  const removeError = remove.isError
+    ? rpcErrorCode(remove.error) === 'MENU_HAS_ACTIVE_LISTING'
+      ? t('menu.deleteBlocked')
+      : rpcErrorText(t, remove.error)
+    : null;
 
   const items = menu.data ?? [];
   const activeCount = items.filter((i) => i.is_active).length;
@@ -121,7 +144,12 @@ export function MenuScreen() {
               onPress={() => setCategory(null)}
             />
             {categories.map((c) => (
-              <Chip key={c} label={c} selected={category === c} onPress={() => setCategory(c)} />
+              <Chip
+                key={c}
+                label={categoryLabel(t, c)}
+                selected={category === c}
+                onPress={() => setCategory(c)}
+              />
             ))}
           </ScrollView>
         ) : null}
@@ -167,17 +195,61 @@ export function MenuScreen() {
                 <MenuRow
                   item={item}
                   onToggle={(active) => toggle.mutate({ id: item.id, active })}
+                  onDelete={() => {
+                    remove.reset();
+                    setDeleting(item);
+                  }}
                 />
               </FadeIn>
             ))}
           </ResponsiveGrid>
         )}
       </View>
+      <Dialog
+        visible={deleting !== null}
+        title={t('menu.deleteTitle')}
+        icon="trash-2"
+        iconTone="danger"
+        onClose={() => setDeleting(null)}
+        dismissable={!remove.isPending}
+        footer={
+          <>
+            <Button
+              label={t('common.cancel')}
+              variant="secondary"
+              onPress={() => setDeleting(null)}
+              disabled={remove.isPending}
+            />
+            <Button
+              label={t('menu.deleteConfirm')}
+              variant="danger"
+              onPress={() => deleting && remove.mutate(deleting.id)}
+              loading={remove.isPending}
+              testID="menu-delete-confirm"
+            />
+          </>
+        }
+      >
+        <AppText>{t('menu.deleteMessage', { name: deleting?.name ?? '' })}</AppText>
+        {removeError ? (
+          <AppText color="danger" role="alert" testID="menu-delete-error">
+            {removeError}
+          </AppText>
+        ) : null}
+      </Dialog>
     </Screen>
   );
 }
 
-function MenuRow({ item, onToggle }: { item: MenuItem; onToggle: (active: boolean) => void }) {
+function MenuRow({
+  item,
+  onToggle,
+  onDelete,
+}: {
+  item: MenuItem;
+  onToggle: (active: boolean) => void;
+  onDelete: () => void;
+}) {
   const styles = useStyles();
   const { t } = useTranslation();
   const price = formatRupiah(item.normal_price);
@@ -208,7 +280,7 @@ function MenuRow({ item, onToggle }: { item: MenuItem; onToggle: (active: boolea
             </AppText>
             <AppText variant="body" color="textMuted">
               {item.category
-                ? t('menu.rowMeta', { price, category: item.category })
+                ? t('menu.rowMeta', { price, category: categoryLabel(t, item.category) })
                 : t('menu.rowMetaNoCategory', { price })}
             </AppText>
             {item.is_active ? null : <StatusChip label={t('menu.inactive')} tone="neutral" />}
@@ -220,6 +292,13 @@ function MenuRow({ item, onToggle }: { item: MenuItem; onToggle: (active: boolea
           value={item.is_active}
           onValueChange={onToggle}
           testID={`menu-active-${item.id}`}
+        />
+        <IconButton
+          icon="trash-2"
+          tone="danger"
+          accessibilityLabel={t('menu.deleteA11y', { name: item.name })}
+          onPress={onDelete}
+          testID={`menu-delete-${item.id}`}
         />
       </View>
     </Card>
