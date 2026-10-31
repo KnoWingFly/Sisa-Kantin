@@ -45,8 +45,17 @@
         "expo-image-picker",
         {
           "photosPermission": "Izinkan akses galeri untuk memilih foto makanan / Allow photo library access to choose food photos.",
-          "cameraPermission": false,
+          "cameraPermission": "Izinkan akses kamera untuk memotret foto menu dan memindai QR pesanan / Allow camera access to take menu photos and scan order QR codes.",
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Izinkan akses kamera untuk memindai QR kode pengambilan pesanan / Allow camera access to scan order pickup QR codes.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
         }
       ]
     ],
