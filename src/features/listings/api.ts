@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase';
 
 const LISTING_COLUMNS =
-  'id, title, description, photo_path, quantity_total, quantity_available, discount_price, pickup_deadline, status, is_simulated, canteen_id, canteens!inner(name, location), menu_items!inner(name, normal_price, category)';
+  'id, title, description, photo_path, quantity_total, quantity_available, discount_price, pickup_deadline, consume_by, status, is_simulated, canteen_id, canteens!inner(name, location), menu_items!inner(name, normal_price, category)';
 
 export type Listing = {
   id: string;
@@ -12,6 +12,8 @@ export type Listing = {
   quantity_available: number;
   discount_price: number;
   pickup_deadline: string;
+  /** The canteen's own "Habiskan sebelum" time (always set by the database). */
+  consume_by: string | null;
   status: 'draft' | 'active' | 'closed' | 'expired';
   is_simulated: boolean;
   canteen_id: string;

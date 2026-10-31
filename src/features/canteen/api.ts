@@ -1,16 +1,38 @@
 import type { Database } from '@/lib/database.types';
+import { jakartaDate } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 
 import type { LogEntry } from './dailyLogLogic';
 
 export type MenuItem = Pick<
   Database['public']['Tables']['menu_items']['Row'],
-  'id' | 'name' | 'normal_price' | 'category' | 'is_active' | 'photo_path' | 'description'
+  | 'id'
+  | 'name'
+  | 'normal_price'
+  | 'category'
+  | 'category_id'
+  | 'shelf_life_hours'
+  | 'is_active'
+  | 'photo_path'
+  | 'description'
 >;
+/** The category text is derived from category_id by the database. */
 export type MenuItemInput = Pick<
   MenuItem,
-  'name' | 'normal_price' | 'category' | 'is_active' | 'photo_path' | 'description'
+  | 'name'
+  | 'normal_price'
+  | 'category_id'
+  | 'shelf_life_hours'
+  | 'is_active'
+  | 'photo_path'
+  | 'description'
 >;
+export type MenuCategory = Database['public']['Functions']['canteen_categories']['Returns'][number];
+export type CanteenListing =
+  Database['public']['Functions']['canteen_list_listings']['Returns'][number];
+export type ListingFilter = 'active' | 'history';
+export type PickupHistoryRow =
+  Database['public']['Functions']['canteen_pickup_history']['Returns'][number];
 export type TodayLog = { menu_item_id: string; produced: number; sold: number; leftover: number };
 export type TodaySummary =
   Database['public']['Functions']['get_canteen_today_summary']['Returns'][number];
@@ -41,24 +63,26 @@ export const canteenKeys = {
   info: ['canteen', 'info'] as const,
   orders: ['canteen', 'orders'] as const,
   stored: ['canteen', 'stored-predictions'] as const,
+  categories: ['canteen', 'categories'] as const,
+  listings: (filter: ListingFilter) => ['canteen', 'listings', filter] as const,
+  history: (range: string) => ['canteen', 'pickup-history', range] as const,
 };
+
+const MENU_COLUMNS =
+  'id, name, normal_price, category, category_id, shelf_life_hours, is_active, photo_path, description';
 
 /** Calendar date in Asia/Jakarta as YYYY-MM-DD. */
 export function todayJakarta(nowMs: number = Date.now()): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Jakarta',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date(nowMs));
+  return jakartaDate(nowMs);
 }
 
 /** RLS limits staff to their own canteen; canteenId keeps active items of other canteens out. */
 export async function fetchMenu(canteenId: string): Promise<MenuItem[]> {
   const { data, error } = await supabase
     .from('menu_items')
-    .select('id, name, normal_price, category, is_active, photo_path, description')
+    .select(MENU_COLUMNS)
     .eq('canteen_id', canteenId)
+    .is('deleted_at', null)
     .order('is_active', { ascending: false })
     .order('name');
   if (error) throw error;
@@ -68,8 +92,9 @@ export async function fetchMenu(canteenId: string): Promise<MenuItem[]> {
 export async function fetchMenuItem(id: string): Promise<MenuItem> {
   const { data, error } = await supabase
     .from('menu_items')
-    .select('id, name, normal_price, category, is_active, photo_path, description')
+    .select(MENU_COLUMNS)
     .eq('id', id)
+    .is('deleted_at', null)
     .single();
   if (error) throw error;
   return data;
@@ -82,6 +107,29 @@ export async function createMenuItem(canteenId: string, input: MenuItemInput): P
 
 export async function updateMenuItem(id: string, input: MenuItemInput): Promise<void> {
   const { error } = await supabase.from('menu_items').update(input).eq('id', id);
+  if (error) throw error;
+}
+
+/** Soft delete (MENU_HAS_ACTIVE_LISTING while an open offer uses it). History rows stay. */
+export async function deleteMenuItem(id: string): Promise<void> {
+  const { error } = await supabase.rpc('delete_menu_item', { p_menu_item_id: id });
+  if (error) throw error;
+}
+
+export async function fetchCategories(): Promise<MenuCategory[]> {
+  const { data, error } = await supabase.rpc('canteen_categories');
+  if (error) throw error;
+  return data;
+}
+
+export async function addCategory(name: string): Promise<string> {
+  const { data, error } = await supabase.rpc('add_menu_category', { p_name: name });
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteCategory(id: string): Promise<void> {
+  const { error } = await supabase.rpc('delete_menu_category', { p_category_id: id });
   if (error) throw error;
 }
 
@@ -195,6 +243,8 @@ export async function createListing(input: {
   title: string;
   /** Prefilled from the menu item; '' clears it. The photo always comes from the menu item. */
   description: string;
+  cookedAt: Date;
+  consumeBy: Date;
 }): Promise<string> {
   const { data, error } = await supabase.rpc('create_listing', {
     p_menu_item_id: input.menuItemId,
@@ -203,6 +253,91 @@ export async function createListing(input: {
     p_pickup_deadline: input.deadline.toISOString(),
     p_title: input.title || undefined,
     p_description: input.description,
+    p_cooked_at: input.cookedAt.toISOString(),
+    p_consume_by: input.consumeBy.toISOString(),
+  });
+  if (error) throw error;
+  return data;
+}
+
+export type BulkListingInput = {
+  menuItemId: string;
+  quantity: number;
+  discountPrice: number;
+  deadline: Date;
+  cookedAt: Date;
+  consumeBy: Date;
+};
+
+/**
+ * Publishes several offers in one transaction (create_listings_bulk): all or none. On failure the
+ * error keeps its stable code and hint; `details` holds the failing item's position.
+ */
+export async function createListingsBulk(items: BulkListingInput[]): Promise<string[]> {
+  const { data, error } = await supabase.rpc('create_listings_bulk', {
+    p_items: items.map((item) => ({
+      menu_item_id: item.menuItemId,
+      quantity: item.quantity,
+      discount_price: item.discountPrice,
+      pickup_deadline: item.deadline.toISOString(),
+      cooked_at: item.cookedAt.toISOString(),
+      consume_by: item.consumeBy.toISOString(),
+    })),
+  });
+  if (error) throw error;
+  return data;
+}
+
+/** Position of the failing item in a create_listings_bulk error, if the server named one. */
+export function bulkErrorIndex(error: unknown): number | null {
+  if (typeof error !== 'object' || error === null || !('details' in error)) return null;
+  const details = (error as { details: unknown }).details;
+  return typeof details === 'string' && /^\d+$/.test(details) ? Number(details) : null;
+}
+
+export async function fetchCanteenListings(filter: ListingFilter): Promise<CanteenListing[]> {
+  const { data, error } = await supabase.rpc('canteen_list_listings', { p_filter: filter });
+  if (error) throw error;
+  return data;
+}
+
+export async function updateListing(input: {
+  id: string;
+  discountPrice: number;
+  quantityTotal: number;
+  deadline: Date;
+  cookedAt: Date;
+  consumeBy: Date;
+}): Promise<void> {
+  const { error } = await supabase.rpc('update_listing', {
+    p_listing_id: input.id,
+    p_discount_price: input.discountPrice,
+    p_quantity_total: input.quantityTotal,
+    p_pickup_deadline: input.deadline.toISOString(),
+    p_cooked_at: input.cookedAt.toISOString(),
+    p_consume_by: input.consumeBy.toISOString(),
+  });
+  if (error) throw error;
+}
+
+/** 'deleted' when the offer never had an order, else 'cancelled' (reserved students notified). */
+export async function removeListing(id: string): Promise<'deleted' | 'cancelled'> {
+  const { data, error } = await supabase.rpc('remove_listing', { p_listing_id: id });
+  if (error) throw error;
+  return data === 'deleted' ? 'deleted' : 'cancelled';
+}
+
+export const PICKUP_HISTORY_PAGE = 20;
+
+/** Finished orders since `since`, newest first; `before` pages further back. */
+export async function fetchPickupHistory(
+  since: Date,
+  before: string | null,
+): Promise<PickupHistoryRow[]> {
+  const { data, error } = await supabase.rpc('canteen_pickup_history', {
+    p_since: since.toISOString(),
+    p_limit: PICKUP_HISTORY_PAGE,
+    p_before: before ?? undefined,
   });
   if (error) throw error;
   return data;
