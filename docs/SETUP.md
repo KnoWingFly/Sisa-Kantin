@@ -109,8 +109,7 @@ The push above also applies this migration. It:
 Deploy order:
 
 1. push the migration;
-2. redeploy the `generate-listing-draft` Edge Function (§5c), which now accepts `menu/` paths;
-3. redeploy the web app.
+2. redeploy the web app (the former `generate-listing-draft` step no longer applies; see §5c).
 
 An old web build calls `create_listing` with `p_photo_path` and would fail between steps 1 and 3,
 so do them together.
@@ -159,8 +158,9 @@ must have a `canteen_id`, other roles must not (a database constraint), and a ca
 1. Push the migration `20261103000100_admin.sql` with `npx supabase db push` (adds `canteens.login_id`, the
    audit log, the admin RPCs, `preview_pickup` and the inactive-canteen rules). Existing canteens get a login
    id derived from their name.
-2. Deploy these five Edge Functions, each with `npx supabase functions deploy <name>`: `admin-create-canteen`,
-   `admin-reset-canteen-password`, `admin-set-canteen-active`, `predict-surplus`, `generate-listing-draft`.
+2. Deploy these four Edge Functions, each with `npx supabase functions deploy <name>`: `admin-create-canteen`,
+   `admin-reset-canteen-password`, `admin-set-canteen-active`, `predict-surplus` (`generate-listing-draft` was
+   removed in follow-up 2, §5c).
    The service-role key is injected by the platform; do not set it as a secret. `ALLOWED_ORIGINS` must
    include your Vercel URL, as for the other functions.
 3. **Test the canteen ID login on the HOSTED project.** `canteen.test` works on the local stack but is
@@ -226,7 +226,7 @@ service-role key stays on the server; the function uses it only to store the pre
    npx supabase secrets set ALLOWED_ORIGINS=https://<your-app>.vercel.app
    ```
    Without it, a hosted project sends no CORS allow header, so the browser blocks every call ("Prediksi
-   besok" and "Isi dari foto" then fail with a network error). Only the local stack allows any origin.
+   besok" then fails with a network error). Only the local stack allows any origin.
 3. If your project uses the new API keys and you disabled the legacy JWT-based keys, check in the dashboard
    (Edge Functions > predict-surplus > Details) that JWT verification still applies. The function's own
    `auth.getUser` check applies either way.
@@ -238,39 +238,58 @@ Local development: `npx supabase start` serves functions too. After changing fil
 runtime caches imported modules. `npm run check:functions` type-checks and lints the function with Deno
 (install Deno 2 to run it).
 
-## 5c. Edge Function: generate-listing-draft (AI photo-to-listing)
+## 5c. Manual steps for this update (follow-up 2: AI removed, menus, offers, notifications, QR)
 
-1. Create an API key at https://openrouter.ai (Keys). Free models work with the free router. Never put the
-   key in `.env`, Vercel, or anything starting with `EXPO_PUBLIC_`.
-2. Store it as a Supabase function secret, plus the model (optional; default `openrouter/free`):
-   ```bash
-   npx supabase secrets set OPENROUTER_API_KEY=<your-openrouter-key>
-   ```
-   ```bash
-   npx supabase secrets set OPENROUTER_MODEL=openrouter/free
-   ```
-   To pin a specific vision model, set `OPENROUTER_MODEL` to its id (for example one ending in `:free`).
-3. Deploy:
-   ```bash
-   npx supabase functions deploy generate-listing-draft
-   ```
-   `ALLOWED_ORIGINS` (§5b) applies to this function too.
-4. Smoke test: as canteen staff, open **Menu** → "Ubah" (or "Tambah menu"), add a photo, and press
-   "Isi dari foto (AI)". A draft fills the name, category and description; nothing is saved until you
-   press "Simpan perubahan" (or "Tambah"). Without a key the button shows "Layanan AI sedang tidak
-   tersedia" and the form still saves by hand. Create offer has no photo upload: it uses the menu photo.
+The AI photo draft (`generate-listing-draft`, OpenRouter) is gone. Run these yourself, in this order:
 
-Data note: free models may be run by providers that log or train on inputs. The function sends only the
-photo and the UI language (no names, emails or ids); don't use photos that show people or private notes.
-Each staff account can request 10 drafts per day (`AI_DAILY_LIMIT` in
-`supabase/functions/_shared/ai/listingDraft.ts`).
+1. Push the migrations `20261104000100_followup2.sql`, `20261104000200_bulk_listings.sql` and
+   `20261104000300_sales_overall.sql`:
+   ```bash
+   npx supabase db push
+   ```
+   It adds menu categories, shelf life and soft delete, listing `cooked_at` / `consume_by` / `cancelled_at`,
+   the notifications table and its triggers, the new RPCs and two pg_cron jobs (`pickup-reminders` every
+   5 minutes, `notifications-cleanup` daily), and drops `ai_usage` and `consume_ai_quota`.
+2. Redeploy the changed Edge Function (the statistical predictor stat-v2; it also accepts calls from a local dev
+   server such as `http://localhost:8081`, so `expo start --web` works against the hosted project):
+   ```bash
+   npx supabase functions deploy predict-surplus
+   ```
+3. Delete the remote AI function:
+   ```bash
+   npx supabase functions delete generate-listing-draft
+   ```
+4. Remove the OpenRouter secrets (and delete any local `supabase/functions/.env` entries for them):
+   ```bash
+   npx supabase secrets unset OPENROUTER_API_KEY OPENROUTER_MODEL
+   ```
+5. Redeploy the web app (an old web build calls `create_listing` without `cooked_at` and still works, but
+   does not show the new screens).
+6. Native builds need a rebuild: `expo-camera` (QR scanner) and `react-native-svg` (QR on the ticket) are
+   native modules, and the camera permission texts come from the `expo-camera` and `expo-image-picker`
+   config plugins in `app.json` (the menu form can now take a photo with the camera).
+   An old development build or Expo Go without these modules cannot open the scanner.
+7. Test on a real phone: scan a student's ticket QR from **Kode** > **Pindai QR** (deny the permission once to
+   see the message; manual entry must keep working), and check that notifications arrive in the bell while the
+   app is open (reserve, edit the offer, confirm the pickup; the reminder fires 15 minutes before a deadline).
 
-Local development: put `OPENROUTER_API_KEY=...` in `supabase/functions/.env` (gitignored; create it yourself)
-and serve the functions with it:
+8. Email links (forgot password and sign-up confirmation): in the dashboard, Authentication > URL Configuration,
+   set **Site URL** to your Vercel URL and add these **Redirect URLs**:
+   `https://<your-app>.vercel.app/reset-password`, `https://<your-app>.vercel.app/auth-confirmed`
+   (and `http://localhost:8081/**` for local web testing). Then set `WEB_APP_URL` in `src/config/web.ts` to the same
+   Vercel URL so links requested from the phone app open those pages, and rebuild/redeploy. Hosted email uses
+   Supabase's built-in sender (low hourly limit); add custom SMTP for a real demo. Canteen ID logins have no mailbox:
+   the admin resets their passwords. Locally the emails arrive in Mailpit at http://127.0.0.1:54324; restart the
+   local stack once so the new redirect URLs in `supabase/config.toml` apply.
+
+Local troubleshooting: if "Prediksi besok" says "Tidak bisa terhubung ke server" on the local stack, the edge
+functions container is probably stopped (it can exit after a stack restart). Check and restart it:
 ```bash
-npx supabase functions serve --env-file supabase/functions/.env
+docker ps -a --filter name=supabase_edge_runtime
 ```
-Without a key, the AI step fails gracefully ("Layanan AI sedang tidak tersedia") and the form still works.
+```bash
+npx supabase stop && npx supabase start
+```
 
 ## 6. Smoke test after deploy
 

@@ -6,12 +6,58 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 - [x] Phase 2: Listings, reservations, pickup code, atomic stock, expiry
 - [x] Phase 3: Canteen tools (menu, daily log, listings with image upload, confirm pickup, dashboard)
 - [x] Phase 4: Surplus Predictor (baseline) and predictions screen
-- [x] Phase 5: Photo-to-listing AI, impact dashboards, feature freeze
+- [x] Phase 5: Photo-to-listing AI (removed in follow-up 2), impact dashboards, feature freeze
 - [x] Phase 6: Hardening, E2E, UAT prep, optional model comparison
 - [ ] Phase 7: Deploy readiness, demo, report, ethics reflection
 - [x] Redesign (DESIGN.md + menu-owned photos): Step 0 and D1 to D4 done (see "Redesign" below)
 
 **Next:** Phase 7 (waiting for the user to commit Phase 6 and say "continue"). Feature freeze is in effect.
+
+## Follow-up 2 (2026-10-30)
+
+- [x] A. Android admin crash: `Intl.RelativeTimeFormat` removed; `src/lib/format.ts` has no Intl at all (UTC+7 arithmetic, i18n names); repo audited (app, src, supabase/functions).
+- [x] B. OpenRouter/LLM removed: generate-listing-draft, `_shared/ai`, AI draft UI and keys, `ai_usage` + `consume_ai_quota` (dropped in the new migration).
+- [x] C. Migration `20261104000100_followup2.sql` (applies with `npx supabase db reset`); `database.types.ts` regenerated.
+- [x] D. Menu: categories (defaults + custom), shelf life, soft delete; Buat penawaran: Dimasak pukul / Habiskan sebelum; student chip.
+- [x] E. Canteen bar: six equal tabs with Penawaran (Aktif / Riwayat, edit sheet, cancel/delete dialog).
+- [x] F. Kode: Riwayat (today / 7 days, load more, broadcast refresh).
+- [x] G. Prediction stat-v2 (no LLM) with method + backtest MAE, new caption.
+- [x] H. Admin Penjualan tab and "Menu paling disukai".
+- [x] I. Notifications inbox for all roles (bell, badge, realtime, mark read).
+- [x] J. QR on the ticket; native-only scanner on Kode (preview only, never auto-confirm).
+- [x] K. CLAUDE.md, DESIGN.md (section 15), SPEC, DEMO, SETUP (§5c manual steps), DECISIONS.
+- Verified this run: `npm run typecheck` PASS, `npx supabase db reset` PASS. Not run by request: lint, unit, pgTAP,
+  integration, e2e, web build, reviews. Native camera/QR not tried on a device.
+
+## Follow-up 2d (2026-10-30)
+
+- [x] Penjualan: regular (logs) + rescue + total per canteen; "Belum ada catatan" when no logs; top menus for both.
+- [x] Catatan: centered steppers; form resets after 00:00 WIB.
+- [x] Sheets: slide-up + swipe-down on phones, centered modal on tablet/desktop.
+- [x] Discount price capped below the normal price in all offer forms.
+- [x] Change password needs the current password.
+- [x] Placeholders on every input.
+- [x] Sold-out offers greyed; availability filters (canteen Penawaran, student Beranda).
+- [x] Forgot password by email; sign-up confirmation landing page.
+- Verified: typecheck PASS, `npx supabase db reset` PASS. Not tried in a browser or on a phone; email links untested.
+
+## Follow-up 2c (2026-10-30)
+
+- [x] CORS: local dev origins allowed by predict-surplus (needs a redeploy of the hosted function).
+- [x] Catatan produksi: Terjual capped at Dibuat; labels no longer truncated.
+- [x] Admin: no gradient header, readable colors, phone-safe layouts on account, list, detail and dashboard.
+- Verified: typecheck PASS. Not tried in a browser or on a phone.
+
+## Follow-up 2b (2026-10-30)
+
+- [x] Prediksi network error: local edge runtime was stopped (restart documented); client tolerates the old response.
+- [x] Raw i18n keys on Hermes: `_one` plural forms added everywhere.
+- [x] Camera option for menu photos on native; image-picker camera permission text.
+- [x] "Tahan sampai" explanation with a 16.00 example.
+- [x] Dot-grouped price inputs.
+- [x] Bulk offers from Catatan produksi (`create_listings_bulk`, migration 20261104000200).
+- Verified: typecheck PASS, `npx supabase db reset` PASS, predict-surplus answered 200 (stat-v2) via curl after the
+  restart. Not run: tests, lint, web build; nothing tried on a device.
 
 ## Redesign v2 (2026-10-30) checklist
 

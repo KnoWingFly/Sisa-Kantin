@@ -796,3 +796,126 @@ Design decisions
   cancel cap; no storage quota per canteen.
 - Seed: kept the old UUIDs and the `student1@demo.test` / `student2@demo.test` / `admin@demo.test` emails so the
   integration suites keep working; canteen logins are now `kantin-a` .. `kantin-d` (@canteen.test).
+
+## Follow-up 2 (2026-10-30): AI removed, menus, Penawaran, notifications, QR, stat-v2, admin sales
+
+Verified packages (Step 0; installed with `npx expo install`)
+- **expo-camera ~58.0.14** (Expo docs, latest SDK page, and the installed `build/Camera.types.d.ts`): `CameraView`
+  with `barcodeScannerSettings={{ barcodeTypes: ['qr'] }}` and `onBarcodeScanned(result)` (`result.data` is the
+  payload), `useCameraPermissions()` -> `[permission, request]`, `onMountError` for "no camera". Config plugin
+  `["expo-camera", { cameraPermission, microphonePermission: false, recordAudioAndroid: false,
+  barcodeScannerEnabled: true }]`. The docs list scanning on web too, but by request the scanner is native only
+  (`Platform.OS !== 'web'`); web and desktop keep manual entry.
+- **react-native-qrcode-svg ^6.3.48 + react-native-svg 15.16.0**: the library renders only react-native-svg
+  elements (checked `node_modules/react-native-qrcode-svg/src/index.js`) and react-native-svg ships web builds
+  (`lib/module/elements.web.js`), so the same component renders on native and web. No Metro transformer is needed
+  (React Native 0.88 > 0.75 per the README). Props used: value, size, color, backgroundColor, quietZone, ecl.
+- No push package and no `expo-notifications`: notifications are an in-app inbox.
+
+Decisions
+- **No Intl in app code.** `src/lib/format.ts` uses fixed UTC+7 arithmetic (Jakarta has no DST) and month/day
+  names from i18n (`common.format.*`, "_"-separated lists); relative times use i18n count keys
+  (`common.relative.*`). The Rupiah format stays "Rp 12.500" with a non-breaking space (DESIGN.md section 10)
+  rather than "Rp12.500". The Edge Function helper `todayInJakarta` also dropped Intl. Integration tests (Node,
+  full Intl) were left as they are.
+- **Trigger-filled columns use CHECK instead of NOT NULL** (`menu_items.category_id`, `listings.cooked_at`,
+  `listings.consume_by`): the BEFORE trigger always fills them, and the CHECK enforces it, but the generated insert
+  types keep them optional so the seed, the hosted demo SQL and older writers that send only `category` text keep
+  working. Row types read them as nullable; the UI falls back accordingly.
+- **Categories**: `menu_items.category` text stays and is synced from `category_id` by a trigger, so every existing
+  reader (placeholder icons, filters) keeps working. Default names are stored in Indonesian and shown through
+  `menu.categories.<slug>`; a custom name cannot collide with a default (unique on lower(name)). Old free-text
+  categories that match no default map to Camilan, as requested. Deleting a custom category moves soft-deleted
+  items that still point at it to Camilan.
+- **Soft delete** sets `deleted_at` and `is_active = false`, so the daily log, predictions and Buat penawaran exclude
+  the item without new filters; RLS hides deleted items from students and freezes them for staff updates.
+- **remove_listing** hard-deletes only when the listing never had an order; otherwise it cancels (status closed +
+  `cancelled_at`), cancels reserved orders without restoring stock (the offer is gone), keeps picked-up orders.
+  A closed/expired listing with orders cannot be removed (LISTING_CLOSED); the Riwayat tab offers "Hapus" only for
+  offers without orders.
+- **Who cancelled** is passed to the order trigger through the transaction-local setting `app.cancel_reason`
+  ('canteen' from remove_listing, 'canteen_deactivated' from admin_deactivate_canteen); without it a cancellation is
+  the student's own and notifies the canteen.
+- **orders.status_changed_at** (not in the brief) was added so the Kode Riwayat can show when an order was cancelled
+  or expired; backfilled from picked_up_at / the listing deadline / created_at.
+- **Kode Riwayat realtime**: orders are not in the Realtime publication (they hold pickup codes), so a confirmed pickup
+  is announced on a data-less broadcast topic `canteen-pickups:<canteen_id>`; every device on the shared canteen
+  account refetches. Anyone who knows a canteen id could send an empty "refresh" message; accepted (no data, only a
+  refetch). Polling every 60 s is the fallback.
+- **update_listing** notifies reserved students only when the price, pickup deadline or consume_by changes; a later
+  deadline clears `reminder_sent_at` so the reminder fires again. The edit sheet edits "Habiskan sebelum" as whole hours
+  after cooking (1..24) and sends untouched times unchanged so a portions-only edit notifies nobody.
+- **Pickup history codes** are shown in full: every row is final (picked up, cancelled or expired) so the code can no
+  longer be redeemed.
+- **Notifications render from type + params** with i18n; params are Zod-validated and capped before display; an unknown
+  type renders a generic line. Cleanup job at 20:17 UTC (03:17 WIB) daily.
+- **stat-v2**: candidates mean of the last 4, recency-weighted mean (0.6^age, last 8 values) and SES (alpha 0.5), chosen by
+  walk-forward MAE when the same-weekday series has at least 4 points (ties keep the simpler method), else mean of the
+  last 4 without a backtest; fewer than 3 same-weekday samples -> mean of all logs. Production and discount suggestions
+  keep the baseline-v1 rules. baseline.ts stays for the evaluator script and its tests.
+- **Six canteen tabs**: when a bar has more than five items it uses the 11px caption size and less side padding so the
+  labels fit at 360px; "Penawaran" is the full label in Indonesian.
+- **Admin sales** is one RPC returning jsonb (canteen rows + top menus), parsed with Zod; the per-canteen rows always cover
+  all canteens, and tapping a row only refilters the top menus. Share = the menu's share of picked-up portions in scope.
+- Tests that referenced removed code were updated only so the project still type-checks (AI tests deleted, fixtures given
+  the new fields). Per the run rules no tests were written or run; some existing tests (e.g. the
+  "parses a valid item" menu form case, ai_quota pgTAP) will need review before the next full test run.
+
+## Follow-up 2b (2026-10-30): fixes after the first try
+
+- **"Tidak bisa terhubung ke server" on Prediksi (local)** was not OpenRouter: the local `supabase_edge_runtime`
+  container had stopped (exit 15 after a stack restart), so Kong could not reach `predict-surplus`; the error
+  response has no CORS header, which the browser reports as a network failure. Restarting the stack fixes it
+  (SETUP §5c). The client now also accepts the older baseline-v1 response (method/backtestMae optional), so a
+  hosted project that is not yet redeployed still shows predictions instead of an error.
+- **Raw keys like "LISTINGS.STOCKBADGE"**: Hermes has no `Intl.PluralRules`; i18next then falls back to a one/other
+  rule, so `count: 1` looks up `<key>_one`, which the Indonesian files did not have. Every key with `_other` now also
+  has `_one` (same text in Indonesian). No Intl polyfill.
+- **Camera for menu photos (native)**: `ImagePicker.launchCameraAsync` after `requestCameraPermissionsAsync`
+  (verified in the installed expo-image-picker types). The image-picker plugin's `cameraPermission` was `false`,
+  which also blocks the CAMERA permission the QR scanner needs; it now has a usage text. Web keeps the dropzone.
+- **"Tahan sampai"** helper says it counts from the cooking time ("Dimasak pukul"), with a live example from 16.00.
+- **Price inputs** show dot grouping while typing ("20.000"); the state keeps raw digits (max 8).
+- **Bulk offers from leftovers**: `create_listings_bulk(jsonb)` (new migration 20261104000200) calls `create_listing`
+  per item inside one transaction, so all offers go live or none; the failing item's index is in the error DETAIL.
+  At most 20 per call. Portions default to the saved leftover and are capped at it (same rule as the single form);
+  price, deadline and cooking time are per item. Items with an open offer start unticked.
+
+## Follow-up 2c (2026-10-30)
+
+- **CORS for local dev against the hosted project**: `corsHeadersFor` now always echoes a local dev origin
+  (`http://localhost:<port>`, `http://127.0.0.1:<port>`), so `expo start --web` can call the hosted
+  predict-surplus. Bearer-token API without cookies, so this does not widen access; other origins still need
+  `ALLOWED_ORIGINS`. Takes effect after redeploying the function.
+- **Catatan produksi**: Terjual is capped at Dibuat in the stepper and clamped down when Dibuat is lowered (the DB
+  already rejects sold > produced). The field Stepper shows its caption on its own line and the two steppers wrap,
+  so "Dibuat" / "Terjual" are never truncated.
+- **Admin layout**: the gradient band is gone; titles use the normal text colors, the bell sits on the title line and
+  the page action on its own row. Phone overflow came from React Native's default `flexShrink: 0` on fixed
+  `flexBasis` columns and from `flex: 1` text squeezed in wrapping rows; those now grow with a basis and shrink
+  (account, canteen list search, canteen detail header and metrics, dashboard metrics).
+
+## Follow-up 2d (2026-10-30)
+
+- **Sales**: `admin_canteen_sales` (migration 20261104000300) adds regular sales from the daily logs (sold x the menu's
+  current normal price; logs keep no price snapshot) next to rescue sales (picked-up orders, price snapshot). A canteen
+  with no logs in the period has `has_logs = false` and the UI says "Belum ada catatan" instead of showing 0. Period
+  for logs = the last 7 / 30 Jakarta calendar days. `top_menus_all` ranks menus by logged + rescued portions.
+- **Bottom sheet** rebuilt with reanimated 4 + gesture-handler 3 (`usePanGesture`, `GestureDetector`, verified in the
+  installed types; `scheduleOnRN` from react-native-worklets). The pan runs with `runOnJS: true` and drives shared
+  values; only the handle/title area is draggable so content scrolling never fights the gesture. The Modal stays
+  mounted until the closing animation ends. `GestureHandlerRootView` wraps the Modal content (it renders outside the
+  app root). Phone = sheet, tablet/desktop = centered modal.
+- **Change password** re-authenticates with `signInWithPassword(current)` before `updateUser`; same user, so the
+  session provider does not clear the cache. Local config already has `secure_password_change = true`.
+- **Forgot password / confirmation pages** (user request; overrides the earlier "no forgot-password flow" decision,
+  CLAUDE.md and SPEC updated): implicit-flow links; `/reset-password` and `/auth-confirmed` sit outside the protected
+  route groups. The reset page sets the recovery session from the URL hash, clears the hash, saves the password and
+  signs out. A module-level flag survives the remount caused by the root layout's profile loading screen. The
+  confirmed page never keeps the link's session. Native apps point links at `WEB_APP_URL` (src/config/web.ts, a
+  non-secret constant) because the user asked for a web page that says "go back to the app"; empty = Supabase Site URL.
+  Canteen ID logins are told to ask the admin (no mailbox). The forgot reply is identical for unknown emails.
+- **Daily log day change**: the screen re-reads the Jakarta date every 30 s and the form is keyed by it, so it starts
+  fresh just after 00:00 WIB without a reload.
+- **Discount price input** rejects a keystroke that would reach the normal price (and says why); the DB rule stays.
+- **Sold out**: greyed cards and filters are UI only; a sold-out offer stays "active" in the DB until its deadline.

@@ -1,42 +1,40 @@
 # UMN Canteen Leftovers (Sisa Makanan Kantin UMN)
 
-Expo (React Native + Web) app, web on Vercel is the main target. Canteens list discounted leftover food; students reserve it and pick it up before a deadline; AI predicts leftovers and drafts listings from an uploaded photo. This is a demo/course project, not a production service.
+Expo (React Native + Web) app, web on Vercel is the main target. Canteens list discounted leftover food; students reserve it and pick it up before a deadline; a statistical (non-LLM) model predicts tomorrow's leftovers. This is a demo/course project, not a production service.
 
 Read `docs/SPEC.md` (source of truth) and `docs/PROGRESS.md` (state) at the start of every session and after any context compaction. If code and spec disagree, stop and ask.
 
 ## Stack (do not swap without asking)
 - Expo (latest SDK at scaffold time), Expo Router, TypeScript strict. One app for all roles; the user's role decides the routes.
 - Supabase: Postgres, Auth, Storage, Realtime, RLS, Edge Functions (Deno), pg_cron.
-- AI: OpenRouter, called ONLY from Edge Functions. Model id from the OPENROUTER_MODEL secret (default openrouter/free).
 - i18n: i18next + react-i18next + expo-localization. Indonesian (id) default, English (en) selectable in Settings.
-- Zod for all external input and all AI output. @tanstack/react-query for data. React Native StyleSheet + src/theme for styling.
+- Zod for all external input. @tanstack/react-query for data. React Native StyleSheet + src/theme for styling.
 - Tests: Jest (jest-expo) + React Native Testing Library; pgTAP via `supabase test db`; Jest integration tests against the local Supabase stack; Playwright for one web E2E flow.
 
 ## Product decisions already made (do not re-litigate)
 - No campus email-domain restriction. Anyone can sign up as a student.
-- No camera features. Pickup is confirmed by the canteen typing the order code. The student sees the code as large text (no QR).
-- Photo input is an upload component: drag-and-drop zone + file picker on web, image picker on native. Photos are re-encoded and size-limited client-side.
-- Free OpenRouter models are acceptable for this demo; design for failure (retry, graceful error, manual fallback).
+- Students get a code plus a QR on their ticket. Canteen staff on phones can scan the QR (native only, expo-camera); scanning only fills the code and previews, staff still confirm. Desktop/web staff type the code.
+- Photo input is an upload component (drag-and-drop on web, picker on native); no AI processing. Photos are re-encoded and size-limited client-side.
 - Limits: max 3 portions per order, max 3 concurrent reserved orders per student.
-- Prediction runs in TypeScript only (no Python service).
+- No LLM or paid model anywhere. Prediction is statistical TypeScript. Notifications are an in-app inbox, no push. Do not use Intl.RelativeTimeFormat or locale-option toLocale*String; use src/lib/format.ts (Hermes lacks full Intl).
 
 ## Commands (created in Phase 1; keep them working)
 npm run typecheck, npm run lint, npm test, npm run test:db, npm run test:integration, npm run web:build (expo export -p web), npm run e2e, npm run db:types.
 Local backend: npx supabase start (needs Docker), npx supabase db reset.
 
 ## Layout
-app/ routes · src/features/<feature>/ · src/lib/ · src/i18n/{id,en}.json · src/theme/ · supabase/migrations/ · supabase/functions/{generate-listing-draft,predict-surplus,_shared}/ · supabase/tests/ · tests/ · docs/
+app/ routes · src/features/<feature>/ · src/lib/ · src/i18n/{id,en}.json · src/theme/ · supabase/migrations/ · supabase/functions/{predict-surplus,admin-*,_shared}/ · supabase/tests/ · tests/ · docs/
 
 ## Hard rules: security
 1. RLS on every public table; default deny; no USING (true) on writes.
-2. No secrets in the client. Only EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY may be public, plus the non-secret dev-only flag EXPO_PUBLIC_DEV_GALLERY (set only by the screenshot build, never on Vercel). The service-role key and the OpenRouter key never appear in app code.
+2. No secrets in the client. Only EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY may be public, plus the non-secret dev-only flag EXPO_PUBLIC_DEV_GALLERY (set only by the screenshot build, never on Vercel). The service-role key never appears in app code; it is used only inside Edge Functions.
 3. No SQL string building. Use supabase-js builders or parameterized RPC. SQL functions: SET search_path = '', schema-qualified objects, SECURITY DEFINER only when needed, REVOKE ALL ... FROM PUBLIC then grant narrowly.
 4. Roles are never self-selected. New users are student. Users cannot change their own role or canteen_id (trigger or column privileges, with a test).
 5. Business rules (stock, deadline, status transitions, ownership) live in the database or Edge Functions, never only in the UI.
-6. AI output and text inside images are untrusted: Zod-validate, cap lengths, render as plain text, never auto-publish, AI never judges food safety.
-7. Every Edge Function: verify JWT, check role, Zod-validate body, size limits, per-user daily rate limit for AI, timeouts on outbound calls.
+6. Database-supplied text (notification params, names, descriptions) is untrusted: Zod-validate, cap lengths, render as plain text. The app never judges food safety.
+7. Every Edge Function: verify JWT, check role, Zod-validate body, size limits, timeouts on outbound calls.
 8. Storage: private bucket, path prefixed by canteen_id, size/type limits, owner-scoped policies.
-9. Never log tokens, keys, emails, or full AI prompts.
+9. Never log tokens, keys or emails.
 
 ## Hard rules: code quality
 - No `any`, @ts-ignore, disabled lint rules, or skipped/weakened tests to pass a gate. After 3 honest fix attempts on a failing gate, stop and report.
@@ -54,7 +52,7 @@ app/ routes · src/features/<feature>/ · src/lib/ · src/i18n/{id,en}.json · s
 ## Commit message format (Conventional Commits)
 type(scope): imperative summary, max 72 chars; blank line; bullet body (what changed and why); then `Refs: phase-N`.
 Types: feat, fix, test, docs, chore, refactor, build, ci, perf, style, security.
-Scopes: auth, db, rls, orders, listings, logs, predictions, ai, impact, i18n, ui, web, config, docs, tests, security.
+Scopes: auth, db, rls, orders, listings, logs, predictions, impact, i18n, ui, web, config, docs, tests, security, menu, penawaran, notifications, qr, admin.
 Group changes into logical commits, one concern each. For each commit print the exact `git add` paths and the message in a code block, in the order to run them.
 
 ## Design (see DESIGN.md): v2, replaces the earlier Design section
@@ -65,9 +63,9 @@ Group changes into logical commits, one concern each. For each commit print the 
 - Every screen works in light and dark and in Indonesian and English; student and canteen screens are mobile-first but responsive (phone bottom bar; sidebar and multi-column layouts from 1024px, never a forced phone column); admin is desktop-first.
 
 ## Product decisions (updated)
-- Menu items own the photo (ImageDropzone and the AI "Isi otomatis dari foto" are on the Tambah/Ubah menu form). Buat penawaran has NO photo upload; listings copy the menu item's photo_path (snapshot) and description. Never delete a storage object that a listing references.
+- Menu items own the photo (ImageDropzone is on the Tambah/Ubah menu form). Buat penawaran has NO photo upload; listings copy the menu item's photo_path (snapshot) and description. Never delete a storage object that a listing references.
 - Admin manages canteens: add (creates the canteen and its single shared login account together), edit name and location, deactivate and reactivate (never delete), reset the canteen password, view history. One canteen has exactly one login account used by all its staff. No per-staff accounts. No invite emails.
-- Canteen login uses "ID login"; a value without "@" gets the internal domain appended (src/config/auth.ts, must match the Edge Functions). Students sign up with any email; there is no email-domain rule and no forgot-password flow. Every role can change their own password in Akun.
+- Canteen login uses "ID login"; a value without "@" gets the internal domain appended (src/config/auth.ts, must match the Edge Functions). Students sign up with any email; there is no email-domain rule. Students reset a forgotten password by email (Lupa kata sandi, /reset-password); canteen ID logins have no mailbox, so an admin resets them. Changing a password in Akun requires the current password. The sign-up confirmation link lands on /auth-confirmed.
 - Deactivating a canteen closes its active listings, cancels its unpicked reserved orders, hides it from students and blocks its login. Reactivating does not reopen listings or restore orders.
 - All admin actions go through admin-only RPCs or Edge Functions and are written to admin_audit_log (never with passwords).
 - Pickup is two steps: preview_pickup(code), then confirm_pickup(code).
