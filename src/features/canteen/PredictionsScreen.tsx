@@ -194,7 +194,26 @@ function PredictionCard({
               },
             ]}
           />
-          <Histogram history={history} predicted={leftover} label={t('predictions.histogramA11y')} />
+          <AppText
+            variant="labelSm"
+            color="textMuted"
+            testID={`prediction-caption-${item.menuItemId}`}
+          >
+            {typeof p.backtestMae === 'number'
+              ? t('predictions.captionBacktest', {
+                  leftover: formatDecimal(leftover, i18n.language),
+                  mae: formatDecimal(p.backtestMae, i18n.language),
+                  count: p.sampleCount,
+                })
+              : t('predictions.captionRough', {
+                  leftover: formatDecimal(leftover, i18n.language),
+                })}
+          </AppText>
+          <Histogram
+            history={history}
+            predicted={leftover}
+            label={t('predictions.histogramA11y')}
+          />
           {p.sampleCount < 3 ? (
             <View style={styles.caution}>
               <Icon name="triangle-alert" color="urgency" size="sm" />
@@ -242,7 +261,9 @@ function Histogram({
   label: string;
 }) {
   const styles = useStyles();
-  const bars = [...history].reverse().map((h) => ({ key: h.log_date, value: h.leftover, predicted: false }));
+  const bars = [...history]
+    .reverse()
+    .map((h) => ({ key: h.log_date, value: h.leftover, predicted: false }));
   bars.push({ key: 'predicted', value: predicted, predicted: true });
   const max = Math.max(1, ...bars.map((b) => b.value));
   return (

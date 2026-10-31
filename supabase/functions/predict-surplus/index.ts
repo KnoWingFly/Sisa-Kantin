@@ -1,4 +1,4 @@
-// predict-surplus: computes tomorrow's (or a given day's) baseline predictions for
+// predict-surplus: computes tomorrow's (or a given day's) statistical (stat-v2, no LLM) predictions for
 // the caller's canteen and stores them.
 // - JWT verified by the platform (verify_jwt) and again here; canteen role checked.
 // - Everything is READ with a client carrying the caller's JWT, so RLS applies.

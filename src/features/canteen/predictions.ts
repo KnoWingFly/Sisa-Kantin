@@ -11,6 +11,9 @@ const predictionSchema = z.object({
   sampleCount: z.number().int().min(1),
   usedFallback: z.boolean(),
   inputsSimulated: z.boolean(),
+  // Optional so a not-yet-redeployed baseline-v1 function still parses (it has neither field).
+  method: z.enum(['mean_last4', 'weighted', 'ses', 'mean_all']).optional(),
+  backtestMae: z.number().min(0).nullable().optional(),
   modelVersion: z.string().max(40),
 });
 
@@ -37,7 +40,7 @@ const FUNCTION_ERRORS = ['NOT_ALLOWED', 'UNAUTHENTICATED', 'INVALID_INPUT', 'UNK
 export const predictionKeys = { tomorrow: ['canteen', 'predictions'] as const };
 
 /**
- * Runs the baseline predictor for the caller's canteen (default: tomorrow in
+ * Runs the statistical predictor (stat-v2) for the caller's canteen (default: tomorrow in
  * Jakarta). Errors are rethrown as `{ message: CODE }` so the shared RPC error
  * mapping turns them into translated text.
  */

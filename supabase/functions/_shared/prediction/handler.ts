@@ -7,7 +7,8 @@ import { z } from 'zod';
 
 import { BAD_JSON, hasBearer, isJsonRequest, json, readJsonBody, TOO_LARGE } from '../http.ts';
 
-import { BASELINE_MODEL_VERSION, predictBaseline, type LogSample } from './baseline.ts';
+import type { LogSample } from './baseline.ts';
+import { predictStatistical, STAT_MODEL_VERSION } from './statistical.ts';
 
 /** History read per item: 12 weeks covers the 4 same-weekday samples with room to spare. */
 export const HISTORY_DAYS = 84;
@@ -33,6 +34,8 @@ export type PredictionRow = {
   sample_count: number;
   inputs_simulated: boolean;
   model_version: string;
+  method: string;
+  backtest_mae: number | null;
 };
 
 export type PredictDeps = {
@@ -131,7 +134,7 @@ export async function handlePredictRequest(req: Request, deps: PredictDeps): Pro
       menuItemId: item.id,
       name: item.name,
       normalPrice: item.normal_price,
-      prediction: predictBaseline(byItem.get(item.id) ?? [], targetDate),
+      prediction: predictStatistical(byItem.get(item.id) ?? [], targetDate),
     }));
 
     const rows: PredictionRow[] = results.flatMap((r) =>
@@ -146,13 +149,15 @@ export async function handlePredictRequest(req: Request, deps: PredictDeps): Pro
               sample_count: r.prediction.sampleCount,
               inputs_simulated: r.prediction.inputsSimulated,
               model_version: r.prediction.modelVersion,
+              method: r.prediction.method,
+              backtest_mae: r.prediction.backtestMae,
             },
           ]
         : [],
     );
     if (rows.length > 0) await deps.savePredictions(rows);
 
-    return json(200, { targetDate, modelVersion: BASELINE_MODEL_VERSION, items: results }, cors);
+    return json(200, { targetDate, modelVersion: STAT_MODEL_VERSION, items: results }, cors);
   } catch {
     // Never echo internal errors (they may contain SQL or tokens).
     return fail(500, 'UNKNOWN', cors);
