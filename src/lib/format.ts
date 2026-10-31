@@ -1,38 +1,88 @@
-export const APP_TIME_ZONE = 'Asia/Jakarta';
+// Formatting helpers. No Intl anywhere: Hermes (Android) only partly supports it
+// (Intl.RelativeTimeFormat is missing and locale options are ignored), so dates use fixed
+// UTC+7 arithmetic and month/day names come from i18n. Jakarta has no daylight saving.
+import i18n from '@/i18n';
 
-function localeFor(language: string): string {
-  return language === 'en' ? 'en-GB' : 'id-ID';
+export const APP_TIME_ZONE = 'Asia/Jakarta';
+const JAKARTA_OFFSET_MS = 7 * 3_600_000;
+
+type Parts = {
+  year: number;
+  month: number;
+  day: number;
+  weekday: number;
+  hour: number;
+  minute: number;
+};
+
+/** Calendar and clock parts of an instant in Jakarta (month 0-11, weekday 0 = Sunday). */
+function jakartaParts(ms: number): Parts {
+  const d = new Date(ms + JAKARTA_OFFSET_MS);
+  return {
+    year: d.getUTCFullYear(),
+    month: d.getUTCMonth(),
+    day: d.getUTCDate(),
+    weekday: d.getUTCDay(),
+    hour: d.getUTCHours(),
+    minute: d.getUTCMinutes(),
+  };
+}
+
+/** Parts of a "YYYY-MM-DD" calendar date (no time zone involved). */
+function dateParts(ymd: string): Parts {
+  const [y, m, d] = ymd.split('-').map(Number);
+  const t = new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1));
+  return {
+    year: t.getUTCFullYear(),
+    month: t.getUTCMonth(),
+    day: t.getUTCDate(),
+    weekday: t.getUTCDay(),
+    hour: 0,
+    minute: 0,
+  };
+}
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+function names(key: 'monthsShort' | 'monthsLong' | 'weekdays', language: string): string[] {
+  return i18n.t(`common.format.${key}`, { lng: language }).split('_');
 }
 
 /** Integer IDR, e.g. "Rp 12.000" (non-breaking space so "Rp" never wraps away from the amount). */
 export function formatRupiah(amount: number): string {
   const rounded = Math.round(amount);
-  const grouped = Math.abs(rounded)
-    .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return `${rounded < 0 ? '-' : ''}Rp\u00A0${grouped}`;
+  return `${rounded < 0 ? '-' : ''}Rp ${groupThousands(Math.abs(rounded), '.')}`;
 }
+
+function groupThousands(value: number, separator: string): string {
+  return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, separator);
+}
+
+/** Price input display: raw digits grouped with dots while typing ("20000" -> "20.000"). */
+export function groupDigitsInput(digits: string): string {
+  const clean = digits.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  return clean === '' ? '' : groupThousands(Number(clean), '.');
+}
+
+/** Max characters of a grouped price input: 8 digits plus 2 dots ("99.999.999"). */
+export const PRICE_INPUT_MAX_LENGTH = 10;
 
 /** Clock time in Asia/Jakarta, e.g. "14.30" (id) or "14:30" (en). */
 export function formatTime(iso: string, language: string): string {
-  return new Intl.DateTimeFormat(localeFor(language), {
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-    timeZone: APP_TIME_ZONE,
-  }).format(new Date(iso));
+  const p = jakartaParts(new Date(iso).getTime());
+  return `${pad2(p.hour)}${language === 'en' ? ':' : '.'}${pad2(p.minute)}`;
 }
 
 /** Date and time in Asia/Jakarta, e.g. "28 Okt, 14.30" (id) or "28 Oct, 14:30" (en). */
 export function formatDateTime(iso: string, language: string): string {
-  return new Intl.DateTimeFormat(localeFor(language), {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-    timeZone: APP_TIME_ZONE,
-  }).format(new Date(iso));
+  const p = jakartaParts(new Date(iso).getTime());
+  return `${p.day} ${names('monthsShort', language)[p.month] ?? ''}, ${formatTime(iso, language)}`;
+}
+
+/** Short date in Asia/Jakarta with the year, e.g. "28 Okt 2026". */
+export function formatShortDate(iso: string, language: string): string {
+  const p = jakartaParts(new Date(iso).getTime());
+  return `${p.day} ${names('monthsShort', language)[p.month] ?? ''} ${p.year}`;
 }
 
 export type Countdown = {
@@ -68,35 +118,83 @@ export function formatPickupCode(code: string): string {
 
 /** A Jakarta calendar date ("YYYY-MM-DD") as "Rabu, 28 Oktober" / "Wednesday 28 October". */
 export function formatDate(ymd: string, language: string): string {
-  return new Intl.DateTimeFormat(localeFor(language), {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    timeZone: APP_TIME_ZONE,
-  }).format(new Date(`${ymd}T12:00:00+07:00`));
+  const p = dateParts(ymd);
+  const weekday = names('weekdays', language)[p.weekday] ?? '';
+  const month = names('monthsLong', language)[p.month] ?? '';
+  return language === 'en' ? `${weekday} ${p.day} ${month}` : `${weekday}, ${p.day} ${month}`;
 }
 
 /** Whole numbers with the language's grouping ("10.000" / "10,000"). */
 export function formatCount(value: number, language: string): string {
-  return new Intl.NumberFormat(localeFor(language), { maximumFractionDigits: 0 }).format(value);
+  const rounded = Math.round(value);
+  const grouped = groupThousands(Math.abs(rounded), language === 'en' ? ',' : '.');
+  return rounded < 0 ? `-${grouped}` : grouped;
+}
+
+/** Calendar date in Asia/Jakarta as "YYYY-MM-DD". */
+export function jakartaDate(ms: number): string {
+  const p = jakartaParts(ms);
+  return `${p.year}-${pad2(p.month + 1)}-${pad2(p.day)}`;
+}
+
+/** The instant of HH:MM on a Jakarta calendar date. */
+export function jakartaInstant(ymd: string, hours: number, minutes: number): Date {
+  return new Date(`${ymd}T${pad2(hours)}:${pad2(minutes)}:00+07:00`);
 }
 
 /** True when the ISO time falls on today's Jakarta date. */
 export function isTodayInJakarta(iso: string, nowMs: number): boolean {
-  const day = (ms: number) =>
-    new Intl.DateTimeFormat('en-CA', { timeZone: APP_TIME_ZONE }).format(new Date(ms));
-  return day(new Date(iso).getTime()) === day(nowMs);
+  return jakartaDate(new Date(iso).getTime()) === jakartaDate(nowMs);
 }
 
 /** Up to 2 decimals with the language's separators ("3,75" / "3.75"). */
 export function formatDecimal(value: number, language: string): string {
-  return new Intl.NumberFormat(localeFor(language), { maximumFractionDigits: 2 }).format(value);
+  const rounded = Math.round(value * 100) / 100;
+  const negative = rounded < 0;
+  const [int = '0', frac = ''] = Math.abs(rounded).toFixed(2).split('.');
+  const trimmed = frac.replace(/0+$/, '');
+  const whole = formatCount(Number(int), language);
+  const text = trimmed ? `${whole}${language === 'en' ? '.' : ','}${trimmed}` : whole;
+  return negative ? `-${text}` : text;
 }
 
 /** Weekday name of a Jakarta calendar date ("Kamis" / "Thursday"). */
 export function formatWeekday(ymd: string, language: string): string {
-  return new Intl.DateTimeFormat(localeFor(language), {
-    weekday: 'long',
-    timeZone: APP_TIME_ZONE,
-  }).format(new Date(`${ymd}T12:00:00+07:00`));
+  return names('weekdays', language)[dateParts(ymd).weekday] ?? '';
+}
+
+/** Short weekday names Sunday-first ("Min".."Sab" / "Sun".."Sat"). */
+export function weekdayShort(ymd: string, language: string): string {
+  return (
+    i18n.t('common.format.weekdaysShort', { lng: language }).split('_')[dateParts(ymd).weekday] ??
+    ''
+  );
+}
+
+/**
+ * "baru saja", "5 menit lalu", "2 jam lalu", "kemarin", "3 hari lalu"; older than 30 days: a date.
+ * Built from i18n count keys (no Intl.RelativeTimeFormat, which Hermes lacks).
+ */
+export function formatRelative(iso: string, language: string, nowMs: number = Date.now()): string {
+  const ms = new Date(iso).getTime();
+  const diffSec = Math.max(0, Math.round((nowMs - ms) / 1000));
+  const t = (
+    key: 'justNow' | 'minutesAgo' | 'hoursAgo' | 'yesterday' | 'daysAgo',
+    count?: number,
+  ) => i18n.t(`common.relative.${key}`, { lng: language, count });
+  if (diffSec < 60) return t('justNow');
+  if (diffSec < 3600) return t('minutesAgo', Math.floor(diffSec / 60));
+  const days = dayDiff(jakartaDate(ms), jakartaDate(nowMs));
+  if (days === 0) return t('hoursAgo', Math.floor(diffSec / 3600));
+  if (days === 1) return t('yesterday');
+  if (days < 30) return t('daysAgo', days);
+  return formatShortDate(iso, language);
+}
+
+function dayDiff(fromYmd: string, toYmd: string): number {
+  const a = dateParts(fromYmd);
+  const b = dateParts(toYmd);
+  return Math.round(
+    (Date.UTC(b.year, b.month, b.day) - Date.UTC(a.year, a.month, a.day)) / 86_400_000,
+  );
 }
