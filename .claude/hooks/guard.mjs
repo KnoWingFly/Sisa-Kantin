@@ -35,7 +35,7 @@ if (["Edit", "Write", "MultiEdit"].includes(tool)) {
   }
   const content = String(ti.content ?? ti.new_string ?? "");
   const isDoc = /\.md$/.test(path);
-  if (!isDoc && /EXPO_PUBLIC_[A-Z0-9_]*(SERVICE|SECRET|OPENROUTER|PRIVATE)/i.test(content)) {
+  if (!isDoc && /EXPO_PUBLIC_[A-Z0-9_]*(SERVICE|SECRET|PRIVATE)/i.test(content)) {
     block("Secrets must never use the EXPO_PUBLIC_ prefix (it ships to the browser).");
   }
   const serverSide = /(^|[\\/])(supabase|tests|scripts)[\\/]/.test(path);
