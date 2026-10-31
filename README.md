@@ -1,23 +1,24 @@
 # Sisa Kantin: UMN Canteen Leftovers
 
 Canteens list discounted leftover food; students reserve it and pick it up before a deadline.
-The AI predicts tomorrow's leftovers and drafts menu details from a photo. This is a course/demo
+A statistical model (no LLM) predicts tomorrow's leftovers. This is a course/demo
 project (Expo for web and native, with the web app on Vercel as the main target), not a
 production service.
 
 - **Students:**
   - browse photo-first offers with a countdown and the stock left;
   - reserve up to 3 portions;
-  - show a large pickup code (no QR);
+  - show a large pickup code and its QR;
+  - get in-app notifications (reminders, changes, cancellations);
   - follow their impact (portions and rupiah saved).
 - **Canteens:**
-  - manage the menu (each item has its photo, an optional description, and the AI "Isi dari foto"
-    draft);
+  - manage the menu (photo, categories, shelf life, soft delete);
   - log production and sales;
   - create offers from a menu item (the photo comes with it);
-  - confirm pickups by typing the code;
+  - edit, cancel or delete offers in the Penawaran tab;
+  - confirm pickups by typing the code or scanning the QR (native phones);
   - see tomorrow's prediction.
-- **Admins:** see campus-wide impact.
+- **Admins:** see campus-wide impact, manage canteens and see sales and top menus.
 
 Indonesian is the default language, with English in Settings. There are light and dark themes
 (System / Light / Dark). It works on phones (bottom tab bar) and on desktop (sidebar).
@@ -26,7 +27,6 @@ Indonesian is the default language, with English in Settings. There are light an
 
 - Expo (SDK 58), Expo Router and TypeScript (strict).
 - Supabase: Postgres with RLS, Auth, private Storage, Realtime, Edge Functions and pg_cron.
-- OpenRouter, called only from Edge Functions.
 - i18next, Zod and TanStack Query.
 - Tests: Jest and Testing Library, pgTAP, integration tests against the local stack, and Playwright.
 
