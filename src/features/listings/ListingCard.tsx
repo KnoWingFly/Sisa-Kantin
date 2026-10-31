@@ -16,6 +16,7 @@ export function ListingCard({ listing }: { listing: Listing }) {
       normalPrice={listing.normal_price}
       discountPrice={listing.discount_price}
       deadline={listing.pickup_deadline}
+      consumeBy={listing.consume_by ?? undefined}
       available={listing.quantity_available}
       onPress={() => router.push({ pathname: '/student/listing/[id]', params: { id: listing.id } })}
       testID={`listing-${listing.id}`}

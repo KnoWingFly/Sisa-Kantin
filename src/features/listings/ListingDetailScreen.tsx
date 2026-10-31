@@ -8,6 +8,7 @@ import { z } from 'zod';
 import {
   AppText,
   Card,
+  ConsumeByChip,
   EmptyState,
   ErrorState,
   FloatingSummaryCard,
@@ -23,7 +24,7 @@ import {
 import { SimulatedBadge } from '@/components/SimulatedBadge';
 import { ReservePanel } from '@/features/orders/ReservePanel';
 import { useNow } from '@/hooks/useNow';
-import { formatDate, formatTime, isTodayInJakarta } from '@/lib/format';
+import { formatDate, formatTime, isTodayInJakarta, jakartaDate } from '@/lib/format';
 import { rpcErrorText } from '@/lib/rpcErrors';
 import { useBreakpoint } from '@/lib/useBreakpoint';
 import { useDocumentTitle } from '@/lib/useDocumentTitle';
@@ -119,7 +120,7 @@ export function ListingDetailScreen() {
     isTodayInJakarta(l.pickup_deadline, now)
       ? t('listings.pickupToday', { time })
       : t('listings.pickupOtherDay', {
-          date: formatDate(l.pickup_deadline.slice(0, 10), i18n.language),
+          date: formatDate(jakartaDate(new Date(l.pickup_deadline).getTime()), i18n.language),
           time,
         })
   } (${left})`;
@@ -182,8 +183,14 @@ export function ListingDetailScreen() {
           {l.title}
         </AppText>
         {l.is_simulated ? <SimulatedBadge /> : null}
+        {l.consume_by ? <ConsumeByChip iso={l.consume_by} testID="detail-consume-by" /> : null}
       </View>
-      <PriceTag normalPrice={l.normal_price} discountPrice={l.discount_price} size="large" hideBadge />
+      <PriceTag
+        normalPrice={l.normal_price}
+        discountPrice={l.discount_price}
+        size="large"
+        hideBadge
+      />
       <SavingsCallout normalPrice={l.normal_price} discountPrice={l.discount_price} />
 
       <View style={styles.info}>
@@ -196,7 +203,11 @@ export function ListingDetailScreen() {
             location: l.canteen_location,
           })}
         />
-        <InfoRow icon="wallet" label={t('listings.paymentLabel')} value={t('listings.paymentValue')} />
+        <InfoRow
+          icon="wallet"
+          label={t('listings.paymentLabel')}
+          value={t('listings.paymentValue')}
+        />
       </View>
     </FloatingSummaryCard>
   );
