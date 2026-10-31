@@ -140,6 +140,7 @@ function CanteenFormBody({ visible, canteen, onClose, onCreated, onSaved }: Cant
       <View style={styles.form}>
         <AdminField
           label={t('admin.form.name')}
+          placeholder={t('admin.form.namePlaceholder')}
           labelRight={editing ? required : undefined}
           icon={editing ? 'store' : undefined}
           value={name}
@@ -150,6 +151,7 @@ function CanteenFormBody({ visible, canteen, onClose, onCreated, onSaved }: Cant
         />
         <AdminField
           label={t('admin.form.location')}
+          placeholder={t('admin.form.locationPlaceholder')}
           labelRight={editing ? required : undefined}
           icon={editing ? 'map-pin' : undefined}
           helper={editing ? t('admin.form.locationHint') : undefined}
@@ -161,6 +163,7 @@ function CanteenFormBody({ visible, canteen, onClose, onCreated, onSaved }: Cant
         {editing ? (
           <AdminField
             label={t('admin.form.loginId')}
+            placeholder={t('admin.form.loginIdPlaceholder')}
             icon="lock"
             value={loginId}
             editable={false}
@@ -170,6 +173,7 @@ function CanteenFormBody({ visible, canteen, onClose, onCreated, onSaved }: Cant
           <>
             <AdminField
               label={t('admin.form.loginId')}
+              placeholder={t('admin.form.loginIdPlaceholder')}
               hint={t('admin.form.loginHelper')}
               value={loginId}
               onChangeText={(v) => setLoginId(v.toLowerCase())}
@@ -180,6 +184,7 @@ function CanteenFormBody({ visible, canteen, onClose, onCreated, onSaved }: Cant
             />
             <AdminField
               label={t('admin.form.password')}
+              placeholder={t('admin.form.passwordPlaceholder')}
               labelRight={
                 <PressableScale
                   accessibilityRole="button"

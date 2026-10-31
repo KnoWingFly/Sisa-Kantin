@@ -74,7 +74,10 @@
       "incomplete": "Fill in both made and sold, or leave both empty."
     },
     "eyebrow": "Quick log",
-    "totalLeftover": "Surplus ready: {{count}} portions in total"
+    "totalLeftover": "Surplus ready: {{count}} portions in total",
+    "bulkHint_one": "{{count}} item still has leftovers today. Offer them in one go.",
+    "bulkHint_other": "{{count}} items still have leftovers today. Offer them in one go.",
+    "bulkAction": "Create offers from leftovers"
   },
   "confirm": {
     "title": "Code",
@@ -102,7 +105,30 @@
     "totalLabel": "Total to collect at the cashier",
     "buyerLabel": "Ordered by",
     "paymentLabel": "Payment",
-    "paymentValue": "Pay at the cashier on pickup"
+    "paymentValue": "Pay at the cashier on pickup",
+    "scan": "Scan QR",
+    "scanner": {
+      "title": "Scan order QR",
+      "hint": "Point the camera at the QR in the student's app.",
+      "checking": "Checking camera permission…",
+      "permission": "Allow camera access to scan the QR. You can still type the code.",
+      "denied": "Camera access was denied. Turn it on in the device settings, or type the code.",
+      "noCamera": "No camera is available on this device. Type the code instead.",
+      "allow": "Allow camera"
+    },
+    "history": {
+      "title": "History",
+      "rangeLabel": "History range",
+      "today": "Today",
+      "week": "7 days",
+      "empty": "No history in this range yet",
+      "more": "Load more",
+      "status": {
+        "picked_up": "Picked up",
+        "cancelled": "Cancelled",
+        "expired": "Expired"
+      }
+    }
   },
   "menu": {
     "title": "Menu list",
@@ -146,13 +172,39 @@
     "errors": {
       "name": "Enter a name (max. {{max}} characters, no hidden characters).",
       "price": "Enter a normal price in rupiah, more than 0.",
-      "category": "Category: max. {{max}} characters, no hidden characters.",
+      "category": "Choose a category.",
       "description": "Description: max. {{max}} characters, no hidden characters."
     },
     "eyebrow": "Manage menu",
     "countActive": "{{count}} active",
     "countInactive": "{{count}} inactive",
-    "required": "Required"
+    "required": "Required",
+    "shelfLife": "Keeps for (hours)",
+    "shelfLifeValue_one": "{{count}} hour",
+    "shelfLifeValue_other": "{{count}} hours",
+    "shelfLifeHelper": "How long this item stays fit to eat, set by the canteen. It counts from the cooking time entered when creating an offer (\"Cooked at\"), not from when the offer is created.",
+    "addCategory": "Add category",
+    "newCategory": "New category name",
+    "addCategorySave": "Add",
+    "categoryNameError": "A category name is {{min}} to {{max}} characters.",
+    "manageCategories": "Manage categories",
+    "manageCategoriesDone": "Done",
+    "categoryUsed_one": "Used by {{count}} item",
+    "categoryUsed_other": "Used by {{count}} items",
+    "deleteCategoryA11y": "Delete category {{name}}",
+    "deleteA11y": "Delete {{name}}",
+    "deleteTitle": "Delete menu item?",
+    "deleteMessage": "{{name}} will disappear from the menu list, production log, predictions and offer choices. Past offers and orders are kept.",
+    "deleteConfirm": "Delete item",
+    "deleteBlocked": "This item is still used by an active offer. Close the active offer first.",
+    "shelfLifeExample_one": "Example: cooked at {{cooked}} and kept {{count}} hour means eat before {{until}}.",
+    "shelfLifeExample_other": "Example: cooked at {{cooked}} and kept {{count}} hours means eat before {{until}}.",
+    "shelfLifeExampleNextDay_one": "Example: cooked at {{cooked}} and kept {{count}} hour means eat before {{until}} the next day.",
+    "shelfLifeExampleNextDay_other": "Example: cooked at {{cooked}} and kept {{count}} hours means eat before {{until}} the next day.",
+    "namePlaceholder": "Example: Nasi Ayam Geprek",
+    "pricePlaceholder": "Example: 18.000",
+    "descriptionPlaceholder": "Example: Crispy fried chicken with garlic chili",
+    "newCategoryPlaceholder": "Example: Side dishes"
   },
   "createListing": {
     "title": "Create offer",
@@ -190,11 +242,19 @@
       "priceTooHigh": "The discount price must be below the normal price ({{normal}}).",
       "deadline": "Choose a pickup deadline.",
       "deadlineRange": "The deadline must be 10 minutes to 24 hours from now.",
-      "textTooLong": "The text is too long."
+      "textTooLong": "The text is too long.",
+      "deadlineAfterConsumeBy": "The pickup deadline cannot be later than \"Eat before\".",
+      "cookedAt": "Enter the cooking time as HH:MM, not in the future."
     },
     "unit": "portions",
     "originalPrice": "Was {{price}}",
-    "previewEmpty": "Pick a menu item and enter a discount price to preview how students will see it."
+    "previewEmpty": "Pick a menu item and enter a discount price to preview how students will see it.",
+    "cookedAt": "Cooked at",
+    "consumeBy": "Eat before",
+    "consumeByPending": "Choose an item and enter the cooking time",
+    "consumeByHelper_one": "From this item's keep time ({{count}} hour). The pickup deadline cannot pass it.",
+    "consumeByHelper_other": "From this item's keep time ({{count}} hours). The pickup deadline cannot pass it.",
+    "pricePlaceholder": "Example: 10.000"
   },
   "predictions": {
     "title": "Tomorrow's forecast",
@@ -211,17 +271,97 @@
     "simulated": "Simulated data",
     "useDiscount": "Use suggested discount",
     "useDiscountA11y": "Use the suggested discount for {{name}}",
-    "howItWorks": "Expected leftover = average leftover on the last 4 {{weekday}}s (fewer than 3: all logs). Suggested production = average sold, rounded up. This is only an estimate and can be off.",
+    "howItWorks": "The estimate uses earlier {{weekday}} leftover records: the mean of the last 4, a recency-weighted mean (newer records count more), or exponential smoothing. The method that missed least when tested on older records is chosen. With fewer than 3 records: the mean of all records. It is only a statistical estimate and can be wrong.",
     "lowConfidence": "There is little data, so this estimate is less reliable.",
     "emptyTitle": "No active menu items",
     "emptyMessage": "Add menu items in the Menu tab first.",
-    "histogramA11y": "Chart of the last days of leftovers and tomorrow's estimate"
+    "histogramA11y": "Chart of the last days of leftovers and tomorrow's estimate",
+    "captionBacktest_one": "Tomorrow's estimated leftover: {{leftover}} portions. On average it misses by about {{mae}} portions (based on {{count}} record).",
+    "captionBacktest_other": "Tomorrow's estimated leftover: {{leftover}} portions. On average it misses by about {{mae}} portions (based on {{count}} records).",
+    "captionRough": "Tomorrow's estimated leftover: {{leftover}} portions. A rough estimate from the average of the records."
   },
-  "aiDraft": {
-    "fill": "Fill in from photo",
-    "loading": "AI is reading the photo…",
-    "caption": "AI can be wrong, check first.",
-    "applied": "Name, category and description were filled in from the photo. Check them before saving.",
-    "fallback": "You can still fill in the form by hand."
+  "offers": {
+    "title": "Offers",
+    "eyebrow": "Manage the canteen's offers",
+    "filterLabel": "Filter offers",
+    "tabActive": "Active",
+    "tabHistory": "History",
+    "add": "Create offer",
+    "emptyActive": "No active offers",
+    "emptyActiveMessage": "Create an offer from the items still left.",
+    "emptyHistory": "No past offers yet",
+    "status": {
+      "active": "Active",
+      "sold_out": "Sold out",
+      "expired": "Expired",
+      "cancelled": "Cancelled",
+      "closed": "Closed"
+    },
+    "remaining": "Left",
+    "reserved": "Reserved",
+    "picked": "Picked up",
+    "deadline": "Pick up before {{time}} WIB",
+    "edit": "Edit",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "save": "Save changes",
+    "saved": "Offer changes saved.",
+    "editTitle": "Edit {{title}}",
+    "priceLabel": "Discount price",
+    "normalPrice": "Normal price {{price}}",
+    "portions": "Portions",
+    "portionsHint_one": "At least {{count}} portion (already reserved or picked up).",
+    "portionsHint_other": "At least {{count}} portions (already reserved or picked up).",
+    "deadlineLabel": "Pickup deadline (HH:MM)",
+    "editNotifyHint_one": "{{count}} student with a reservation will be told if the price or times change.",
+    "editNotifyHint_other": "{{count}} students with a reservation will be told if the price or times change.",
+    "deleteTitle": "Delete offer?",
+    "deleteMessage": "This offer has no orders yet, so it will be deleted permanently.",
+    "deleteConfirm": "Delete offer",
+    "cancelTitle": "Cancel offer?",
+    "cancelClose": "The offer closes and students no longer see it.",
+    "cancelNotify_one": "{{count}} order not yet picked up is cancelled and its student is told.",
+    "cancelNotify_other": "{{count}} orders not yet picked up are cancelled and their students are told.",
+    "cancelKeep": "Picked-up orders and the history are kept.",
+    "cancelConfirm": "Cancel offer",
+    "removedDeleted": "Offer deleted.",
+    "removedCancelled_one": "Offer cancelled. {{count}} student was told.",
+    "removedCancelled_other": "Offer cancelled. {{count}} students were told.",
+    "errors": {
+      "price": "The discount price must be a number below {{normal}}.",
+      "quantity": "At least {{min}} portions.",
+      "time": "Enter times as HH:MM. The cooking time cannot be in the future.",
+      "deadline": "The pickup deadline must be later than now.",
+      "deadlineAfterConsumeBy": "The pickup deadline cannot be later than \"Eat before\"."
+    },
+    "availabilityLabel": "Availability",
+    "emptyFiltered": "No offers match this filter",
+    "availability": {
+      "all_one": "All ({{count}})",
+      "all_other": "All ({{count}})",
+      "available_one": "Available ({{count}})",
+      "available_other": "Available ({{count}})",
+      "soldOut_one": "Sold out ({{count}})",
+      "soldOut_other": "Sold out ({{count}})"
+    }
+  },
+  "bulkListing": {
+    "title": "Offers from leftovers",
+    "hint": "Portions follow the logged leftovers and can still be changed. Set the price and pickup deadline per item. All go live together.",
+    "emptyTitle": "No leftovers logged yet",
+    "emptyMessage": "Save today's production log first, then come back here.",
+    "leftover_one": "{{count}} portion left",
+    "leftover_other": "{{count}} portions left",
+    "alreadyOffered": "Already has an active offer",
+    "includeA11y": "Offer {{name}}",
+    "dockCount_one": "{{count}} offer · potential total",
+    "dockCount_other": "{{count}} offers · potential total",
+    "submit_one": "Publish {{count}}",
+    "submit_other": "Publish {{count}}",
+    "noneSelected": "Choose at least one item.",
+    "tooMany": "At most {{max}} offers at once.",
+    "fixRows": "Check the fields marked in red.",
+    "checkOffers": "The connection dropped. Check the Offers tab before trying again.",
+    "itemFailed": "{{name}}: {{reason}} No offers were published."
   }
 }

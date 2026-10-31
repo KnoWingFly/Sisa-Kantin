@@ -11,7 +11,8 @@
     "availableTitle": "Rescues available",
     "seeAll": "See all",
     "filterEndingSoon": "Ending soon",
-    "avatarA11y": "Account {{name}}"
+    "avatarA11y": "Account {{name}}",
+    "filterAvailable": "Still available"
   },
   "listings": {
     "filterAll": "All canteens",
@@ -42,7 +43,9 @@
     "totalBill": "Total to pay",
     "stockBadge_one": "{{count}} portion left",
     "stockBadge_other": "{{count}} portions left",
-    "filterAllShort": "All"
+    "filterAllShort": "All",
+    "consumeBy": "Eat before {{time}}",
+    "consumeByA11y": "Eat before {{time}} WIB, the canteen's own limit"
   },
   "reserve": {
     "quantity": "Portions",
@@ -90,7 +93,8 @@
       "cancelled": "Cancelled"
     },
     "screenTitle": "Orders",
-    "recentHistory": "Recent history"
+    "recentHistory": "Recent history",
+    "qrA11y": "Pickup QR code. It holds the same code shown below."
   },
   "impact": {
     "portions": "Portions saved",

@@ -152,7 +152,11 @@
       "sharedTitle": "Shared account policy",
       "editNote": "Name and location changes show right away in the student app.",
       "activeTitle": "Active right away",
-      "locationHint": "Make the floor or building easy for students to find when they pick up."
+      "locationHint": "Make the floor or building easy for students to find when they pick up.",
+      "namePlaceholder": "Example: Building B Canteen",
+      "locationPlaceholder": "Example: Building B, 1st floor",
+      "loginIdPlaceholder": "Example: kantin-b",
+      "passwordPlaceholder": "At least 10 characters"
     },
     "ready": {
       "title": "Canteen created",
@@ -224,6 +228,50 @@
       "signOutSub": "The admin session on this device will end.",
       "signOut": "Sign out"
     },
-    "portal": "Admin portal"
+    "portal": "Admin portal",
+    "sales": {
+      "title": "Sales",
+      "subtitle": "Revenue and best-selling items per canteen",
+      "periodLabel": "Sales period",
+      "period": {
+        "7d": "7 days",
+        "30d": "30 days",
+        "all": "All"
+      },
+      "pickedOnly": "Regular sales come from the canteen's production logs (sold x current normal price). Rescue sales count only picked-up orders, at the price when ordered.",
+      "perCanteen": "Per canteen",
+      "perCanteenHint": "Sorted by total. Tap a canteen to see its best-selling items.",
+      "colCanteen": "Canteen",
+      "colRevenue": "Revenue",
+      "colPortions": "Portions",
+      "colOrders": "Orders",
+      "selected": "Selected",
+      "stackedMeta": "{{portions}} portions · {{orders}} orders",
+      "rowA11y": "{{name}}, revenue {{revenue}}. Tap to see its best-selling items.",
+      "empty": "No canteens yet",
+      "topTitle": "Best-selling items",
+      "topAll": "All canteens",
+      "topFor": "{{name}} canteen",
+      "clearFilter": "All canteens",
+      "topEmpty": "No picked-up orders in this period",
+      "portions_one": "{{value}} portion",
+      "portions_other": "{{value}} portions",
+      "share": "{{revenue}} · {{percent}}% of portions",
+      "topA11y": "Rank {{rank}}: {{name}} from {{canteen}}, {{portions}} portions, {{revenue}}",
+      "favoritesTitle": "Most loved items",
+      "favoritesHint": "The 5 items with the most portions picked up in 30 days (picked-up orders only).",
+      "colRegular": "Regular sales",
+      "colRescue": "From leftovers",
+      "colTotal": "Total",
+      "noLogs": "No logs yet",
+      "totalRescueOnly": "Leftovers only",
+      "portionsShort_one": "{{value}} portion",
+      "portionsShort_other": "{{value}} portions",
+      "rescueMeta": "{{portions}} portions · {{orders}} orders",
+      "topKindLabel": "Sales type",
+      "topKindAll": "All sales",
+      "topKindRescue": "From leftovers",
+      "split": "{{logged}} regular · {{rescued}} from leftovers"
+    }
   }
 }

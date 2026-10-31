@@ -150,7 +150,11 @@
       "sharedTitle": "Kebijakan akun bersama",
       "editNote": "Perubahan nama dan lokasi langsung terlihat di aplikasi mahasiswa.",
       "activeTitle": "Status langsung aktif",
-      "locationHint": "Pastikan petunjuk lantai atau gedung mudah ditemukan mahasiswa saat mengambil porsi."
+      "locationHint": "Pastikan petunjuk lantai atau gedung mudah ditemukan mahasiswa saat mengambil porsi.",
+      "namePlaceholder": "Contoh: Kantin Gedung B",
+      "locationPlaceholder": "Contoh: Gedung B, Lantai 1",
+      "loginIdPlaceholder": "Contoh: kantin-b",
+      "passwordPlaceholder": "Minimal 10 karakter"
     },
     "ready": {
       "title": "Kantin berhasil dibuat",
@@ -222,6 +226,52 @@
       "signOutSub": "Sesi admin di perangkat ini akan diakhiri.",
       "signOut": "Keluar"
     },
-    "portal": "Portal admin"
+    "portal": "Portal admin",
+    "sales": {
+      "title": "Penjualan",
+      "subtitle": "Pendapatan dan menu terlaris per kantin",
+      "periodLabel": "Periode penjualan",
+      "period": {
+        "7d": "7 hari",
+        "30d": "30 hari",
+        "all": "Semua"
+      },
+      "pickedOnly": "Penjualan reguler dihitung dari catatan produksi kantin (terjual x harga normal saat ini). Penjualan dari sisa hanya menghitung pesanan yang sudah diambil, dengan harga saat dipesan.",
+      "perCanteen": "Per kantin",
+      "perCanteenHint": "Urut dari total terbesar. Ketuk kantin untuk melihat menu terlarisnya.",
+      "colCanteen": "Kantin",
+      "colRevenue": "Pendapatan",
+      "colPortions": "Porsi",
+      "colOrders": "Pesanan",
+      "selected": "Dipilih",
+      "stackedMeta": "{{portions}} porsi · {{orders}} pesanan",
+      "rowA11y": "{{name}}, pendapatan {{revenue}}. Ketuk untuk melihat menu terlaris.",
+      "empty": "Belum ada kantin",
+      "topTitle": "Menu terlaris",
+      "topAll": "Semua kantin",
+      "topFor": "Kantin {{name}}",
+      "clearFilter": "Semua kantin",
+      "topEmpty": "Belum ada pesanan yang diambil di periode ini",
+      "portions_one": "{{value}} porsi",
+      "portions_other": "{{value}} porsi",
+      "share": "{{revenue}} · {{percent}}% porsi",
+      "topA11y": "Peringkat {{rank}}: {{name}} dari {{canteen}}, {{portions}} porsi, {{revenue}}",
+      "favoritesTitle": "Menu paling disukai",
+      "favoritesHint": "5 menu dengan porsi terambil terbanyak dalam 30 hari (hanya pesanan yang sudah diambil).",
+      "colRegular": "Penjualan reguler",
+      "colRescue": "Dari sisa",
+      "colTotal": "Total",
+      "noLogs": "Belum ada catatan",
+      "totalRescueOnly": "Hanya dari sisa",
+      "portionsShort_one": "{{value}} porsi",
+      "portionsShort_other": "{{value}} porsi",
+      "rescueMeta": "{{portions}} porsi · {{orders}} pesanan",
+      "topKindLabel": "Jenis penjualan",
+      "topKindAll": "Semua penjualan",
+      "topKindRescue": "Dari sisa",
+      "split": "{{logged}} reguler · {{rescued}} dari sisa"
+    },
+    "rowPortions_one": "{{formatted}} porsi",
+    "rowOrders_one": "{{formatted}} pesanan"
   }
 }

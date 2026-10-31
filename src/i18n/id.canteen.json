@@ -31,7 +31,10 @@
       "now": "baru saja",
       "minutes_other": "{{count}} menit lalu",
       "hours_other": "{{count}} jam lalu",
-      "days_other": "{{count}} hari lalu"
+      "days_other": "{{count}} hari lalu",
+      "minutes_one": "{{count}} menit lalu",
+      "hours_one": "{{count}} jam lalu",
+      "days_one": "{{count}} hari lalu"
     },
     "orderStatus": {
       "reserved": "Dipesan",
@@ -68,7 +71,13 @@
       "incomplete": "Isi jumlah dibuat dan terjual, atau kosongkan keduanya."
     },
     "eyebrow": "Pencatatan cepat",
-    "totalLeftover": "Total surplus siap: {{count}} porsi"
+    "totalLeftover": "Total surplus siap: {{count}} porsi",
+    "chipLeftover_one": "Sisa {{count}} porsi",
+    "unsaved_one": "{{count}} menu belum disimpan",
+    "saved_one": "Catatan {{count}} menu tersimpan.",
+    "bulkHint_one": "{{count}} menu masih ada sisa hari ini. Tawarkan sekaligus.",
+    "bulkHint_other": "{{count}} menu masih ada sisa hari ini. Tawarkan sekaligus.",
+    "bulkAction": "Buat penawaran dari sisa"
   },
   "confirm": {
     "title": "Kode",
@@ -96,7 +105,30 @@
     "totalLabel": "Total bayar di kasir",
     "buyerLabel": "Pemesan",
     "paymentLabel": "Pembayaran",
-    "paymentValue": "Bayar di kasir saat mengambil"
+    "paymentValue": "Bayar di kasir saat mengambil",
+    "scan": "Pindai QR",
+    "scanner": {
+      "title": "Pindai QR pesanan",
+      "hint": "Arahkan kamera ke QR di aplikasi mahasiswa.",
+      "checking": "Memeriksa izin kamera…",
+      "permission": "Izinkan akses kamera untuk memindai QR. Kode tetap bisa diketik manual.",
+      "denied": "Akses kamera ditolak. Aktifkan di pengaturan perangkat, atau ketik kodenya manual.",
+      "noCamera": "Kamera tidak tersedia di perangkat ini. Ketik kodenya manual.",
+      "allow": "Izinkan kamera"
+    },
+    "history": {
+      "title": "Riwayat",
+      "rangeLabel": "Rentang riwayat",
+      "today": "Hari ini",
+      "week": "7 hari",
+      "empty": "Belum ada riwayat di rentang ini",
+      "more": "Muat lagi",
+      "status": {
+        "picked_up": "Diambil",
+        "cancelled": "Dibatalkan",
+        "expired": "Kedaluwarsa"
+      }
+    }
   },
   "menu": {
     "title": "Daftar menu",
@@ -139,13 +171,40 @@
     "errors": {
       "name": "Isi nama menu (maks. {{max}} karakter, tanpa karakter tersembunyi).",
       "price": "Isi harga normal berupa angka rupiah lebih dari 0.",
-      "category": "Kategori maks. {{max}} karakter, tanpa karakter tersembunyi.",
+      "category": "Pilih kategori.",
       "description": "Deskripsi maks. {{max}} karakter, tanpa karakter tersembunyi."
     },
     "eyebrow": "Kelola stok dan menu",
     "countActive": "{{count}} aktif",
     "countInactive": "{{count}} nonaktif",
-    "required": "Wajib"
+    "required": "Wajib",
+    "shelfLife": "Tahan sampai (jam)",
+    "shelfLifeValue_one": "{{count}} jam",
+    "shelfLifeValue_other": "{{count}} jam",
+    "shelfLifeHelper": "Batas waktu menu ini masih layak dimakan, ditentukan kantin. Dihitung dari jam masak yang diisi saat membuat penawaran (\"Dimasak pukul\"), bukan dari jam penawaran dibuat.",
+    "addCategory": "Tambah kategori",
+    "newCategory": "Nama kategori baru",
+    "addCategorySave": "Tambah",
+    "categoryNameError": "Nama kategori {{min}} sampai {{max}} karakter.",
+    "manageCategories": "Kelola kategori",
+    "manageCategoriesDone": "Selesai",
+    "categoryUsed_one": "Dipakai {{count}} menu",
+    "categoryUsed_other": "Dipakai {{count}} menu",
+    "deleteCategoryA11y": "Hapus kategori {{name}}",
+    "deleteA11y": "Hapus {{name}}",
+    "deleteTitle": "Hapus menu?",
+    "deleteMessage": "{{name}} akan hilang dari daftar menu, catatan produksi, prediksi dan pilihan penawaran. Riwayat penawaran dan pesanan tetap tersimpan.",
+    "deleteConfirm": "Hapus menu",
+    "deleteBlocked": "Menu ini masih dipakai penawaran aktif. Tutup penawaran yang masih aktif dulu.",
+    "headerSubtitle_one": "{{canteen}} · {{count}} menu aktif",
+    "shelfLifeExample_one": "Contoh: dimasak pukul {{cooked}} dan tahan {{count}} jam, berarti habiskan sebelum {{until}}.",
+    "shelfLifeExample_other": "Contoh: dimasak pukul {{cooked}} dan tahan {{count}} jam, berarti habiskan sebelum {{until}}.",
+    "shelfLifeExampleNextDay_one": "Contoh: dimasak pukul {{cooked}} dan tahan {{count}} jam, berarti habiskan sebelum {{until}} besok.",
+    "shelfLifeExampleNextDay_other": "Contoh: dimasak pukul {{cooked}} dan tahan {{count}} jam, berarti habiskan sebelum {{until}} besok.",
+    "namePlaceholder": "Contoh: Nasi Ayam Geprek",
+    "pricePlaceholder": "Contoh: 18.000",
+    "descriptionPlaceholder": "Contoh: Ayam goreng tepung dengan sambal bawang",
+    "newCategoryPlaceholder": "Contoh: Lauk"
   },
   "createListing": {
     "title": "Buat penawaran",
@@ -182,11 +241,20 @@
       "priceTooHigh": "Harga diskon harus di bawah harga normal ({{normal}}).",
       "deadline": "Pilih batas waktu ambil.",
       "deadlineRange": "Batas waktu ambil harus 10 menit sampai 24 jam dari sekarang.",
-      "textTooLong": "Teksnya terlalu panjang."
+      "textTooLong": "Teksnya terlalu panjang.",
+      "deadlineAfterConsumeBy": "Batas ambil tidak boleh melewati waktu \"Habiskan sebelum\".",
+      "cookedAt": "Isi jam masak dengan format JJ.MM, tidak di masa depan."
     },
     "unit": "porsi",
     "originalPrice": "Asli {{price}}",
-    "previewEmpty": "Pilih menu dan isi harga diskon untuk melihat tampilannya di aplikasi mahasiswa."
+    "previewEmpty": "Pilih menu dan isi harga diskon untuk melihat tampilannya di aplikasi mahasiswa.",
+    "cookedAt": "Dimasak pukul",
+    "consumeBy": "Habiskan sebelum",
+    "consumeByPending": "Pilih menu dan isi jam masak",
+    "consumeByHelper_one": "Dari batas tahan menu ini ({{count}} jam). Batas ambil tidak boleh melewatinya.",
+    "consumeByHelper_other": "Dari batas tahan menu ini ({{count}} jam). Batas ambil tidak boleh melewatinya.",
+    "leftoverToday_one": "Sisa hari ini: {{count}} porsi",
+    "pricePlaceholder": "Contoh: 10.000"
   },
   "predictions": {
     "title": "Prediksi besok",
@@ -202,17 +270,98 @@
     "simulated": "Data simulasi",
     "useDiscount": "Pakai saran diskon",
     "useDiscountA11y": "Pakai saran diskon untuk {{name}}",
-    "howItWorks": "Perkiraan sisa = rata-rata sisa pada 4 hari {{weekday}} terakhir (kurang dari 3 hari: pakai semua catatan). Saran produksi = rata-rata terjual, dibulatkan ke atas. Ini cuma perkiraan dan bisa meleset.",
+    "howItWorks": "Perkiraan dihitung dari catatan sisa hari {{weekday}} sebelumnya: rata-rata 4 catatan terakhir, rata-rata berbobot (catatan baru lebih berat), atau penghalusan eksponensial. Dipilih cara yang paling kecil melesetnya saat diuji ke catatan lama. Kurang dari 3 catatan: rata-rata semua catatan. Ini cuma perkiraan statistik dan bisa meleset.",
     "lowConfidence": "Datanya masih sedikit, perkiraan ini kurang bisa diandalkan.",
     "emptyTitle": "Belum ada menu aktif",
     "emptyMessage": "Tambahkan menu di tab Menu dulu.",
-    "histogramA11y": "Grafik sisa beberapa hari terakhir dan perkiraan besok"
+    "histogramA11y": "Grafik sisa beberapa hari terakhir dan perkiraan besok",
+    "captionBacktest_one": "Perkiraan sisa besok: {{leftover}} porsi. Rata-rata meleset sekitar {{mae}} porsi (berdasarkan {{count}} catatan).",
+    "captionBacktest_other": "Perkiraan sisa besok: {{leftover}} porsi. Rata-rata meleset sekitar {{mae}} porsi (berdasarkan {{count}} catatan).",
+    "captionRough": "Perkiraan sisa besok: {{leftover}} porsi. Perkiraan kasar dari rata-rata catatan.",
+    "basedOn_one": "Berdasar {{count}} hari data"
   },
-  "aiDraft": {
-    "fill": "Isi otomatis dari foto",
-    "loading": "AI sedang membaca foto…",
-    "caption": "AI bisa salah, periksa dulu.",
-    "applied": "Nama, kategori, dan deskripsi sudah diisi dari foto. Periksa dulu sebelum disimpan.",
-    "fallback": "Formulir tetap bisa diisi manual."
+  "offers": {
+    "title": "Penawaran",
+    "eyebrow": "Kelola penawaran kantin",
+    "filterLabel": "Filter penawaran",
+    "tabActive": "Aktif",
+    "tabHistory": "Riwayat",
+    "add": "Buat penawaran",
+    "emptyActive": "Belum ada penawaran aktif",
+    "emptyActiveMessage": "Buat penawaran dari menu yang masih tersisa.",
+    "emptyHistory": "Belum ada riwayat penawaran",
+    "status": {
+      "active": "Aktif",
+      "sold_out": "Habis",
+      "expired": "Kedaluwarsa",
+      "cancelled": "Dibatalkan",
+      "closed": "Ditutup"
+    },
+    "remaining": "Sisa",
+    "reserved": "Dipesan",
+    "picked": "Diambil",
+    "deadline": "Ambil sebelum {{time}} WIB",
+    "edit": "Ubah",
+    "cancel": "Batalkan",
+    "delete": "Hapus",
+    "save": "Simpan perubahan",
+    "saved": "Perubahan penawaran tersimpan.",
+    "editTitle": "Ubah {{title}}",
+    "priceLabel": "Harga diskon",
+    "normalPrice": "Harga normal {{price}}",
+    "portions": "Jumlah porsi",
+    "portionsHint_one": "Minimal {{count}} porsi (sudah dipesan atau diambil).",
+    "portionsHint_other": "Minimal {{count}} porsi (sudah dipesan atau diambil).",
+    "deadlineLabel": "Batas ambil (JJ.MM)",
+    "editNotifyHint_one": "{{count}} mahasiswa yang sudah memesan akan diberi tahu jika harga atau waktu berubah.",
+    "editNotifyHint_other": "{{count}} mahasiswa yang sudah memesan akan diberi tahu jika harga atau waktu berubah.",
+    "deleteTitle": "Hapus penawaran?",
+    "deleteMessage": "Penawaran ini belum punya pesanan, jadi akan dihapus permanen.",
+    "deleteConfirm": "Hapus penawaran",
+    "cancelTitle": "Batalkan penawaran?",
+    "cancelClose": "Penawaran ditutup dan tidak tampil lagi untuk mahasiswa.",
+    "cancelNotify_one": "{{count}} pesanan yang belum diambil dibatalkan dan mahasiswanya diberi tahu.",
+    "cancelNotify_other": "{{count}} pesanan yang belum diambil dibatalkan dan mahasiswanya diberi tahu.",
+    "cancelKeep": "Pesanan yang sudah diambil dan riwayatnya tetap tersimpan.",
+    "cancelConfirm": "Batalkan penawaran",
+    "removedDeleted": "Penawaran dihapus.",
+    "removedCancelled_one": "Penawaran dibatalkan. {{count}} mahasiswa diberi tahu.",
+    "removedCancelled_other": "Penawaran dibatalkan. {{count}} mahasiswa diberi tahu.",
+    "errors": {
+      "price": "Harga diskon harus angka dan lebih rendah dari {{normal}}.",
+      "quantity": "Jumlah porsi minimal {{min}}.",
+      "time": "Isi jam dengan format JJ.MM. Jam masak tidak boleh di masa depan.",
+      "deadline": "Batas ambil harus setelah sekarang.",
+      "deadlineAfterConsumeBy": "Batas ambil tidak boleh melewati waktu \"Habiskan sebelum\"."
+    },
+    "availabilityLabel": "Ketersediaan",
+    "emptyFiltered": "Tidak ada penawaran di filter ini",
+    "availability": {
+      "all_one": "Semua ({{count}})",
+      "all_other": "Semua ({{count}})",
+      "available_one": "Tersedia ({{count}})",
+      "available_other": "Tersedia ({{count}})",
+      "soldOut_one": "Habis ({{count}})",
+      "soldOut_other": "Habis ({{count}})"
+    }
+  },
+  "bulkListing": {
+    "title": "Penawaran dari sisa",
+    "hint": "Jumlah porsi mengikuti sisa yang tercatat dan masih bisa diubah. Harga dan batas ambil diisi per menu. Semua ditayangkan bersamaan.",
+    "emptyTitle": "Belum ada sisa yang tercatat",
+    "emptyMessage": "Simpan catatan produksi hari ini dulu, lalu kembali ke sini.",
+    "leftover_one": "Sisa {{count}} porsi",
+    "leftover_other": "Sisa {{count}} porsi",
+    "alreadyOffered": "Sudah ada penawaran aktif",
+    "includeA11y": "Tawarkan {{name}}",
+    "dockCount_one": "{{count}} penawaran · total potensi",
+    "dockCount_other": "{{count}} penawaran · total potensi",
+    "submit_one": "Tayangkan {{count}}",
+    "submit_other": "Tayangkan {{count}}",
+    "noneSelected": "Pilih minimal satu menu.",
+    "tooMany": "Maksimal {{max}} penawaran sekaligus.",
+    "fixRows": "Periksa lagi isian yang ditandai merah.",
+    "checkOffers": "Koneksi terputus. Cek tab Penawaran sebelum mencoba lagi.",
+    "itemFailed": "{{name}}: {{reason}} Tidak ada penawaran yang ditayangkan."
   }
 }

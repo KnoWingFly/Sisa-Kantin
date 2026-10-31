@@ -20,7 +20,24 @@
     "hidePassword": "Sembunyikan kata sandi",
     "savings": "Hemat {{amount}} ({{percent}}%)",
     "viewDetail": "Lihat detail",
-    "stepperEdit": "Ubah jumlah {{label}}"
+    "stepperEdit": "Ubah jumlah {{label}}",
+    "format": {
+      "monthsShort": "Jan_Feb_Mar_Apr_Mei_Jun_Jul_Agu_Sep_Okt_Nov_Des",
+      "monthsLong": "Januari_Februari_Maret_April_Mei_Juni_Juli_Agustus_September_Oktober_November_Desember",
+      "weekdays": "Minggu_Senin_Selasa_Rabu_Kamis_Jumat_Sabtu",
+      "weekdaysShort": "Min_Sen_Sel_Rab_Kam_Jum_Sab"
+    },
+    "relative": {
+      "justNow": "baru saja",
+      "minutesAgo_one": "{{count}} menit lalu",
+      "minutesAgo_other": "{{count}} menit lalu",
+      "hoursAgo_one": "{{count}} jam lalu",
+      "hoursAgo_other": "{{count}} jam lalu",
+      "yesterday": "kemarin",
+      "daysAgo_one": "{{count}} hari lalu",
+      "daysAgo_other": "{{count}} hari lalu",
+      "neverSignedIn": "Belum pernah masuk"
+    }
   },
   "nav": {
     "home": "Beranda",
@@ -31,7 +48,9 @@
     "impact": "Dampak",
     "account": "Akun",
     "canteens": "Kantin",
-    "adminDashboard": "Dasbor"
+    "adminDashboard": "Dasbor",
+    "offers": "Penawaran",
+    "sales": "Penjualan"
   },
   "auth": {
     "signInTitle": "Masuk",
@@ -65,13 +84,50 @@
       "rateLimited_other": "Terlalu banyak percobaan masuk atau daftar dari jaringan ini. Coba lagi dalam {{count}} menit, ya.",
       "emailRateLimited_other": "Terlalu banyak email konfirmasi terkirim. Coba lagi dalam {{count}} menit, ya.",
       "accountDisabled": "Akun kantin dinonaktifkan. Hubungi admin.",
-      "samePassword": "Kata sandi baru harus berbeda dari yang lama."
+      "samePassword": "Kata sandi baru harus berbeda dari yang lama.",
+      "rateLimited_one": "Terlalu banyak percobaan masuk atau daftar dari jaringan ini. Coba lagi dalam {{count}} menit, ya.",
+      "emailRateLimited_one": "Terlalu banyak email konfirmasi terkirim. Coba lagi dalam {{count}} menit, ya."
     },
     "tagline": "Selamatkan makanan, hemat uang.",
     "passwordHint": "Minimal {{min}} karakter.",
     "login": "Email atau ID login",
     "signInSubtitle": "Masuk untuk memesan makanan sisa kantin.",
-    "signUpSubtitle": "Buat akun mahasiswa untuk memesan makanan sisa."
+    "signUpSubtitle": "Buat akun mahasiswa untuk memesan makanan sisa.",
+    "toSignUpShort": "Daftar lagi",
+    "placeholders": {
+      "login": "nama@email.com atau kantin-a",
+      "password": "Kata sandi kamu",
+      "email": "nama@email.com",
+      "displayName": "Contoh: Budi Santoso",
+      "newPassword": "Minimal 10 karakter"
+    },
+    "forgot": {
+      "link": "Lupa kata sandi?",
+      "title": "Lupa kata sandi",
+      "subtitle": "Kami kirim tautan untuk membuat kata sandi baru ke email kamu.",
+      "send": "Kirim tautan",
+      "sent": "Kalau email itu terdaftar, tautan untuk membuat kata sandi baru sudah dikirim. Cek kotak masuk dan folder spam, lalu buka tautannya di browser.",
+      "canteenHint": "Akun kantin (ID login) tidak memakai email asli. Minta admin untuk mereset kata sandinya.",
+      "canteenLogin": "Ini ID login kantin. Minta admin untuk mereset kata sandi kantin.",
+      "back": "Kembali ke halaman masuk"
+    },
+    "reset": {
+      "title": "Buat kata sandi baru",
+      "subtitle": "Isi kata sandi baru untuk akun kamu.",
+      "save": "Simpan kata sandi baru",
+      "invalid": "Tautan ini tidak valid atau sudah kedaluwarsa. Minta tautan baru dari halaman masuk.",
+      "done": "Kata sandi baru tersimpan. Silakan masuk lagi dengan kata sandi baru.",
+      "requestAgain": "Minta tautan baru"
+    },
+    "confirmed": {
+      "title": "Email terkonfirmasi",
+      "subtitle": "Akun kamu sudah aktif.",
+      "message": "Email kamu sudah berhasil dikonfirmasi. Kembali ke aplikasi atau website Sisa Kantin, lalu masuk dengan email dan kata sandi kamu.",
+      "signIn": "Masuk di sini",
+      "failedTitle": "Konfirmasi gagal",
+      "failedSubtitle": "Tautan tidak bisa dipakai.",
+      "failedMessage": "Tautan konfirmasi ini tidak valid atau sudah kedaluwarsa. Coba daftar lagi atau minta email konfirmasi baru."
+    }
   },
   "settings": {
     "language": "Bahasa",
@@ -99,7 +155,14 @@
     "passwordChanged": "Kata sandi berhasil diubah.",
     "save": "Simpan",
     "sectionPreferences": "Preferensi aplikasi",
-    "sectionSession": "Sesi pengguna"
+    "sectionSession": "Sesi pengguna",
+    "currentPassword": "Kata sandi saat ini",
+    "currentPasswordPlaceholder": "Masukkan kata sandi yang dipakai sekarang",
+    "currentPasswordRequired": "Isi kata sandi saat ini dulu.",
+    "currentPasswordWrong": "Kata sandi saat ini salah.",
+    "passwordSameAsCurrent": "Kata sandi baru harus berbeda dari yang sekarang.",
+    "newPasswordPlaceholder": "Minimal 10 karakter",
+    "confirmPasswordPlaceholder": "Ketik ulang kata sandi baru"
   },
   "config": {
     "missingTitle": "Aplikasi belum dikonfigurasi",
@@ -144,12 +207,6 @@
     "INVALID_INPUT_DUPLICATE_ITEM": "Satu menu hanya boleh dicatat sekali per hari.",
     "UNAUTHENTICATED": "Sesi kamu sudah berakhir. Silakan masuk lagi.",
     "PREDICTION_FAILED": "Prediksi belum bisa dihitung. Coba lagi, ya.",
-    "AI_UNAVAILABLE": "Layanan AI sedang tidak tersedia. Coba lagi nanti, ya.",
-    "AI_RATE_LIMITED": "Layanan AI sedang sibuk. Coba lagi sebentar lagi, ya.",
-    "AI_INVALID_OUTPUT": "Jawaban AI tidak bisa dipakai. Coba lagi, ya.",
-    "LIMIT_REACHED_AI_DAILY": "Kamu sudah memakai {{maxAi}} draf AI hari ini. Coba lagi besok atau isi manual, ya.",
-    "INVALID_INPUT_PHOTO_TOO_LARGE": "Fotonya terlalu besar. Pilih foto lain, ya.",
-    "INVALID_INPUT_PHOTO_TYPE": "Format foto tidak didukung. Pakai JPG, PNG, atau WebP, ya.",
     "NOT_ADMIN": "Hanya admin yang bisa melakukan tindakan ini.",
     "CANTEEN_NOT_FOUND": "Kantin tidak ditemukan.",
     "ACCOUNT_NOT_FOUND": "Kantin ini belum punya akun.",
@@ -157,10 +214,21 @@
     "LOGIN_ID_TAKEN": "ID login sudah dipakai.",
     "WEAK_PASSWORD": "Kata sandi minimal 10 karakter.",
     "AUTH_CREATE_FAILED": "Akun kantin gagal dibuat. Tidak ada data yang tersimpan, coba lagi.",
-    "AUTH_UPDATE_FAILED": "Perubahan akun belum selesai. Coba lagi, aman diulang."
+    "AUTH_UPDATE_FAILED": "Perubahan akun belum selesai. Coba lagi, aman diulang.",
+    "MENU_HAS_ACTIVE_LISTING": "Menu ini masih punya penawaran aktif. Tutup penawaran yang masih aktif dulu.",
+    "CATEGORY_NAME_INVALID": "Nama kategori harus 2 sampai 24 karakter.",
+    "CATEGORY_EXISTS": "Kategori dengan nama itu sudah ada.",
+    "CATEGORY_LIMIT": "Maksimal {{maxCategories}} kategori tambahan per kantin.",
+    "CATEGORY_IN_USE": "Kategori ini masih dipakai menu. Pindahkan menunya dulu.",
+    "CATEGORY_DEFAULT_LOCKED": "Kategori bawaan tidak bisa diubah atau dihapus.",
+    "CATEGORY_NOT_FOUND": "Kategori tidak ditemukan.",
+    "INVALID_INPUT_COOKED_AT_RANGE": "Waktu masak harus dalam 24 jam terakhir dan tidak di masa depan.",
+    "INVALID_INPUT_CONSUME_BY_RANGE": "Batas habiskan harus 1 sampai 24 jam setelah dimasak.",
+    "INVALID_INPUT_DEADLINE_AFTER_CONSUME_BY": "Batas waktu ambil tidak boleh melewati batas habiskan.",
+    "INVALID_QUANTITY_QUANTITY_BELOW_COMMITTED": "Jumlah porsi tidak boleh kurang dari porsi yang sudah dipesan dan diambil."
   },
   "photo": {
-    "hintNative": "Ketuk untuk memilih foto",
+    "hintNative": "Ketuk untuk memilih dari galeri",
     "choose": "Tambah foto menu",
     "dropzoneA11y": "Unggah foto: seret gambar ke sini atau tekan untuk memilih file",
     "dropTitle": "Tambah foto menu",
@@ -171,8 +239,61 @@
       "type": "File harus berupa gambar JPG, PNG, atau WebP.",
       "tooLarge": "Ukuran foto terlalu besar (maks. 10 MB).",
       "processing": "Foto tidak bisa diproses. Coba foto lain, ya.",
-      "upload": "Foto gagal diunggah. Coba lagi, ya."
+      "upload": "Foto gagal diunggah. Coba lagi, ya.",
+      "cameraDenied": "Akses kamera ditolak. Aktifkan di pengaturan perangkat, atau pilih foto dari galeri.",
+      "noCamera": "Kamera tidak tersedia di perangkat ini. Pilih foto dari galeri."
     },
-    "processing": "Memproses foto…"
+    "processing": "Memproses foto…",
+    "takePhoto": "Ambil foto dengan kamera"
+  },
+  "notifications": {
+    "title": "Notifikasi",
+    "bell": "Notifikasi",
+    "bellUnread_one": "Notifikasi, {{count}} belum dibaca",
+    "bellUnread_other": "Notifikasi, {{count}} belum dibaca",
+    "markAll": "Tandai semua dibaca",
+    "loadMore": "Muat lagi",
+    "emptyTitle": "Belum ada notifikasi",
+    "emptyMessage": "Kabar tentang pesanan dan penawaran muncul di sini.",
+    "unreadA11y": "Belum dibaca. ",
+    "unknownItem": "Pesanan",
+    "generic": {
+      "title": "Ada kabar baru",
+      "body": "Buka aplikasi untuk melihat detailnya."
+    },
+    "types": {
+      "order_cancelled_by_canteen": {
+        "title": "Pesanan dibatalkan kantin",
+        "body": "{{canteen}} menutup penawaran {{title}}. Pesanan kamu dibatalkan, tidak ada yang perlu dibayar."
+      },
+      "listing_changed": {
+        "title": "Penawaran diubah",
+        "body": "{{canteen}} mengubah {{title}}: ambil sebelum {{time}} WIB, habiskan sebelum {{consume}}. Harga pesanan kamu tetap."
+      },
+      "canteen_deactivated": {
+        "title": "Kantin sedang tidak aktif",
+        "body": "{{canteen}} dinonaktifkan, jadi pesanan {{title}} dibatalkan."
+      },
+      "order_expired": {
+        "title": "Pesanan kedaluwarsa",
+        "body": "Batas ambil {{title}} di {{canteen}} sudah lewat."
+      },
+      "pickup_confirmed": {
+        "title": "Pesanan sudah diambil",
+        "body": "{{title}} ({{count}} porsi) di {{canteen}} sudah diserahkan. Terima kasih sudah menyelamatkan makanan."
+      },
+      "pickup_reminder": {
+        "title": "Segera ambil pesanan",
+        "body": "{{title}} di {{canteen}} harus diambil sebelum {{time}} WIB."
+      },
+      "new_reservation": {
+        "title": "Pesanan baru",
+        "body": "{{title}} x{{count}} baru dipesan mahasiswa."
+      },
+      "order_cancelled_by_student": {
+        "title": "Pesanan dibatalkan mahasiswa",
+        "body": "Pesanan {{title}} x{{count}} dibatalkan. Porsinya kembali tersedia."
+      }
+    }
   }
 }

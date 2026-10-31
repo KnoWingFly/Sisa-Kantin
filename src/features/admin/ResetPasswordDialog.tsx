@@ -114,6 +114,7 @@ function ResetPasswordBody({
         </View>
         <AdminField
           label={t('admin.reset.newPassword')}
+          placeholder={t('admin.form.passwordPlaceholder')}
           labelRight={
             <PressableScale
               accessibilityRole="button"

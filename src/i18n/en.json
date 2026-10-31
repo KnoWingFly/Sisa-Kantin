@@ -20,7 +20,24 @@
     "hidePassword": "Hide password",
     "savings": "Save {{amount}} ({{percent}}%)",
     "viewDetail": "View details",
-    "stepperEdit": "Edit {{label}} amount"
+    "stepperEdit": "Edit {{label}} amount",
+    "format": {
+      "monthsShort": "Jan_Feb_Mar_Apr_May_Jun_Jul_Aug_Sep_Oct_Nov_Dec",
+      "monthsLong": "January_February_March_April_May_June_July_August_September_October_November_December",
+      "weekdays": "Sunday_Monday_Tuesday_Wednesday_Thursday_Friday_Saturday",
+      "weekdaysShort": "Sun_Mon_Tue_Wed_Thu_Fri_Sat"
+    },
+    "relative": {
+      "justNow": "just now",
+      "minutesAgo_one": "{{count}} minute ago",
+      "minutesAgo_other": "{{count}} minutes ago",
+      "hoursAgo_one": "{{count}} hour ago",
+      "hoursAgo_other": "{{count}} hours ago",
+      "yesterday": "yesterday",
+      "daysAgo_one": "{{count}} day ago",
+      "daysAgo_other": "{{count}} days ago",
+      "neverSignedIn": "Never signed in"
+    }
   },
   "nav": {
     "home": "Home",
@@ -31,7 +48,9 @@
     "impact": "Impact",
     "account": "Account",
     "canteens": "Canteens",
-    "adminDashboard": "Dashboard"
+    "adminDashboard": "Dashboard",
+    "offers": "Offers",
+    "sales": "Sales"
   },
   "auth": {
     "signInTitle": "Sign in",
@@ -73,7 +92,42 @@
     "passwordHint": "At least {{min}} characters.",
     "login": "Email or login ID",
     "signInSubtitle": "Sign in to reserve leftover canteen food.",
-    "signUpSubtitle": "Create a student account to reserve leftover food."
+    "signUpSubtitle": "Create a student account to reserve leftover food.",
+    "toSignUpShort": "Sign up again",
+    "placeholders": {
+      "login": "name@email.com or kantin-a",
+      "password": "Your password",
+      "email": "name@email.com",
+      "displayName": "Example: Budi Santoso",
+      "newPassword": "At least 10 characters"
+    },
+    "forgot": {
+      "link": "Forgot password?",
+      "title": "Forgot password",
+      "subtitle": "We will email you a link to create a new password.",
+      "send": "Send link",
+      "sent": "If that email has an account, a link to create a new password has been sent. Check your inbox and spam folder, then open the link in a browser.",
+      "canteenHint": "Canteen accounts (ID login) have no real email. Ask the admin to reset the password.",
+      "canteenLogin": "This is a canteen ID login. Ask the admin to reset the canteen password.",
+      "back": "Back to sign in"
+    },
+    "reset": {
+      "title": "Create a new password",
+      "subtitle": "Enter a new password for your account.",
+      "save": "Save new password",
+      "invalid": "This link is invalid or has expired. Request a new one from the sign-in page.",
+      "done": "Your new password is saved. Sign in again with the new password.",
+      "requestAgain": "Request a new link"
+    },
+    "confirmed": {
+      "title": "Email confirmed",
+      "subtitle": "Your account is active.",
+      "message": "Your email is confirmed. Go back to the Sisa Kantin app or website and sign in with your email and password.",
+      "signIn": "Sign in here",
+      "failedTitle": "Confirmation failed",
+      "failedSubtitle": "The link cannot be used.",
+      "failedMessage": "This confirmation link is invalid or has expired. Try signing up again or ask for a new confirmation email."
+    }
   },
   "settings": {
     "language": "Language",
@@ -101,7 +155,14 @@
     "passwordChanged": "Password changed.",
     "save": "Save",
     "sectionPreferences": "App preferences",
-    "sectionSession": "Session"
+    "sectionSession": "Session",
+    "currentPassword": "Current password",
+    "currentPasswordPlaceholder": "Enter the password you use now",
+    "currentPasswordRequired": "Enter your current password first.",
+    "currentPasswordWrong": "The current password is wrong.",
+    "passwordSameAsCurrent": "The new password must differ from the current one.",
+    "newPasswordPlaceholder": "At least 10 characters",
+    "confirmPasswordPlaceholder": "Type the new password again"
   },
   "config": {
     "missingTitle": "App is not configured",
@@ -146,12 +207,6 @@
     "INVALID_INPUT_DUPLICATE_ITEM": "Each menu item can be logged only once per day.",
     "UNAUTHENTICATED": "Your session has ended. Please sign in again.",
     "PREDICTION_FAILED": "The prediction could not be calculated. Please try again.",
-    "AI_UNAVAILABLE": "The AI service is unavailable right now. Try again later.",
-    "AI_RATE_LIMITED": "The AI service is busy. Please try again in a moment.",
-    "AI_INVALID_OUTPUT": "The AI's answer could not be used. Please try again.",
-    "LIMIT_REACHED_AI_DAILY": "You have used {{maxAi}} AI drafts today. Try again tomorrow or fill in manually.",
-    "INVALID_INPUT_PHOTO_TOO_LARGE": "The photo is too large. Choose another one.",
-    "INVALID_INPUT_PHOTO_TYPE": "Unsupported photo format. Use JPG, PNG or WebP.",
     "NOT_ADMIN": "Only admins can do this.",
     "CANTEEN_NOT_FOUND": "Canteen not found.",
     "ACCOUNT_NOT_FOUND": "This canteen has no account yet.",
@@ -159,10 +214,21 @@
     "LOGIN_ID_TAKEN": "This login ID is already taken.",
     "WEAK_PASSWORD": "The password needs at least 10 characters.",
     "AUTH_CREATE_FAILED": "The canteen account could not be created. Nothing was saved; try again.",
-    "AUTH_UPDATE_FAILED": "The account change did not finish. Try again; it is safe to repeat."
+    "AUTH_UPDATE_FAILED": "The account change did not finish. Try again; it is safe to repeat.",
+    "MENU_HAS_ACTIVE_LISTING": "This menu item still has an active offer. Close the active offer first.",
+    "CATEGORY_NAME_INVALID": "A category name must be 2 to 24 characters.",
+    "CATEGORY_EXISTS": "A category with that name already exists.",
+    "CATEGORY_LIMIT": "At most {{maxCategories}} extra categories per canteen.",
+    "CATEGORY_IN_USE": "This category is still used by a menu item. Move those items first.",
+    "CATEGORY_DEFAULT_LOCKED": "Default categories cannot be changed or deleted.",
+    "CATEGORY_NOT_FOUND": "Category not found.",
+    "INVALID_INPUT_COOKED_AT_RANGE": "The cooking time must be within the last 24 hours and not in the future.",
+    "INVALID_INPUT_CONSUME_BY_RANGE": "The eat-by time must be 1 to 24 hours after cooking.",
+    "INVALID_INPUT_DEADLINE_AFTER_CONSUME_BY": "The pickup deadline cannot be later than the eat-by time.",
+    "INVALID_QUANTITY_QUANTITY_BELOW_COMMITTED": "Portions cannot be fewer than those already reserved or picked up."
   },
   "photo": {
-    "hintNative": "Tap to choose a photo",
+    "hintNative": "Tap to choose from the gallery",
     "choose": "Add menu photo",
     "dropzoneA11y": "Upload photo: drop an image here or press to choose a file",
     "dropTitle": "Add menu photo",
@@ -173,8 +239,61 @@
       "type": "The file must be a JPG, PNG or WebP image.",
       "tooLarge": "The photo is too large (max 10 MB).",
       "processing": "The photo could not be processed. Try another one.",
-      "upload": "The photo could not be uploaded. Please try again."
+      "upload": "The photo could not be uploaded. Please try again.",
+      "cameraDenied": "Camera access was denied. Turn it on in the device settings, or choose a photo from the gallery.",
+      "noCamera": "No camera is available on this device. Choose a photo from the gallery."
     },
-    "processing": "Processing photo…"
+    "processing": "Processing photo…",
+    "takePhoto": "Take a photo with the camera"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "bell": "Notifications",
+    "bellUnread_one": "Notifications, {{count}} unread",
+    "bellUnread_other": "Notifications, {{count}} unread",
+    "markAll": "Mark all as read",
+    "loadMore": "Load more",
+    "emptyTitle": "No notifications yet",
+    "emptyMessage": "News about orders and offers shows up here.",
+    "unreadA11y": "Unread. ",
+    "unknownItem": "Order",
+    "generic": {
+      "title": "Something new",
+      "body": "Open the app to see the details."
+    },
+    "types": {
+      "order_cancelled_by_canteen": {
+        "title": "Order cancelled by the canteen",
+        "body": "{{canteen}} closed the {{title}} offer. Your order is cancelled; there is nothing to pay."
+      },
+      "listing_changed": {
+        "title": "Offer changed",
+        "body": "{{canteen}} changed {{title}}: pick up before {{time}} WIB, eat before {{consume}}. Your order price stays the same."
+      },
+      "canteen_deactivated": {
+        "title": "Canteen is inactive",
+        "body": "{{canteen}} was deactivated, so your {{title}} order is cancelled."
+      },
+      "order_expired": {
+        "title": "Order expired",
+        "body": "The pickup time for {{title}} at {{canteen}} has passed."
+      },
+      "pickup_confirmed": {
+        "title": "Order picked up",
+        "body": "{{title}} ({{count}} portions) at {{canteen}} was handed over. Thanks for rescuing food."
+      },
+      "pickup_reminder": {
+        "title": "Pick up your order soon",
+        "body": "Pick up {{title}} at {{canteen}} before {{time}} WIB."
+      },
+      "new_reservation": {
+        "title": "New order",
+        "body": "A student just reserved {{title}} x{{count}}."
+      },
+      "order_cancelled_by_student": {
+        "title": "Order cancelled by the student",
+        "body": "The {{title}} x{{count}} order was cancelled. The portions are available again."
+      }
+    }
   }
 }

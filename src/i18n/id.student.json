@@ -10,7 +10,9 @@
     "availableTitle": "Penyelamatan tersedia",
     "seeAll": "Lihat semua",
     "filterEndingSoon": "Segera berakhir",
-    "avatarA11y": "Akun {{name}}"
+    "avatarA11y": "Akun {{name}}",
+    "savedChip_one": "{{count}} porsi diselamatkan",
+    "filterAvailable": "Masih tersedia"
   },
   "listings": {
     "filterAll": "Semua kantin",
@@ -38,7 +40,12 @@
     "paymentValue": "Bayar di kasir saat mengambil",
     "totalBill": "Total tagihan",
     "stockBadge_other": "Sisa {{count}} porsi",
-    "filterAllShort": "Semua"
+    "filterAllShort": "Semua",
+    "consumeBy": "Habiskan sebelum {{time}}",
+    "consumeByA11y": "Habiskan sebelum pukul {{time}} WIB, batas dari kantin",
+    "stockLeft_one": "Sisa {{count}} porsi",
+    "minutesLeft_one": "{{count}} menit lagi",
+    "stockBadge_one": "Sisa {{count}} porsi"
   },
   "reserve": {
     "quantity": "Jumlah porsi",
@@ -51,7 +58,8 @@
     "checkOrders": "Koneksi terputus, jadi pesananmu mungkin sudah masuk. Cek \"Pesanan saya\" dulu sebelum mencoba lagi.",
     "now": "Pesan sekarang",
     "ended": "Penawaran berakhir",
-    "soldOutButton": "Habis"
+    "soldOutButton": "Habis",
+    "quantityValue_one": "{{count}} porsi"
   },
   "orders": {
     "emptyTitle": "Belum ada pesanan",
@@ -83,7 +91,10 @@
       "cancelled": "Dibatalkan"
     },
     "screenTitle": "Pesanan",
-    "recentHistory": "Riwayat terakhir"
+    "recentHistory": "Riwayat terakhir",
+    "qrA11y": "QR kode pengambilan. Isinya sama dengan kode di bawah.",
+    "pendingChip_one": "{{count}} menunggu diambil",
+    "itemLine_one": "{{title}} ({{count}} porsi)"
   },
   "impact": {
     "portions": "Porsi diselamatkan",
@@ -109,6 +120,8 @@
     "portionsBig_other": "{{count}} porsi",
     "portionsCaption": "Makanan diselamatkan",
     "last7Days": "7 hari terakhir",
-    "weeklyCardTitle": "Porsi diselamatkan minggu ini"
+    "weeklyCardTitle": "Porsi diselamatkan minggu ini",
+    "weeklyBarA11y_one": "{{day}}: {{count}} porsi",
+    "portionsBig_one": "{{count}} porsi"
   }
 }

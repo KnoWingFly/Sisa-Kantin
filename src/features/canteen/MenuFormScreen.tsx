@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import type { TFunction } from 'i18next';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -8,12 +9,12 @@ import {
   AppText,
   Button,
   Card,
-  Chip,
   ErrorState,
   Icon,
   IconButton,
   Screen,
   Skeleton,
+  Stepper,
   Switch,
   TextField,
 } from '@/components';
@@ -23,6 +24,7 @@ import {
   uploadMenuPhoto,
   type PreparedPhoto,
 } from '@/features/photos/imageProcessing';
+import { groupDigitsInput, PRICE_INPUT_MAX_LENGTH } from '@/lib/format';
 import { rpcErrorText } from '@/lib/rpcErrors';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -30,19 +32,22 @@ import { useDocumentTitle } from '@/lib/useDocumentTitle';
 import { useBreakpoint } from '@/lib/useBreakpoint';
 import { makeStyles, useTheme } from '@/theme';
 
-import { AiDraftPanel } from './AiDraftPanel';
-import { generateListingDraft, type ListingDraft } from './aiDraft';
 import {
+  canteenKeys,
   createMenuItem,
+  fetchCategories,
   fetchMenuItem,
   updateMenuItem,
   type MenuItem,
   type MenuItemInput,
 } from './api';
+import { CategoryPicker } from './CategoryPicker';
 import { MenuPhotoField } from './MenuPhotoField';
 import {
-  MENU_CATEGORIES,
   MENU_DESCRIPTION_MAX,
+  SHELF_LIFE_DEFAULT,
+  SHELF_LIFE_MAX,
+  SHELF_LIFE_MIN,
   parseMenuForm,
   type MenuFormErrorKey,
   type MenuFormField,
@@ -125,12 +130,13 @@ function MenuForm({
   const styles = useStyles();
   const theme = useTheme();
   const wide = useBreakpoint().breakpoint === 'desktop';
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<MenuFormInput>({
     name: item?.name ?? '',
     price: item ? String(item.normal_price) : '',
-    category: item?.category ?? '',
+    category: item?.category_id ?? '',
+    shelfLifeHours: item?.shelf_life_hours ?? SHELF_LIFE_DEFAULT,
     description: item?.description ?? '',
     isActive: item?.is_active ?? true,
   });
@@ -139,33 +145,11 @@ function MenuForm({
   const [photo, setPhoto] = useState<PreparedPhoto | null>(null);
   // Replace shows the drop zone but keeps the saved photo until a new one is chosen.
   const [replacing, setReplacing] = useState(false);
-  const [aiBusy, setAiBusy] = useState(false);
-  // The new photo is uploaded at most once (for the AI draft or on Save).
-  const uploaded = useRef<{ photo: PreparedPhoto; path: string } | null>(null);
+  const categories = useQuery({ queryKey: canteenKeys.categories, queryFn: fetchCategories });
 
   function changePhoto(next: PreparedPhoto | null) {
     if (photo && photo !== next) releasePhoto(photo);
     setPhoto(next);
-  }
-
-  async function ensureUploaded(): Promise<string> {
-    if (!photo) {
-      if (savedPath) return savedPath;
-      throw new Error('photo.errors.upload');
-    }
-    if (uploaded.current?.photo === photo) return uploaded.current.path;
-    const path = await uploadMenuPhoto(canteenId, photo);
-    uploaded.current = { photo, path };
-    return path;
-  }
-
-  function applyDraft(draft: ListingDraft) {
-    setForm((f) => ({
-      ...f,
-      name: draft.name.slice(0, 120),
-      category: draft.category.slice(0, 60),
-      description: draft.description.slice(0, MENU_DESCRIPTION_MAX),
-    }));
   }
 
   const submit = useMutation({
@@ -177,7 +161,7 @@ function MenuForm({
       }
       setErrors({});
       // Old photo objects are never deleted: listings may still reference them.
-      const photoPath = photo ? await ensureUploaded() : savedPath;
+      const photoPath = photo ? await uploadMenuPhoto(canteenId, photo) : savedPath;
       const input: MenuItemInput = { ...parsed.value, photo_path: photoPath };
       if (item) await updateMenuItem(item.id, input);
       else await createMenuItem(canteenId, input);
@@ -191,13 +175,12 @@ function MenuForm({
     },
   });
 
-  const busy = submit.isPending || aiBusy;
+  const busy = submit.isPending;
   const saveError = submit.error
     ? isPhotoError(submit.error)
       ? t(submit.error.message as 'photo.errors.upload')
       : rpcErrorText(t, submit.error)
     : null;
-  const known = MENU_CATEGORIES.some((c) => c.value === form.category);
 
   const footer = (
     <View style={styles.footer}>
@@ -211,7 +194,6 @@ function MenuForm({
         icon="check"
         onPress={() => submit.mutate()}
         loading={submit.isPending}
-        disabled={aiBusy}
         block
         testID="menu-save"
       />
@@ -244,17 +226,11 @@ function MenuForm({
             category={form.category}
             disabled={busy}
           />
-          <AiDraftPanel
-            ensureUploaded={ensureUploaded}
-            generate={generateListingDraft}
-            onDraft={applyDraft}
-            onBusyChange={setAiBusy}
-            disabled={(!photo && !savedPath) || submit.isPending}
-          />
         </View>
         <View style={[styles.col, wide ? styles.colHalf : null]}>
           <TextField
             label={t('menu.name')}
+            placeholder={t('menu.namePlaceholder')}
             labelAccessory={t('menu.required')}
             value={form.name}
             onChangeText={(name) => setForm((f) => ({ ...f, name }))}
@@ -264,41 +240,51 @@ function MenuForm({
           />
           <TextField
             label={t('menu.price')}
+            placeholder={t('menu.pricePlaceholder')}
             labelAccessory={t('menu.required')}
             prefix="Rp"
-            value={form.price}
-            onChangeText={(price) => setForm((f) => ({ ...f, price: price.replace(/\D/g, '') }))}
+            value={groupDigitsInput(form.price)}
+            onChangeText={(price) =>
+              setForm((f) => ({ ...f, price: price.replace(/\D/g, '').slice(0, 8) }))
+            }
             keyboardType="number-pad"
             inputMode="numeric"
-            maxLength={8}
+            maxLength={PRICE_INPUT_MAX_LENGTH}
             error={errors.price ? t(errors.price) : undefined}
             testID="menu-price"
           />
+          <CategoryPicker
+            categories={categories.data ?? []}
+            loading={categories.isPending}
+            loadError={categories.isError ? rpcErrorText(t, categories.error) : null}
+            onRetry={() => void categories.refetch()}
+            selectedId={form.category}
+            onSelect={(category) => setForm((f) => ({ ...f, category }))}
+            error={errors.category ? t(errors.category) : null}
+            disabled={busy}
+          />
           <View style={styles.group}>
-            <AppText variant="labelMd">{t('menu.category')}</AppText>
-            <View style={styles.chips}>
-              {MENU_CATEGORIES.map((c) => (
-                <Chip
-                  key={c.value}
-                  role="radio"
-                  label={t(`menu.categories.${c.key}`)}
-                  selected={form.category === c.value}
-                  onPress={() => setForm((f) => ({ ...f, category: c.value }))}
-                  testID={`menu-category-${c.key}`}
-                />
-              ))}
-              {form.category !== '' && !known ? (
-                <Chip role="radio" label={form.category} selected onPress={() => undefined} />
-              ) : null}
-            </View>
-            {errors.category ? (
-              <AppText variant="labelSm" color="danger" role="alert">
-                {t(errors.category, { max: 60 })}
-              </AppText>
-            ) : null}
+            <AppText variant="labelMd">{t('menu.shelfLife')}</AppText>
+            <Stepper
+              label={t('menu.shelfLife')}
+              value={form.shelfLifeHours}
+              onChange={(shelfLifeHours) => setForm((f) => ({ ...f, shelfLifeHours }))}
+              min={SHELF_LIFE_MIN}
+              max={SHELF_LIFE_MAX}
+              valueLabel={t('menu.shelfLifeValue', { count: form.shelfLifeHours })}
+              disabled={busy}
+              testID="menu-shelf-life"
+            />
+            <AppText variant="labelSm" color="textMuted">
+              {t('menu.shelfLifeHelper')}
+            </AppText>
+            <AppText variant="labelSm" color="textMuted" testID="menu-shelf-life-example">
+              {shelfLifeExample(t, form.shelfLifeHours, i18n.language)}
+            </AppText>
           </View>
           <TextField
             label={t('menu.description')}
+            placeholder={t('menu.descriptionPlaceholder')}
             labelAccessory={t('menu.descriptionCount', {
               count: form.description.length,
               max: MENU_DESCRIPTION_MAX,
@@ -338,13 +324,27 @@ function MenuForm({
   );
 }
 
+/** Example start time for the shelf-life explanation (afternoon leftovers are typical). */
+const EXAMPLE_COOKED_HOUR = 16;
+
+/** "Contoh: dimasak pukul 16.00 dan tahan 4 jam, berarti habiskan sebelum 20.00." */
+function shelfLifeExample(t: TFunction, hours: number, language: string): string {
+  const sep = language === 'en' ? ':' : '.';
+  const clock = (h: number) => `${String(h % 24).padStart(2, '0')}${sep}00`;
+  const end = EXAMPLE_COOKED_HOUR + hours;
+  return t(end >= 24 ? 'menu.shelfLifeExampleNextDay' : 'menu.shelfLifeExample', {
+    cooked: clock(EXAMPLE_COOKED_HOUR),
+    count: hours,
+    until: clock(end),
+  });
+}
+
 const useStyles = makeStyles((t) => ({
   body: { paddingHorizontal: t.layout.gutter, paddingVertical: t.spacing.lg, gap: t.spacing.lg },
   bodyWide: { flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing.xl },
   col: { gap: t.spacing.lg },
   colHalf: { flex: 1, minWidth: 0 },
   group: { gap: t.spacing.sm },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
   footer: { gap: t.spacing.sm },
   top: {
     flexDirection: 'row',
