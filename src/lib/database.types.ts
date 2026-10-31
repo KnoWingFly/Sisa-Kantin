@@ -43,20 +43,6 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"ai_usage": {
-                  Row: {
-                    "created_at": string,"id": number,"kind": string,"user_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"id"?: never,"kind": string,"user_id": string
-                  }
-                  Update: {
-                    "created_at"?: string,"id"?: never,"kind"?: string,"user_id"?: string
-                  }
-                  Relationships: [
-                    
-                  ]
                 },"canteens": {
                   Row: {
                     "created_at": string,"id": string,"is_active": boolean,"location": string,"login_id": string,"name": string
@@ -93,14 +79,14 @@ isOneToOne: false
                   ]
                 },"listings": {
                   Row: {
-                    "canteen_id": string,"created_at": string,"description": string,"discount_price": number,"id": string,"is_simulated": boolean,"menu_item_id": string,"photo_path": string | null,"pickup_deadline": string,"quantity_available": number,"quantity_total": number,"status": Database["public"]['Enums']["listing_status"],"title": string
+                    "cancelled_at": string | null,"canteen_id": string,"consume_by": string | null,"cooked_at": string | null,"created_at": string,"description": string,"discount_price": number,"id": string,"is_simulated": boolean,"menu_item_id": string,"photo_path": string | null,"pickup_deadline": string,"quantity_available": number,"quantity_total": number,"status": Database["public"]['Enums']["listing_status"],"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "canteen_id": string,"created_at"?: string,"description"?: string,"discount_price": number,"id"?: string,"is_simulated"?: boolean,"menu_item_id": string,"photo_path"?: string | null,"pickup_deadline": string,"quantity_available": number,"quantity_total": number,"status"?: Database["public"]['Enums']["listing_status"],"title": string
+                    "cancelled_at"?: string | null,"canteen_id": string,"consume_by"?: string | null,"cooked_at"?: string | null,"created_at"?: string,"description"?: string,"discount_price": number,"id"?: string,"is_simulated"?: boolean,"menu_item_id": string,"photo_path"?: string | null,"pickup_deadline": string,"quantity_available": number,"quantity_total": number,"status"?: Database["public"]['Enums']["listing_status"],"title": string
                   }
                   Update: {
-                    "canteen_id"?: string,"created_at"?: string,"description"?: string,"discount_price"?: number,"id"?: string,"is_simulated"?: boolean,"menu_item_id"?: string,"photo_path"?: string | null,"pickup_deadline"?: string,"quantity_available"?: number,"quantity_total"?: number,"status"?: Database["public"]['Enums']["listing_status"],"title"?: string
+                    "cancelled_at"?: string | null,"canteen_id"?: string,"consume_by"?: string | null,"cooked_at"?: string | null,"created_at"?: string,"description"?: string,"discount_price"?: number,"id"?: string,"is_simulated"?: boolean,"menu_item_id"?: string,"photo_path"?: string | null,"pickup_deadline"?: string,"quantity_available"?: number,"quantity_total"?: number,"status"?: Database["public"]['Enums']["listing_status"],"title"?: string
                   }
                   Relationships: [
                     {
@@ -117,16 +103,36 @@ isOneToOne: false
       referencedColumns: ["id","canteen_id"]
     }
                   ]
-                },"menu_items": {
+                },"menu_categories": {
                   Row: {
-                    "canteen_id": string,"category": string,"created_at": string,"description": string | null,"id": string,"is_active": boolean,"name": string,"normal_price": number,"photo_path": string | null
+                    "canteen_id": string,"created_at": string,"id": string,"is_default": boolean,"name": string,"slug": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "canteen_id": string,"category"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name": string,"normal_price": number,"photo_path"?: string | null
+                    "canteen_id": string,"created_at"?: string,"id"?: string,"is_default"?: boolean,"name": string,"slug"?: string | null
                   }
                   Update: {
-                    "canteen_id"?: string,"category"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name"?: string,"normal_price"?: number,"photo_path"?: string | null
+                    "canteen_id"?: string,"created_at"?: string,"id"?: string,"is_default"?: boolean,"name"?: string,"slug"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "menu_categories_canteen_id_fkey"
+      columns: ["canteen_id"]
+isOneToOne: false
+      referencedRelation: "canteens"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"menu_items": {
+                  Row: {
+                    "canteen_id": string,"category": string,"category_id": string | null,"created_at": string,"deleted_at": string | null,"description": string | null,"id": string,"is_active": boolean,"name": string,"normal_price": number,"photo_path": string | null,"shelf_life_hours": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "canteen_id": string,"category"?: string,"category_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name": string,"normal_price": number,"photo_path"?: string | null,"shelf_life_hours"?: number
+                  }
+                  Update: {
+                    "canteen_id"?: string,"category"?: string,"category_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name"?: string,"normal_price"?: number,"photo_path"?: string | null,"shelf_life_hours"?: number
                   }
                   Relationships: [
                     {
@@ -135,18 +141,38 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "canteens"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "menu_items_category_fkey"
+      columns: ["category_id","canteen_id"]
+isOneToOne: false
+      referencedRelation: "menu_categories"
+      referencedColumns: ["id","canteen_id"]
     }
                   ]
-                },"orders": {
+                },"notifications": {
                   Row: {
-                    "created_at": string,"id": string,"listing_id": string,"picked_up_at": string | null,"pickup_code": string,"quantity": number,"status": Database["public"]['Enums']["order_status"],"student_id": string,"unit_discount_price": number,"unit_normal_price": number
+                    "created_at": string,"id": string,"params": NonNullable<Json>,"read_at": string | null,"type": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"listing_id": string,"picked_up_at"?: string | null,"pickup_code": string,"quantity": number,"status"?: Database["public"]['Enums']["order_status"],"student_id": string,"unit_discount_price": number,"unit_normal_price": number
+                    "created_at"?: string,"id"?: string,"params"?: NonNullable<Json>,"read_at"?: string | null,"type": string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"listing_id"?: string,"picked_up_at"?: string | null,"pickup_code"?: string,"quantity"?: number,"status"?: Database["public"]['Enums']["order_status"],"student_id"?: string,"unit_discount_price"?: number,"unit_normal_price"?: number
+                    "created_at"?: string,"id"?: string,"params"?: NonNullable<Json>,"read_at"?: string | null,"type"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"orders": {
+                  Row: {
+                    "created_at": string,"id": string,"listing_id": string,"picked_up_at": string | null,"pickup_code": string,"quantity": number,"reminder_sent_at": string | null,"status": Database["public"]['Enums']["order_status"],"status_changed_at": string | null,"student_id": string,"unit_discount_price": number,"unit_normal_price": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"listing_id": string,"picked_up_at"?: string | null,"pickup_code": string,"quantity": number,"reminder_sent_at"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"status_changed_at"?: string | null,"student_id": string,"unit_discount_price": number,"unit_normal_price": number
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"listing_id"?: string,"picked_up_at"?: string | null,"pickup_code"?: string,"quantity"?: number,"reminder_sent_at"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"status_changed_at"?: string | null,"student_id"?: string,"unit_discount_price"?: number,"unit_normal_price"?: number
                   }
                   Relationships: [
                     {
@@ -165,14 +191,14 @@ isOneToOne: false
                   ]
                 },"predictions": {
                   Row: {
-                    "created_at": string,"id": string,"inputs_simulated": boolean,"menu_item_id": string,"model_version": string,"predicted_leftover": number,"sample_count": number,"suggested_discount_percent": number,"suggested_production": number,"target_date": string
+                    "backtest_mae": number | null,"created_at": string,"id": string,"inputs_simulated": boolean,"menu_item_id": string,"method": string | null,"model_version": string,"predicted_leftover": number,"sample_count": number,"suggested_discount_percent": number,"suggested_production": number,"target_date": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"inputs_simulated"?: boolean,"menu_item_id": string,"model_version": string,"predicted_leftover": number,"sample_count"?: number,"suggested_discount_percent": number,"suggested_production": number,"target_date": string
+                    "backtest_mae"?: number | null,"created_at"?: string,"id"?: string,"inputs_simulated"?: boolean,"menu_item_id": string,"method"?: string | null,"model_version": string,"predicted_leftover": number,"sample_count"?: number,"suggested_discount_percent": number,"suggested_production": number,"target_date": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"inputs_simulated"?: boolean,"menu_item_id"?: string,"model_version"?: string,"predicted_leftover"?: number,"sample_count"?: number,"suggested_discount_percent"?: number,"suggested_production"?: number,"target_date"?: string
+                    "backtest_mae"?: number | null,"created_at"?: string,"id"?: string,"inputs_simulated"?: boolean,"menu_item_id"?: string,"method"?: string | null,"model_version"?: string,"predicted_leftover"?: number,"sample_count"?: number,"suggested_discount_percent"?: number,"suggested_production"?: number,"target_date"?: string
                   }
                   Relationships: [
                     {
@@ -209,7 +235,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "admin_activate_canteen":
+            "add_menu_category":
+{ Args: { "p_name": string }; Returns: string
+                           },
+"admin_activate_canteen":
 { Args: { "p_canteen_id": string }; Returns: undefined
                            },
 "admin_canteen_history":
@@ -217,10 +246,16 @@ isOneToOne: false
               "action": string,"actor_name": string,"created_at": string,"details": Json,"id": number
             }[]
                            },
+"admin_canteen_sales":
+{ Args: { "p_canteen_id"?: string,"p_period"?: string }; Returns: Json
+                           },
 "admin_deactivate_canteen":
 { Args: { "p_canteen_id": string }; Returns: {
               "cancelled_orders": number,"closed_listings": number
             }[]
+                           },
+"admin_find_unused_student_by_email":
+{ Args: { "p_email": string }; Returns: string
                            },
 "admin_get_canteen":
 { Args: { "p_canteen_id": string }; Returns: {
@@ -238,16 +273,37 @@ isOneToOne: false
 "cancel_order":
 { Args: { "p_order_id": string }; Returns: undefined
                            },
+"canteen_categories":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "id": string,"is_default": boolean,"menu_count": number,"name": string,"slug": string
+            }[]
+                           },
+"canteen_list_listings":
+{ Args: { "p_filter"?: string }; Returns: {
+              "cancelled_at": string,"category": string,"consume_by": string,"cooked_at": string,"created_at": string,"discount_price": number,"display_status": string,"id": string,"is_simulated": boolean,"menu_item_id": string,"normal_price": number,"photo_path": string,"picked_portions": number,"pickup_deadline": string,"quantity_available": number,"quantity_total": number,"reserved_orders": number,"reserved_portions": number,"status": Database["public"]['Enums']["listing_status"],"title": string,"total_orders": number
+            }[]
+                           },
+"canteen_pickup_history":
+{ Args: { "p_before"?: string,"p_limit"?: number,"p_since": string }; Returns: {
+              "amount": number,"happened_at": string,"menu_name": string,"order_id": string,"pickup_code": string,"quantity": number,"status": Database["public"]['Enums']["order_status"]
+            }[]
+                           },
 "confirm_pickup":
 { Args: { "p_code": string }; Returns: {
               "listing_title": string,"order_id": string,"quantity": number,"total_due": number,"unit_discount_price": number
             }[]
                            },
-"consume_ai_quota":
-{ Args: { "p_kind": string,"p_limit": number,"p_user_id": string }; Returns: boolean
-                           },
 "create_listing":
-{ Args: { "p_description"?: string,"p_discount_price": number,"p_menu_item_id": string,"p_pickup_deadline": string,"p_quantity": number,"p_title"?: string }; Returns: string
+{ Args: { "p_consume_by"?: string,"p_cooked_at"?: string,"p_description"?: string,"p_discount_price": number,"p_menu_item_id": string,"p_pickup_deadline": string,"p_quantity": number,"p_title"?: string }; Returns: string
+                           },
+"create_listings_bulk":
+{ Args: { "p_items": Json }; Returns: (string)[]
+                           },
+"delete_menu_category":
+{ Args: { "p_category_id": string }; Returns: undefined
+                           },
+"delete_menu_item":
+{ Args: { "p_menu_item_id": string }; Returns: undefined
                            },
 "get_campus_impact":
 { Args: { "p_period"?: string }; Returns: {
@@ -266,7 +322,7 @@ isOneToOne: false
                            },
 "get_my_orders":
 { Args: Record<PropertyKey, never>; Returns: {
-              "canteen_name": string,"created_at": string,"id": string,"listing_id": string,"listing_title": string,"picked_up_at": string,"pickup_code": string,"pickup_deadline": string,"quantity": number,"status": Database["public"]['Enums']["order_status"],"unit_discount_price": number,"unit_normal_price": number
+              "canteen_name": string,"consume_by": string,"created_at": string,"id": string,"listing_id": string,"listing_title": string,"picked_up_at": string,"pickup_code": string,"pickup_deadline": string,"quantity": number,"status": Database["public"]['Enums']["order_status"],"unit_discount_price": number,"unit_normal_price": number
             }[]
                            },
 "get_my_weekly_impact":
@@ -274,15 +330,35 @@ isOneToOne: false
               "day": string,"portions": number,"rupiah_saved": number
             }[]
                            },
+"list_notifications":
+{ Args: { "p_before"?: string,"p_limit"?: number }; Returns: {
+              "created_at": string,"id": string,"params": Json,"read_at": string,"type": string
+            }[]
+                           },
+"mark_all_notifications_read":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"mark_notifications_read":
+{ Args: { "p_ids": (string)[] }; Returns: number
+                           },
 "preview_pickup":
 { Args: { "p_code": string }; Returns: {
               "listing_title": string,"order_id": string,"pickup_deadline": string,"quantity": number,"student_name": string,"total_due": number,"unit_discount_price": number
             }[]
                            },
+"remove_listing":
+{ Args: { "p_listing_id": string }; Returns: string
+                           },
 "reserve_listing":
 { Args: { "p_listing_id": string,"p_quantity": number }; Returns: {
               "order_id": string,"pickup_code": string,"quantity": number,"unit_discount_price": number
             }[]
+                           },
+"unread_notification_count":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"update_listing":
+{ Args: { "p_consume_by": string,"p_cooked_at": string,"p_discount_price": number,"p_listing_id": string,"p_pickup_deadline": string,"p_quantity_total": number }; Returns: undefined
                            },
 "upsert_daily_logs":
 { Args: { "p_entries": Json,"p_log_date": string }; Returns: number

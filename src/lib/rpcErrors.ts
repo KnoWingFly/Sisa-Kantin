@@ -25,9 +25,13 @@ export const RPC_ERROR_CODES = [
   'UNAUTHENTICATED',
   'PREDICTION_FAILED',
   'NETWORK',
-  'AI_UNAVAILABLE',
-  'AI_RATE_LIMITED',
-  'AI_INVALID_OUTPUT',
+  'MENU_HAS_ACTIVE_LISTING',
+  'CATEGORY_NAME_INVALID',
+  'CATEGORY_EXISTS',
+  'CATEGORY_LIMIT',
+  'CATEGORY_IN_USE',
+  'CATEGORY_DEFAULT_LOCKED',
+  'CATEGORY_NOT_FOUND',
 ] as const;
 
 /**
@@ -42,12 +46,9 @@ const HINTED = {
     'NO_SHOWS',
     'DAILY_CANCELS',
     'ACTIVE_LISTINGS',
-    'AI_DAILY',
   ],
   INVALID_INPUT: [
     'PHOTO_MISSING',
-    'PHOTO_TOO_LARGE',
-    'PHOTO_TYPE',
     'DEADLINE_TOO_SOON',
     'DEADLINE_TOO_FAR',
     'MENU_ITEM_INACTIVE',
@@ -55,7 +56,11 @@ const HINTED = {
     'LOG_DATE',
     'SOLD_GT_PRODUCED',
     'DUPLICATE_ITEM',
+    'COOKED_AT_RANGE',
+    'CONSUME_BY_RANGE',
+    'DEADLINE_AFTER_CONSUME_BY',
   ],
+  INVALID_QUANTITY: ['QUANTITY_BELOW_COMMITTED'],
 } as const;
 
 type Hinted = {
@@ -72,7 +77,7 @@ const MESSAGE_PARAMS = {
   maxCancels: 5,
   maxNoShows: 3,
   maxListings: 50,
-  maxAi: 10, // AI_DAILY_LIMIT in supabase/functions/_shared/ai/listingDraft.ts
+  maxCategories: 12,
 };
 
 function field(error: unknown, name: 'message' | 'hint' | 'code'): string | null {
@@ -89,7 +94,7 @@ export function rpcErrorCode(error: unknown): RpcErrorCode | null {
 /** Maps any RPC/PostgREST error to an i18n key. Raw server messages are never shown. */
 export function rpcErrorKey(error: unknown): RpcErrorKey {
   const code = rpcErrorCode(error);
-  if (code === 'LIMIT_REACHED' || code === 'INVALID_INPUT') {
+  if (code === 'LIMIT_REACHED' || code === 'INVALID_INPUT' || code === 'INVALID_QUANTITY') {
     const allowed: readonly string[] = HINTED[code];
     const hint = field(error, 'hint');
     if (hint && allowed.includes(hint)) return `errors.${code}_${hint}` as Hinted;
