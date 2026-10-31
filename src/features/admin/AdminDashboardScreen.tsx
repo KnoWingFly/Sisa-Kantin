@@ -4,14 +4,33 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, useWindowDimensions } from 'react-native';
 
-import { AppText, Card, EmptyState, ErrorState, Icon, Loading, PressableScale } from '@/components';
+import {
+  AppText,
+  Card,
+  EmptyState,
+  ErrorState,
+  Icon,
+  Loading,
+  PressableScale,
+  SegmentedControl,
+} from '@/components';
 import { useNow } from '@/hooks/useNow';
 import { formatCount, formatDateTime, formatRupiah } from '@/lib/format';
 import { rpcErrorText } from '@/lib/rpcErrors';
 import { makeStyles, useTheme } from '@/theme';
 
-import { adminKeys, fetchCampusImpact, PERIODS, type CampusRow, type Period } from './api';
+import {
+  adminKeys,
+  fetchCampusImpact,
+  fetchSales,
+  PERIODS,
+  type CampusRow,
+  type Period,
+} from './api';
 import { AdminPage } from './AdminPage';
+import { TopMenusCard } from './TopMenusCard';
+
+const TOP_MENUS_ON_DASHBOARD = 5;
 
 const ATTENTION_IDLE_DAYS = 7;
 const MS_PER_DAY = 86_400_000;
@@ -44,6 +63,10 @@ export function AdminDashboardScreen() {
   const impact = useQuery({
     queryKey: adminKeys.impact(period),
     queryFn: () => fetchCampusImpact(period),
+  });
+  const sales = useQuery({
+    queryKey: adminKeys.sales(null, '30d'),
+    queryFn: () => fetchSales(null, '30d'),
   });
   const rows = impact.data ?? [];
   const totals = rows.reduce(
@@ -99,21 +122,16 @@ export function AdminDashboardScreen() {
       refreshing={impact.isRefetching}
       onRefresh={() => void impact.refetch()}
       action={
-        <View style={styles.periods} role="radiogroup" aria-label={t('admin.dashboard.period')}>
-          {PERIODS.map((value) => (
-            <PressableScale
-              key={value}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: period === value }}
-              onPress={() => setPeriod(value)}
-              style={[styles.period, period === value ? styles.periodOn : null]}
-            >
-              <AppText variant="labelMd" color={period === value ? 'primaryText' : 'onHero'}>
-                {t(`admin.dashboard.${PERIOD_LABELS[value]}`)}
-              </AppText>
-            </PressableScale>
-          ))}
-        </View>
+        <SegmentedControl
+          label={t('admin.dashboard.period')}
+          options={PERIODS.map((value) => ({
+            value,
+            label: t(`admin.dashboard.${PERIOD_LABELS[value]}`),
+            testID: `dashboard-period-${value}`,
+          }))}
+          value={period}
+          onChange={setPeriod}
+        />
       }
     >
       {impact.isPending ? (
@@ -310,6 +328,26 @@ export function AdminDashboardScreen() {
               </Card>
             </View>
           </View>
+          <View style={styles.section}>
+            <View style={styles.sectionHead}>
+              <AppText variant="titleLg" role="heading">
+                {t('admin.sales.favoritesTitle')}
+              </AppText>
+              <AppText variant="labelMd" color="textMuted">
+                {t('admin.sales.favoritesHint')}
+              </AppText>
+            </View>
+            {sales.isPending ? (
+              <Loading />
+            ) : sales.isError ? (
+              <ErrorState
+                message={rpcErrorText(t, sales.error)}
+                onRetry={() => void sales.refetch()}
+              />
+            ) : (
+              <TopMenusCard menus={sales.data.top_menus} limit={TOP_MENUS_ON_DASHBOARD} />
+            )}
+          </View>
         </>
       )}
     </AdminPage>
@@ -320,31 +358,15 @@ const useStyles = makeStyles((t) => ({
   flex: { flex: 1, minWidth: 0, gap: t.spacing.xs / 2 },
   flexShrink: { flexShrink: 1 },
   snug: { lineHeight: t.type.labelMd.lineHeight + t.spacing.xs },
-  periods: {
-    flexDirection: 'row',
-    gap: t.spacing.xs,
-    padding: t.spacing.xs,
-    borderRadius: t.radius.pill,
-    backgroundColor: t.colors.shimmer,
-    alignSelf: 'flex-start',
-  },
-  period: {
-    minHeight: t.layout.minTouchTarget - t.spacing.sm,
-    paddingHorizontal: t.spacing.lg,
-    borderRadius: t.radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  periodOn: { backgroundColor: t.colors.surface },
   summary: {
     backgroundColor: t.colors.surface,
     borderRadius: t.radius.card,
-    padding: t.spacing.xxl,
+    padding: t.spacing.xl,
     ...t.floating,
   },
   metrics: { gap: t.spacing.xl },
   metricsWide: { flexDirection: 'row' },
-  metric: { flex: 1, gap: t.spacing.sm, minWidth: t.layout.adminSummaryMin },
+  metric: { flexGrow: 1, flexShrink: 1, minWidth: 0, gap: t.spacing.sm },
   labelRow: {
     flexDirection: 'row',
     alignItems: 'center',

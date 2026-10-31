@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
+import type { TFunction } from 'i18next';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, useWindowDimensions } from 'react-native';
@@ -63,17 +64,17 @@ export function AdminCanteenDetailScreen() {
         onPress={() => router.replace('/admin/canteens')}
         style={styles.back}
       >
-        <Icon name="arrow-left" color="onHero" />
-        <AppText variant="bodyStrong" color="onHero">
+        <Icon name="arrow-left" color="primaryText" />
+        <AppText variant="bodyStrong" color="primaryText">
           {t('admin.detail.back')}
         </AppText>
       </PressableScale>
       {canteen ? (
         <View style={styles.crumbs}>
-          <AppText variant="labelMd" color="onHeroMuted">
+          <AppText variant="labelMd" color="textMuted">
             {t('admin.detail.breadcrumbRoot')} /
           </AppText>
-          <AppText variant="labelMd" color="onHero" numberOfLines={1}>
+          <AppText variant="labelMd" color="text" numberOfLines={1}>
             {canteen.name}
           </AppText>
         </View>
@@ -490,7 +491,7 @@ function AccountTab({
   );
 }
 
-function describe(row: HistoryRow, t: ReturnType<typeof useTranslation>['t']): string {
+function describe(row: HistoryRow, t: TFunction): string {
   const d = row.details;
   switch (row.action) {
     case 'canteen_created':
@@ -594,7 +595,14 @@ const useStyles = makeStyles((t) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerBody: { flex: 1, minWidth: t.layout.dialogWidth / 2, gap: t.spacing.xs },
+  // Grows beside the thumbnail on wide screens; wraps under it on phones instead of overflowing.
+  headerBody: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: t.layout.headerTitleMin,
+    minWidth: 0,
+    gap: t.spacing.xs,
+  },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, flexWrap: 'wrap' },
   loginRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.xs },
   actions: { flexDirection: 'row', gap: t.spacing.sm, flexWrap: 'wrap' },
@@ -622,6 +630,8 @@ const useStyles = makeStyles((t) => ({
   metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.lg, marginTop: t.spacing.lg },
   metric: {
     flexGrow: 1,
+    flexShrink: 1,
+    minWidth: 0,
     flexBasis: t.layout.statTileMin + t.spacing.xxxl,
     gap: t.spacing.xs,
     padding: t.spacing.lg,
@@ -671,6 +681,7 @@ const useStyles = makeStyles((t) => ({
   },
   accountRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: t.spacing.lg,
     marginBottom: t.spacing.lg,

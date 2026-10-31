@@ -257,8 +257,10 @@ const useStyles = makeStyles((t) => ({
     ...t.elevation,
   },
   search: {
-    flex: 1,
-    minWidth: t.layout.statTileMin * 2,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: t.layout.statTileMin * 2,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: t.spacing.md,
@@ -276,6 +278,8 @@ const useStyles = makeStyles((t) => ({
   },
   filters: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    maxWidth: '100%',
     gap: t.spacing.xs,
     padding: t.spacing.xs,
     borderRadius: t.radius.pill,

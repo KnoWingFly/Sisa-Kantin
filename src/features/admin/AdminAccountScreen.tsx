@@ -49,7 +49,7 @@ function SettingRow({
       <View style={styles.rowIcon}>
         <Icon name={icon} color="primaryText" />
       </View>
-      <View style={styles.flex}>
+      <View style={styles.grow}>
         <AppText variant="labelMd">{label}</AppText>
         <AppText variant="labelSm" color="textMuted">
           {sub}
@@ -125,7 +125,7 @@ export function AdminAccountScreen() {
                 <Icon name="check" size="xs" color="onPrimary" />
               </View>
             </View>
-            <View style={styles.flex}>
+            <View style={styles.grow}>
               <View style={styles.nameRow}>
                 <AppText variant="titleLg" numberOfLines={2} style={styles.shrink}>
                   {profile.display_name}
@@ -212,7 +212,7 @@ export function AdminAccountScreen() {
         <View style={styles.signOutIcon}>
           <Icon name="log-out" color="danger" />
         </View>
-        <View style={styles.flex}>
+        <View style={styles.grow}>
           <AppText variant="titleMd" color="dangerText">
             {t('admin.account.signOutTitle')}
           </AppText>
@@ -288,6 +288,15 @@ export function AdminAccountScreen() {
 
 const useStyles = makeStyles((t) => ({
   flex: { flex: 1, minWidth: 0, gap: t.spacing.xs / 2 },
+  // In wrapping rows: take the free space, but wrap below the other items instead of shrinking
+  // to a sliver on phones.
+  grow: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: t.layout.headerTitleMin,
+    minWidth: 0,
+    gap: t.spacing.xs / 2,
+  },
   shrink: { flexShrink: 1 },
   card: {
     backgroundColor: t.colors.surface,
@@ -312,9 +321,10 @@ const useStyles = makeStyles((t) => ({
   },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm, flexWrap: 'wrap' },
   meta: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.xs },
-  since: { alignItems: 'flex-end', gap: t.spacing.xs / 2 },
+  since: { gap: t.spacing.xs / 2 },
   twoCol: { flexDirection: 'row', gap: t.spacing.lg, flexWrap: 'wrap' },
-  col: { flexGrow: 1, flexBasis: t.layout.dialogWidth },
+  // flexShrink lets the 440 basis shrink to the phone width (React Native defaults it to 0).
+  col: { flexGrow: 1, flexShrink: 1, flexBasis: t.layout.dialogWidth, minWidth: 0 },
   cardHead: {
     flexDirection: 'row',
     alignItems: 'center',

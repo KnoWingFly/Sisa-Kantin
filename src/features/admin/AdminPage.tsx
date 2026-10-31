@@ -1,16 +1,16 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import type { PropsWithChildren, ReactNode } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, Screen } from '@/components';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { useDocumentTitle } from '@/lib/useDocumentTitle';
 import { makeStyles, useTheme } from '@/theme';
 
 type AdminPageProps = PropsWithChildren<{
   title: string;
   subtitle?: string;
-  /** Right of the title (a button or a segmented control on the gradient). */
+  /** Under the title (a button or a segmented control); wraps to full width on phones. */
   action?: ReactNode;
   /** Replaces the title block (detail pages: back link and breadcrumb). */
   topBar?: ReactNode;
@@ -19,8 +19,9 @@ type AdminPageProps = PropsWithChildren<{
 }>;
 
 /**
- * Admin page: a gradient that fades into the canvas behind the white title, then the content in a
- * centered column (max 1120). The page is flat; cards sit on the canvas.
+ * Admin page: plain canvas (no gradient band), a dark title with the notification bell on the same
+ * line, an optional action row, then the content in a centered column (max 1120). Cards sit on
+ * the canvas.
  */
 export function AdminPage({
   title,
@@ -35,28 +36,24 @@ export function AdminPage({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   useDocumentTitle(title);
-  const band = theme.layout.adminBandHeight + insets.top;
   return (
     <Screen padded={false} safeTop={false} refreshing={refreshing} onRefresh={onRefresh}>
       <View style={styles.page}>
-        <LinearGradient
-          colors={[theme.colors.heroFrom, theme.colors.heroTo, theme.colors.bg]}
-          locations={[0, 0.55, 1]}
-          style={[styles.band, { height: band }]}
-          pointerEvents="none"
-        />
         <View style={[styles.column, { paddingTop: insets.top + theme.spacing.lg }]}>
           {topBar ?? (
-            <View style={styles.titleRow}>
-              <View style={styles.titleText}>
-                <AppText variant="metricLg" color="onHero" role="heading" aria-level={1}>
-                  {title}
-                </AppText>
-                {subtitle ? (
-                  <AppText variant="bodyMedium" color="onHeroMuted">
-                    {subtitle}
+            <View style={styles.header}>
+              <View style={styles.titleRow}>
+                <View style={styles.titleText}>
+                  <AppText variant="metricLg" role="heading" aria-level={1}>
+                    {title}
                   </AppText>
-                ) : null}
+                  {subtitle ? (
+                    <AppText variant="bodyMedium" color="textMuted">
+                      {subtitle}
+                    </AppText>
+                  ) : null}
+                </View>
+                <NotificationBell />
               </View>
               {action ? <View style={styles.action}>{action}</View> : null}
             </View>
@@ -70,7 +67,6 @@ export function AdminPage({
 
 const useStyles = makeStyles((t) => ({
   page: { width: '100%', backgroundColor: t.colors.bg },
-  band: { position: 'absolute', top: 0, left: 0, right: 0 },
   column: {
     width: '100%',
     maxWidth: t.layout.maxContentWidth,
@@ -79,7 +75,8 @@ const useStyles = makeStyles((t) => ({
     paddingBottom: t.spacing.xxl,
     gap: t.spacing.xl,
   },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.lg, flexWrap: 'wrap' },
-  titleText: { flex: 1, minWidth: t.layout.headerTitleMin, gap: t.spacing.xs },
-  action: { flexShrink: 0 },
+  header: { gap: t.spacing.md },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing.md },
+  titleText: { flex: 1, minWidth: 0, gap: t.spacing.xs },
+  action: { alignSelf: 'stretch', maxWidth: '100%' },
 }));
