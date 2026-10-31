@@ -12,7 +12,46 @@ export const adminKeys = {
   canteens: ['admin', 'canteens'] as const,
   canteen: (id: string) => ['admin', 'canteen', id] as const,
   history: (id: string) => ['admin', 'history', id] as const,
+  sales: (canteenId: string | null, period: SalesPeriod) =>
+    ['admin', 'sales', canteenId ?? 'all', period] as const,
 };
+
+/** Sales window; sent as `p_period` to admin_canteen_sales. */
+export const SALES_PERIODS = ['7d', '30d', 'all'] as const;
+export type SalesPeriod = (typeof SALES_PERIODS)[number];
+
+const salesCanteen = z.object({
+  canteen_id: z.string(),
+  name: z.string(),
+  is_active: z.boolean(),
+  /** Rescue sales: picked-up orders at their price snapshot. */
+  revenue: z.number(),
+  portions: z.number(),
+  orders: z.number(),
+  /** Regular sales from the daily logs (sold x normal price); meaningless when has_logs is false. */
+  has_logs: z.boolean().default(false),
+  logged_revenue: z.number().default(0),
+  logged_portions: z.number().default(0),
+});
+const topMenu = z.object({
+  menu_item_id: z.string(),
+  name: z.string(),
+  canteen: z.string(),
+  portions: z.number(),
+  revenue: z.number(),
+  share: z.number(),
+  /** Only in top_menus_all: the split between logged and rescued portions. */
+  logged_portions: z.number().optional(),
+  rescued_portions: z.number().optional(),
+});
+const salesReport = z.object({
+  canteens: z.array(salesCanteen),
+  top_menus: z.array(topMenu),
+  top_menus_all: z.array(topMenu).default([]),
+});
+export type SalesCanteen = z.infer<typeof salesCanteen>;
+export type TopMenu = z.infer<typeof topMenu>;
+export type SalesReport = z.infer<typeof salesReport>;
 
 const isoOrNull = z.string().nullable();
 
@@ -92,6 +131,21 @@ export async function fetchCampusImpact(period: Period): Promise<CampusRow[]> {
   const { data, error } = await supabase.rpc('get_campus_impact', { p_period: period });
   if (error) throw error;
   return parseRows(campusRow, data);
+}
+
+/** Picked-up orders only, valued at each order's price snapshot. */
+export async function fetchSales(
+  canteenId: string | null,
+  period: SalesPeriod,
+): Promise<SalesReport> {
+  const { data, error } = await supabase.rpc('admin_canteen_sales', {
+    p_canteen_id: canteenId ?? undefined,
+    p_period: period,
+  });
+  if (error) throw error;
+  const parsed = salesReport.safeParse(data);
+  if (!parsed.success) throw new Error('UNKNOWN');
+  return parsed.data;
 }
 
 export async function fetchCanteens(): Promise<CanteenRow[]> {
