@@ -133,7 +133,10 @@ describe('admin-create-canteen', () => {
       email_confirm: true,
     });
     // Not a plain student, so it cannot be reclaimed.
-    await service.from('profiles').update({ role: 'admin' }).eq('id', data.user?.id ?? '');
+    await service
+      .from('profiles')
+      .update({ role: 'admin' })
+      .eq('id', data.user?.id ?? '');
     try {
       const reply = await call('admin-create-canteen', adminToken, {
         name: `IT Orphan ${loginId}`,
@@ -177,7 +180,10 @@ describe('admin-create-canteen', () => {
       });
       expect(reply).toEqual({ status: 400, body: { error: 'VALIDATION_ERROR' } });
     }
-    const { data } = await service.from('canteens').select('id').in('name', ['IT Weak', 'IT Invalid']);
+    const { data } = await service
+      .from('canteens')
+      .select('id')
+      .in('name', ['IT Weak', 'IT Invalid']);
     expect(data).toEqual([]);
   });
 
@@ -199,9 +205,9 @@ describe('admin-create-canteen', () => {
       status: 403,
       body: { error: 'NOT_ADMIN' },
     });
-    expect((await call('admin-create-canteen', await tokenOf('kantin-a@canteen.test'), body)).status).toBe(
-      403,
-    );
+    expect(
+      (await call('admin-create-canteen', await tokenOf('kantin-a@canteen.test'), body)).status,
+    ).toBe(403);
     const { data } = await service.from('canteens').select('id').eq('name', 'IT Nope');
     expect(data).toEqual([]);
   });
@@ -329,15 +335,22 @@ describe('admin-set-canteen-active', () => {
       ).status,
     ).toBe(403);
     expect(
-      await call('admin-set-canteen-active', adminToken, { canteenId: randomUUID(), active: false }),
+      await call('admin-set-canteen-active', adminToken, {
+        canteenId: randomUUID(),
+        active: false,
+      }),
     ).toEqual({ status: 404, body: { error: 'CANTEEN_NOT_FOUND' } });
-    const { data } = await service.from('canteens').select('is_active').eq('id', canteenId).single();
+    const { data } = await service
+      .from('canteens')
+      .select('is_active')
+      .eq('id', canteenId)
+      .single();
     expect(data?.is_active).toBe(true);
   });
 });
 
 describe('inactive canteen with a login that is not banned (RPC-only deactivation)', () => {
-  it('is rejected by predict-surplus and generate-listing-draft', async () => {
+  it('is rejected by predict-surplus', async () => {
     const { reply, loginId } = await create(adminToken, { password: 'Inactive-fn-pass1' });
     const canteenId = (reply.body?.canteen as { id: string }).id;
     const staff = await signIn(loginId, 'Inactive-fn-pass1');
@@ -353,10 +366,6 @@ describe('inactive canteen with a login that is not banned (RPC-only deactivatio
       status: 403,
       body: { error: 'NOT_ALLOWED' },
     });
-    const draft = await call('generate-listing-draft', staffToken, {
-      photoPath: `${canteenId}/menu/${randomUUID()}.jpg`,
-    });
-    expect(draft.status).toBe(403);
   });
 });
 

@@ -79,7 +79,8 @@ describe('menu form', () => {
       parseMenuForm({
         name: ' Soto ',
         price: '17000',
-        category: 'Kuah',
+        category: 'a3000000-0000-4000-8000-000000000001',
+        shelfLifeHours: 4,
         description: ' Kuah bening. ',
         isActive: true,
       }),
@@ -88,7 +89,8 @@ describe('menu form', () => {
       value: {
         name: 'Soto',
         normal_price: 17000,
-        category: 'Kuah',
+        category_id: 'a3000000-0000-4000-8000-000000000001',
+        shelf_life_hours: 4,
         description: 'Kuah bening.',
         is_active: true,
       },
@@ -100,7 +102,8 @@ describe('menu form', () => {
       parseMenuForm({
         name: '',
         price: '0',
-        category: 'x'.repeat(61),
+        category: 'not-a-category',
+        shelfLifeHours: 4,
         description: 'x'.repeat(201),
         isActive: true,
       }),
@@ -116,7 +119,13 @@ describe('menu form', () => {
   });
 
   it('keeps line breaks in the description but rejects hidden characters and blank-line runs', () => {
-    const base = { name: 'Soto', price: '17000', category: '', isActive: true };
+    const base = {
+      name: 'Soto',
+      price: '17000',
+      category: 'a3000000-0000-4000-8000-000000000001',
+      shelfLifeHours: 4,
+      isActive: true,
+    };
     const ok = parseMenuForm({ ...base, description: 'Kuah bening.\r\nPedas.' });
     expect(ok.ok && ok.value.description).toBe('Kuah bening.\nPedas.');
     expect(parseMenuForm({ ...base, description: 'a\u200Bb' }).ok).toBe(false);
@@ -130,7 +139,8 @@ describe('menu form', () => {
       parseMenuForm({
         name: 'Nasi‮goreng',
         price: '1000',
-        category: '',
+        category: 'a3000000-0000-4000-8000-000000000001',
+        shelfLifeHours: 4,
         description: '',
         isActive: true,
       }).ok,

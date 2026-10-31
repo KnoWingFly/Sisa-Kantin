@@ -27,6 +27,7 @@ const base: MyOrder = {
   listing_title: 'Mie Ayam',
   canteen_name: 'Kantin A',
   pickup_deadline: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+  consume_by: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
   quantity: 2,
   unit_normal_price: 15000,
   unit_discount_price: 8000,

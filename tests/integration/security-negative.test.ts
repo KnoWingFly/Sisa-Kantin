@@ -178,7 +178,7 @@ describe('cross-tenant reads', () => {
     expect(redeem.error?.message).toBe('INVALID_CODE');
   });
 
-  it("canteen B cannot read canteen A's daily logs or AI usage", async () => {
+  it("canteen B cannot read canteen A's daily logs", async () => {
     const query = (client: Client) =>
       client
         .from('daily_logs')
@@ -190,37 +190,17 @@ describe('cross-tenant reads', () => {
     const foreign = await query(staffB);
     expect(foreign.error).toBeNull();
     expect(foreign.data).toEqual([]);
-
-    // Give staff A a usage row, then check only A can see it.
-    const { data: row, error } = await admin
-      .from('ai_usage')
-      .insert({ user_id: staffAId, kind: 'listing_draft' })
-      .select('id')
-      .single();
-    expect(error).toBeNull();
-    try {
-      const mine = await staffA
-        .from('ai_usage')
-        .select('id')
-        .eq('id', row?.id ?? 0);
-      expect(mine.data).toHaveLength(1);
-      const theirs = await staffB
-        .from('ai_usage')
-        .select('id')
-        .eq('id', row?.id ?? 0);
-      expect(theirs.error).toBeNull();
-      expect(theirs.data).toEqual([]);
-    } finally {
-      await admin
-        .from('ai_usage')
-        .delete()
-        .eq('id', row?.id ?? 0);
-    }
   });
 
   it('anonymous callers read nothing private', async () => {
     const anon = anonClient();
-    for (const table of ['orders', 'profiles', 'daily_logs', 'ai_usage', 'predictions'] as const) {
+    for (const table of [
+      'orders',
+      'profiles',
+      'daily_logs',
+      'notifications',
+      'predictions',
+    ] as const) {
       const { data, error } = await anon.from(table).select('*').limit(1);
       // Refused outright (no table privilege), not merely filtered.
       expect(error?.code).toBe('42501');
@@ -341,53 +321,53 @@ describe('uploads', () => {
 
 describe('Edge Functions without a valid session', () => {
   // Bodies that pass each function's schema, so only the session decides.
-  it.each([
-    ['predict-surplus', {}],
-    ['generate-listing-draft', { photoPath: `${CANTEEN_A}/${randomUUID()}.jpg` }],
-  ])('%s rejects missing, anon-key and forged tokens', async (name, payload) => {
-    const { apiUrl, anonKey } = localStack();
-    const url = `${apiUrl}/functions/v1/${name}`;
-    const body = JSON.stringify(payload);
-    const none = await fetch(url, {
-      method: 'POST',
-      headers: { apikey: anonKey, 'Content-Type': 'application/json' },
-      body,
-    });
-    expect(none.status).toBe(401);
-    const anon = await fetch(url, {
-      method: 'POST',
-      headers: {
-        apikey: anonKey,
-        Authorization: `Bearer ${anonKey}`,
-        'Content-Type': 'application/json',
-      },
-      body,
-    });
-    expect(anon.status).toBe(401);
-    const forged = await fetch(url, {
-      method: 'POST',
-      headers: {
-        apikey: anonKey,
-        Authorization: 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.invalid',
-        'Content-Type': 'application/json',
-      },
-      body,
-    });
-    expect(forged.status).toBe(401);
+  it.each([['predict-surplus', {}]])(
+    '%s rejects missing, anon-key and forged tokens',
+    async (name, payload) => {
+      const { apiUrl, anonKey } = localStack();
+      const url = `${apiUrl}/functions/v1/${name}`;
+      const body = JSON.stringify(payload);
+      const none = await fetch(url, {
+        method: 'POST',
+        headers: { apikey: anonKey, 'Content-Type': 'application/json' },
+        body,
+      });
+      expect(none.status).toBe(401);
+      const anon = await fetch(url, {
+        method: 'POST',
+        headers: {
+          apikey: anonKey,
+          Authorization: `Bearer ${anonKey}`,
+          'Content-Type': 'application/json',
+        },
+        body,
+      });
+      expect(anon.status).toBe(401);
+      const forged = await fetch(url, {
+        method: 'POST',
+        headers: {
+          apikey: anonKey,
+          Authorization: 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.invalid',
+          'Content-Type': 'application/json',
+        },
+        body,
+      });
+      expect(forged.status).toBe(401);
 
-    // A token whose session was signed out is refused by the functions' own check.
-    const { client } = await newStudent();
-    const token = (await client.auth.getSession()).data.session?.access_token ?? '';
-    await client.auth.signOut();
-    const revoked = await fetch(url, {
-      method: 'POST',
-      headers: {
-        apikey: anonKey,
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body,
-    });
-    expect(revoked.status).toBe(401);
-  });
+      // A token whose session was signed out is refused by the functions' own check.
+      const { client } = await newStudent();
+      const token = (await client.auth.getSession()).data.session?.access_token ?? '';
+      await client.auth.signOut();
+      const revoked = await fetch(url, {
+        method: 'POST',
+        headers: {
+          apikey: anonKey,
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body,
+      });
+      expect(revoked.status).toBe(401);
+    },
+  );
 });

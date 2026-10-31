@@ -36,6 +36,8 @@ const WITH_PHOTO: MenuItem = {
   name: 'Gado-gado',
   normal_price: 10000,
   category: 'Sayur',
+  category_id: 'a3000000-0000-4000-8000-000000000003',
+  shelf_life_hours: 4,
   is_active: true,
   photo_path: 'a0000000-0000-4000-8000-00000000000a/menu/gado.jpg',
   description: 'Sayur rebus dengan bumbu kacang.',
