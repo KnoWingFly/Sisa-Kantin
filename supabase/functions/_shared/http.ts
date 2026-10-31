@@ -69,12 +69,8 @@ export function hasBearer(req: Request): boolean {
 
 /** Today's calendar date in Asia/Jakarta ("YYYY-MM-DD"). */
 export function todayInJakarta(now: Date = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Jakarta',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(now);
+  // Jakarta is UTC+7 all year; plain arithmetic instead of Intl.
+  return new Date(now.getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
 }
 
 /** True for the local stack's own URLs (inside the edge runtime it is http://kong:8000). */
@@ -82,10 +78,17 @@ export function isLocalSupabaseUrl(url: string): boolean {
   return /^https?:\/\/(localhost|127\.0\.0\.1|kong|host\.docker\.internal)(:\d+)?(\/|$)/i.test(url);
 }
 
+/** A dev server on this machine (Expo web on http://localhost:8081 and the like). */
+export function isLocalDevOrigin(origin: string): boolean {
+  return /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i.test(origin);
+}
+
 /**
  * CORS headers: ALLOWED_ORIGINS (comma-separated) limits which sites may call a
  * function. When it is empty, any origin may call the local stack, but a hosted
  * project fails closed (no Allow-Origin header, so browsers block the call).
+ * A local dev origin (http://localhost:<port>, http://127.0.0.1:<port>) is always
+ * echoed, so `expo start --web` can talk to the hosted project.
  * These are bearer-token APIs without cookies, so CORS is defence in depth.
  */
 export function corsHeadersFor(
@@ -97,8 +100,9 @@ export function corsHeadersFor(
     .split(',')
     .map((o) => o.trim())
     .filter(Boolean);
-  const allowOrigin =
-    allowed.length === 0
+  const allowOrigin = isLocalDevOrigin(origin)
+    ? origin
+    : allowed.length === 0
       ? isLocalSupabaseUrl(supabaseUrl)
         ? '*'
         : null
