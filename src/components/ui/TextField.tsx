@@ -86,6 +86,7 @@ export function TextField({
           }}
           style={[
             styles.input,
+            inputProps.multiline ? styles.multiline : null,
             size === 'large' ? styles.large : null,
             prefix || leftIcon ? styles.withPrefix : null,
             hasToggle ? styles.withToggle : null,
@@ -154,6 +155,11 @@ const useStyles = makeStyles((t) => ({
     backgroundColor: t.scheme === 'dark' ? t.colors.surfaceAlt : t.colors.surface,
     color: t.colors.text,
     ...(Platform.OS === 'web' ? { outlineOffset: t.layout.focusRingOffset } : null),
+  },
+  multiline: {
+    height: t.type.body.lineHeight * 3 + t.spacing.md * 2,
+    paddingVertical: t.spacing.md,
+    textAlignVertical: 'top',
   },
   large: { ...t.type.code, height: t.layout.inputHeight + t.spacing.xxl, textAlign: 'center' },
   withPrefix: { paddingLeft: t.spacing.xxxl },
