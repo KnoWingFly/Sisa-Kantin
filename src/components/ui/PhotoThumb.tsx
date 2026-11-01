@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { usePhotoUrl } from '@/features/photos/usePhotoUrl';
 import { makeStyles, useTheme } from '@/theme';
@@ -76,6 +76,8 @@ function RemotePhoto(props: PhotoThumbProps & { path: string }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const [retried, setRetried] = useState(false);
   const failed = url !== null && url === failedUrl;
+  // True until the image bytes arrive; a skeleton (and spinner) sits under the fading-in photo.
+  const [loaded, setLoaded] = useState(false);
 
   if (loading) {
     return (
@@ -96,6 +98,7 @@ function RemotePhoto(props: PhotoThumbProps & { path: string }) {
         cachePolicy="memory-disk"
         accessibilityLabel={label}
         accessible
+        onLoad={() => setLoaded(true)}
         onError={() => {
           // An expired signed URL: fetch a fresh one once; after that show the placeholder.
           setFailedUrl(url);
@@ -105,6 +108,14 @@ function RemotePhoto(props: PhotoThumbProps & { path: string }) {
           }
         }}
       />
+      {loaded ? null : (
+        <View style={styles.loadingOverlay} pointerEvents="none" aria-hidden>
+          <Skeleton height="100%" radius={variant === 'thumb' ? 'sm' : 'md'} />
+          {variant === 'thumb' ? null : (
+            <ActivityIndicator color={theme.colors.primary} style={styles.spinner} />
+          )}
+        </View>
+      )}
     </View>
   );
 }
@@ -116,4 +127,10 @@ const useStyles = makeStyles((t) => ({
   hero: { width: '100%', aspectRatio: 4 / 3, borderRadius: t.radius.lg },
   placeholder: { alignItems: 'center', justifyContent: 'center' },
   image: { width: '100%', height: '100%' },
+  loadingOverlay: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  spinner: { position: 'absolute' },
 }));

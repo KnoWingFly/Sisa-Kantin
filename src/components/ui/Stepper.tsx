@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 
 import { makeStyles } from '@/theme';
 
@@ -51,15 +51,43 @@ export function Stepper({
 }: StepperProps) {
   const { t } = useTranslation();
   const styles = useStyles();
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
+  const [focused, setFocused] = useState(false);
   const canDec = !disabled && value > min;
   const canInc = !disabled && value < max;
 
-  function commit() {
-    if (draft === null) return;
+  const clamp = (n: number) => Math.min(max, Math.max(min, n));
+  // What the +/- buttons start from: the number being typed (if any), else the committed value.
+  function current(): number {
+    if (!focused) return value;
     const parsed = Number.parseInt(draft, 10);
-    setDraft(null);
-    if (Number.isFinite(parsed)) onChange(Math.min(max, Math.max(min, parsed)));
+    return Number.isFinite(parsed) ? clamp(parsed) : value;
+  }
+
+  function step(delta: number) {
+    const next = clamp(current() + delta);
+    if (focused) setDraft(String(next));
+    onChange(next);
+  }
+
+  function onType(text: string) {
+    const clean = text.replace(/[^0-9]/g, '').slice(0, 6);
+    const parsed = Number.parseInt(clean, 10);
+    if (!Number.isFinite(parsed)) {
+      setDraft(clean);
+      return;
+    }
+    // Never show a number above the max: cap it as it is typed.
+    const capped = Math.min(max, parsed);
+    setDraft(capped === parsed ? clean : String(capped));
+    // Apply live when in range so the buttons and the rest of the form never lag behind the box.
+    if (capped >= min) onChange(capped);
+  }
+
+  function commit() {
+    const parsed = Number.parseInt(draft, 10);
+    setFocused(false);
+    if (Number.isFinite(parsed)) onChange(clamp(parsed));
   }
 
   const controls = (
@@ -69,7 +97,7 @@ export function Stepper({
         accessibilityLabel={decreaseLabel ?? t('common.decrease', { label })}
         accessibilityState={{ disabled: !canDec }}
         disabled={!canDec}
-        onPress={() => onChange(Math.max(min, value - 1))}
+        onPress={() => step(-1)}
         style={[
           styles.button,
           fieldLabel ? styles.buttonField : null,
@@ -80,52 +108,41 @@ export function Stepper({
       >
         <Icon name="minus" color="primaryText" />
       </PressableScale>
-      {draft === null ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={valueLabel ?? t('common.stepperEdit', { label })}
-          accessibilityHint={t('common.stepperEdit', { label })}
-          disabled={disabled}
-          onPress={() => setDraft(String(value))}
-          style={styles.valueBox}
-        >
-          <View style={styles.valueLine}>
-            <AppText
-              variant={large ? 'metricXl' : fieldLabel ? 'titleMd' : 'titleLg'}
-              style={styles.value}
-              accessibilityLiveRegion="polite"
-              testID={valueTestID ?? (testID ? `${testID}-value` : undefined)}
-            >
-              {value}
-            </AppText>
-            {large ? (
-              <AppText variant="titleMd" color="textMuted">
-                {large.unit}
-              </AppText>
-            ) : null}
-          </View>
-        </Pressable>
-      ) : (
+      <View style={styles.valueLine}>
         <TextInput
-          autoFocus
-          value={draft}
-          onChangeText={(text) => setDraft(text.replace(/[^0-9]/g, '').slice(0, 6))}
+          value={focused ? draft : String(value)}
+          onFocus={() => {
+            setDraft(String(value));
+            setFocused(true);
+          }}
+          onChangeText={onType}
           onBlur={commit}
           onSubmitEditing={commit}
+          editable={!disabled}
           inputMode="numeric"
           keyboardType="number-pad"
-          accessibilityLabel={label}
           selectTextOnFocus
-          style={[styles.input]}
-          testID={testID ? `${testID}-input` : undefined}
+          accessibilityLabel={valueLabel ?? label}
+          accessibilityHint={t('common.stepperEdit', { label })}
+          style={[
+            styles.input,
+            large ? styles.inputLarge : fieldLabel ? styles.inputField : null,
+            focused ? styles.inputFocused : null,
+          ]}
+          testID={valueTestID ?? (testID ? `${testID}-value` : undefined)}
         />
-      )}
+        {large ? (
+          <AppText variant="titleMd" color="textMuted">
+            {large.unit}
+          </AppText>
+        ) : null}
+      </View>
       <PressableScale
         accessibilityRole="button"
         accessibilityLabel={increaseLabel ?? t('common.increase', { label })}
         accessibilityState={{ disabled: !canInc }}
         disabled={!canInc}
-        onPress={() => onChange(Math.min(max, value + 1))}
+        onPress={() => step(1)}
         style={[
           styles.button,
           fieldLabel ? styles.buttonField : null,
@@ -197,22 +214,19 @@ const useStyles = makeStyles((t) => ({
   },
   valueLine: { flexDirection: 'row', alignItems: 'baseline', gap: t.spacing.xs },
   off: { opacity: t.opacity.faint },
-  valueBox: {
-    minWidth: t.spacing.xxxl,
-    minHeight: t.layout.minTouchTarget,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  value: { textAlign: 'center', fontVariant: ['tabular-nums'] },
   input: {
     ...t.type.titleLg,
     minWidth: t.spacing.huge,
     height: t.layout.minTouchTarget,
     textAlign: 'center',
     color: t.colors.text,
+    fontVariant: ['tabular-nums'],
     borderRadius: t.radius.input,
     borderWidth: t.layout.fieldBorder,
-    borderColor: t.colors.primaryBright,
-    backgroundColor: t.colors.surface,
+    borderColor: 'transparent',
+    padding: 0,
   },
+  inputLarge: { ...t.type.metricXl },
+  inputField: { ...t.type.titleMd },
+  inputFocused: { borderColor: t.colors.primaryBright, backgroundColor: t.colors.surface },
 }));

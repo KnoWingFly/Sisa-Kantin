@@ -7,6 +7,8 @@ import { listingKeys, type Listing } from './api';
 
 type ListingChange = Pick<Listing, 'id' | 'quantity_available' | 'status' | 'pickup_deadline'>;
 
+let channelSeq = 0;
+
 function applyChange(listing: Listing, change: ListingChange): Listing {
   return listing.id === change.id
     ? {
@@ -28,8 +30,11 @@ export function useListingRealtime(listingId?: string): void {
   const queryClient = useQueryClient();
 
   useEffect(() => {
+    // supabase.channel() reuses an already-subscribed channel with the same topic, and adding
+    // callbacks to it throws. Several screens mount this hook, so every instance gets its own.
+    channelSeq += 1;
     const channel = supabase
-      .channel(listingId ? `listing:${listingId}` : 'listings:all')
+      .channel(`${listingId ? `listing:${listingId}` : 'listings:all'}:${channelSeq}`)
       .on(
         'postgres_changes',
         {

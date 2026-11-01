@@ -12,11 +12,11 @@ import {
   ErrorState,
   FadeIn,
   Icon,
+  Loading,
   MetricRow,
   PhotoThumb,
   Screen,
   ResponsiveGrid,
-  Skeleton,
   StatusChip,
 } from '@/components';
 import { useSession } from '@/features/auth/SessionProvider';
@@ -87,10 +87,7 @@ export function PredictionsScreen() {
         ) : null}
 
         {predictions.isPending ? (
-          <View style={styles.list} aria-hidden>
-            <Skeleton height={180} radius="md" />
-            <Skeleton height={180} radius="md" />
-          </View>
+          <Loading />
         ) : predictions.isError ? (
           <ErrorState
             message={rpcErrorText(t, predictions.error)}

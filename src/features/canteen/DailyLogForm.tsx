@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -54,12 +54,17 @@ export function DailyLogForm({ header, items, existing, onSave }: DailyLogFormPr
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
+  // Latest rows, updated synchronously so a Simpan tap right after typing never reads stale state.
+  const rowsRef = useRef(rows);
+
   function set(itemId: string, patch: Partial<NonNullable<Row>>) {
-    setRows((current) => {
-      const next = { produced: 0, sold: 0, ...current[itemId], ...patch };
-      // Terjual can never exceed Dibuat (the database rejects it too).
-      return { ...current, [itemId]: { ...next, sold: Math.min(next.sold, next.produced) } };
-    });
+    const next = { produced: 0, sold: 0, ...rowsRef.current[itemId], ...patch };
+    // Terjual can never exceed Dibuat (the database rejects it too).
+    rowsRef.current = {
+      ...rowsRef.current,
+      [itemId]: { ...next, sold: Math.min(next.sold, next.produced) },
+    };
+    setRows(rowsRef.current);
     setToast(null);
   }
 
@@ -77,12 +82,29 @@ export function DailyLogForm({ header, items, existing, onSave }: DailyLogFormPr
   });
 
   async function save() {
-    if (saving || changed.length === 0) return;
+    if (saving) return;
+    // Check the latest values (not the last render) before anything is sent.
+    const latest = rowsRef.current;
+    const toSave = items.filter((item) => {
+      const row = latest[item.id];
+      if (!row) return false;
+      const base = baseline.get(item.id);
+      return !base || base.produced !== row.produced || base.sold !== row.sold;
+    });
+    if (toSave.length === 0) return;
+    const over = toSave.find((item) => {
+      const row = latest[item.id];
+      return row ? row.sold > row.produced : false;
+    });
+    if (over) {
+      setError(t('dailyLog.errors.soldGtProduced'));
+      return;
+    }
     const batch = buildLogBatch(
-      changed.map((item) => ({
+      toSave.map((item) => ({
         menuItemId: item.id,
-        produced: String(rows[item.id]?.produced ?? 0),
-        sold: String(rows[item.id]?.sold ?? 0),
+        produced: String(latest[item.id]?.produced ?? 0),
+        sold: String(latest[item.id]?.sold ?? 0),
       })),
     );
     if (!batch.ok) {
