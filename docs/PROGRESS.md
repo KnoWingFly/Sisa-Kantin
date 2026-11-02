@@ -13,6 +13,30 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 
 **Next:** Phase 7 (waiting for the user to commit Phase 6 and say "continue"). Feature freeze is in effect.
 
+## Responsive student home (2026-11-01)
+
+- [x] Expanded the student home to use available tablet/desktop width, and made its offer grid gap-aware and responsive to the number of offers.
+- `npm run typecheck`, `npm run web:build`, and targeted ESLint on the changed TypeScript files passed.
+- `npm run lint` is blocked by existing errors in `BottomSheet.tsx`, `ResetPasswordScreen.tsx`, and `PickupHistory.tsx`.
+- `npm run test:backend` is blocked by a predictor test expecting the removed `baseline-v1` response; `npm run test:integration` timed out in `admin-canteens.test.ts`.
+- `npm run test:db` is blocked by existing reservation tests using obsolete listing constraints and a removed `create_listing` signature.
+
+## Responsive layouts and listing detail (2026-11-01)
+
+- [x] Expanded shared tablet and desktop content widths for student, canteen, and admin pages; retained explicit caps for focused forms.
+- [x] Made the listing-detail hero edge-to-edge on phones, inset its back button below the status bar, and keep the compact reserve dock controls/total grouped opposite the action.
+- `npm run typecheck`, `npm run web:build`, and targeted ESLint on all modified TypeScript files passed. Full lint remains blocked by the previously recorded unrelated errors.
+- No UI, screenshot, theme, or E2E tests were run.
+
+## Responsive Catatan steppers and pickup updates
+
+- [x] Constrain shared +/- controls to their field width and keep numeric inputs shrinkable.
+- [x] Display Terjual as manually entered sales plus confirmed pickups, while storing those counts separately; pickup confirmation refreshes Catatan and reduces leftovers.
+- [x] Keep discount chips at intrinsic width with equal gaps by displaying the recommended percent in a separate localized badge below the row.
+- Passed: `npm run typecheck`, `npm run web:build`, targeted ESLint, i18n parity (4 tests), and the focused `005_canteen_tools` pgTAP file (49 assertions). The database security review found no remaining issue.
+- Existing full-suite failures: `npm run lint` reports violations in `BottomSheet.tsx`, `ResetPasswordScreen.tsx`, and `PickupHistory.tsx` (plus a `FadeIn.tsx` warning); `npm run test:backend` fails a predictor test expecting `baseline-v1` instead of `stat-v2`; `supabase test db` fails stale reservation/menu-photo tests (`003`, `004`, `010`); `npm run test:integration` passes 5/7 suites, with two predictor tests still expecting `baseline-v1`.
+- No mobile, UI, component, screenshot, theme, or E2E tests were run.
+
 ## Follow-up 2 (2026-10-30)
 
 - [x] A. Android admin crash: `Intl.RelativeTimeFormat` removed; `src/lib/format.ts` has no Intl at all (UTC+7 arithmetic, i18n names); repo audited (app, src, supabase/functions).

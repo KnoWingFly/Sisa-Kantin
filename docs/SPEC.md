@@ -16,7 +16,7 @@ Admin: Dasbor (campus impact by period, per-canteen bars, "Perlu perhatian", "Me
 Photo upload component: drag-and-drop zone + file picker on web, image picker on native; no AI processing. Camera is used only by the canteen QR scanner on native builds (expo-camera, QR only); it fills the code and previews, never confirms.
 
 ## 4. Core flows
-Rescue: canteen logs leftovers, creates listing, student reserves, student picks up and pays at the cashier (online payment out of scope), canteen enters the code to confirm.
+Rescue: canteen logs leftovers, creates listing, student reserves, student picks up and pays at the cashier (online payment out of scope), canteen enters the code to confirm. Confirming pickup updates that menu item's Catatan count for the pickup's Jakarta date; pickups remain separate from staff-entered sales.
 Prevention: canteen fills daily log, system computes tomorrow's predicted leftover, canteen receives production and discount suggestions.
 
 ## 5. Order status
@@ -27,7 +27,7 @@ profiles(id = auth uid, display_name, role student|canteen|admin default student
 canteens(id, name, location, is_active, login_id unique lowercase, created_at; login_id is not readable by API roles)
 menu_items(id, canteen_id, name, normal_price, category (text, kept in step with category_id by a trigger), category_id -> menu_categories (same canteen), shelf_life_hours 1..24 default 4, is_active, deleted_at nullable (soft delete), photo_path nullable (own canteen folder, "<canteen_id>/menu/<file>"), description nullable (max 200))
 menu_categories(id, canteen_id, name 2..24, slug (defaults only), is_default, created_at; unique (canteen_id, lower(name)); five defaults per canteen seeded by a trigger; at most 12 custom; defaults cannot be renamed or deleted; a custom one only when no non-deleted menu uses it)
-daily_logs(id, menu_item_id, log_date, produced, sold, leftover = produced - sold (>=0), is_simulated, unique(menu_item_id, log_date))
+daily_logs(id, menu_item_id, log_date, produced, sold, picked_up, leftover = max(produced - sold - picked_up, 0), is_simulated, unique(menu_item_id, log_date))
 listings(id, menu_item_id, canteen_id, title, description (defaults to the menu item's, editable), photo_path (snapshot copied from the menu item at creation), quantity_total, quantity_available, discount_price, pickup_deadline, cooked_at, consume_by (cooked_at + shelf life, editable 1..24 h after cooked_at), cancelled_at, status draft|active|closed|expired, created_at; 0 <= available <= total; discount_price < normal_price; pickup_deadline <= consume_by)
 orders(id, listing_id, student_id, quantity, unit_normal_price, unit_discount_price, pickup_code unique, status, created_at, picked_up_at, status_changed_at, reminder_sent_at)
 predictions(id, menu_item_id, target_date, predicted_leftover, suggested_production, suggested_discount_percent, model_version (stat-v2), method, backtest_mae, created_at, unique(menu_item_id, target_date, model_version))
