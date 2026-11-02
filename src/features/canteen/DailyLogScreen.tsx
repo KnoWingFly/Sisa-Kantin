@@ -22,6 +22,7 @@ import { makeStyles, useTheme } from '@/theme';
 import { canteenKeys, fetchLogs, fetchMenu, saveLogs, todayJakarta } from './api';
 import { DailyLogForm } from './DailyLogForm';
 import { PlainHeader } from './PlainHeader';
+import { usePickupBroadcast } from './usePickupBroadcast';
 
 /** Catat produksi (DESIGN.md section 11, screen 08). */
 export function DailyLogScreen() {
@@ -30,6 +31,7 @@ export function DailyLogScreen() {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const canteenId = useSession().profile?.canteen_id ?? null;
+  usePickupBroadcast(canteenId);
   // Re-evaluated every 30 s: at 00:00 WIB the date changes and the form (keyed by date) starts fresh.
   const nowMs = useNow(30_000);
   const date = todayJakarta(nowMs);

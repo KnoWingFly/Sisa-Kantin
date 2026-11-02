@@ -59,14 +59,14 @@ isOneToOne: false
                   ]
                 },"daily_logs": {
                   Row: {
-                    "created_at": string,"id": string,"is_simulated": boolean,"leftover": number,"log_date": string,"menu_item_id": string,"produced": number,"sold": number,"updated_at": string
+                    "created_at": string,"id": string,"is_simulated": boolean,"leftover": number,"log_date": string,"menu_item_id": string,"picked_up": number,"produced": number,"sold": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"is_simulated"?: boolean,"leftover"?: never,"log_date": string,"menu_item_id": string,"produced": number,"sold": number,"updated_at"?: string
+                    "created_at"?: string,"id"?: string,"is_simulated"?: boolean,"leftover"?: never,"log_date": string,"menu_item_id": string,"picked_up"?: number,"produced": number,"sold": number,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"is_simulated"?: boolean,"leftover"?: never,"log_date"?: string,"menu_item_id"?: string,"produced"?: number,"sold"?: number,"updated_at"?: string
+                    "created_at"?: string,"id"?: string,"is_simulated"?: boolean,"leftover"?: never,"log_date"?: string,"menu_item_id"?: string,"picked_up"?: number,"produced"?: number,"sold"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {

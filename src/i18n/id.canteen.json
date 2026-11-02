@@ -220,6 +220,7 @@
     "priceLabel": "Harga penawaran",
     "chipPercent": "{{percent}}%",
     "recommended": "Rekomendasi",
+    "recommendedPercent": "Rekomendasi: {{percent}}%",
     "chipA11y": "Diskon {{percent}}%, {{price}}",
     "savings": "Hemat {{percent}}%",
     "normalPrice": "Harga normal {{price}}",

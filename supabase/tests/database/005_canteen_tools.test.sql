@@ -1,7 +1,7 @@
 -- confirm_pickup, daily-log upsert, today's summary, cross-canteen isolation.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(46);
+select plan(49);
 
 create function pg_temp.error_of(p_sql text) returns text language plpgsql as $$
 declare
@@ -65,6 +65,13 @@ select ok(has_function_privilege('authenticated', 'public.confirm_pickup(text)',
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"d4000000-0000-4000-8000-000000000003","role":"authenticated"}';
 
+select throws_ok(
+  $$update public.orders set status = 'picked_up', picked_up_at = now()
+    where listing_id = 'f4000000-0000-4000-8000-0000000000a1' and status = 'reserved'$$,
+  '42501',
+  null,
+  'canteen staff cannot bypass confirm_pickup by updating order status directly'
+);
 select is(pg_temp.error_of($$select * from public.confirm_pickup('ZZZZZZZ2')$$), 'INVALID_CODE|', 'an unknown code is rejected');
 select is(pg_temp.error_of($$select * from public.confirm_pickup('TBBBBBB2')$$), 'INVALID_CODE|', 'another canteen''s code looks exactly like a wrong code');
 select is(pg_temp.error_of($$select * from public.confirm_pickup('TAAAAAA')$$), 'INVALID_CODE|', 'a too-short code is rejected');
@@ -83,6 +90,12 @@ reset role;
 
 select is((select status::text from public.orders where pickup_code = 'TAAAAAA2'), 'picked_up', 'the order is picked up');
 select ok((select picked_up_at is not null from public.orders where pickup_code = 'TAAAAAA2'), 'picked_up_at is set');
+select is(
+  (select picked_up from public.daily_logs
+   where menu_item_id = 'e4000000-0000-4000-8000-0000000000a1' and log_date = private.today_jakarta()),
+  2,
+  'confirming a pickup records its portions in the daily log'
+);
 select is((select status::text from public.orders where pickup_code = 'TBBBBBB2'), 'reserved', 'canteen B order untouched');
 select is((select quantity_available from public.listings where id = 'f4000000-0000-4000-8000-0000000000a1'), 4, 'pickup does not change stock');
 
@@ -112,8 +125,14 @@ select is(
 select is(
   (select produced || '/' || sold || '/' || leftover from public.daily_logs
    where menu_item_id = 'e4000000-0000-4000-8000-0000000000a1' and log_date = private.today_jakarta()),
-  '32/24/8',
-  'the update replaced produced and sold; leftover is computed'
+  '32/24/6',
+  'the update replaced produced and sold; confirmed pickups are deducted from leftover'
+);
+select is(
+  (select picked_up from public.daily_logs
+   where menu_item_id = 'e4000000-0000-4000-8000-0000000000a1' and log_date = private.today_jakarta()),
+  2,
+  'editing the daily log preserves confirmed pickup portions'
 );
 select is(
   pg_temp.error_of($$select public.upsert_daily_logs(private.today_jakarta(), '[{"menu_item_id":"e4000000-0000-4000-8000-0000000000a1","produced":5,"sold":6}]')$$),
@@ -154,8 +173,8 @@ select is(
 select is(
   (select logged_items || '/' || produced || '/' || leftover || '/' || reserved_portions || '/' || picked_up_portions
    from public.get_canteen_today_summary()),
-  '2/52/8/1/2',
-  'today summary counts only canteen A (2 logged, 52 produced, 8 left, 1 reserved, 2 picked up)'
+  '2/52/6/1/2',
+  'today summary counts only canteen A (2 logged, 52 produced, 6 left, 1 reserved, 2 picked up)'
 );
 reset role;
 select ok(

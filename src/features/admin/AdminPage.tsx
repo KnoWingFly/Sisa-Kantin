@@ -20,7 +20,7 @@ type AdminPageProps = PropsWithChildren<{
 
 /**
  * Admin page: plain canvas (no gradient band), a dark title with the notification bell on the same
- * line, an optional action row, then the content in a centered column (max 1120). Cards sit on
+ * line, an optional action row, then the content in a centered column (max 1440). Cards sit on
  * the canvas.
  */
 export function AdminPage({

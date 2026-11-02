@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -32,6 +32,10 @@ type DailyLogFormProps = {
 
 const MAX_COUNT = 100000;
 
+function totalSold(log: Pick<TodayLog, 'sold' | 'picked_up'>): number {
+  return log.sold + log.picked_up;
+}
+
 /**
  * One row per active menu item: a thumbnail, a status chip (Sisa n porsi / Habis / Belum diisi)
  * and two steppers. A row is either empty (both unset) or filled (both numbers).
@@ -41,15 +45,17 @@ export function DailyLogForm({ header, items, existing, onSave }: DailyLogFormPr
   const theme = useTheme();
   const { t } = useTranslation();
   const saved = new Map(existing.map((l) => [l.menu_item_id, l]));
+  const itemIds = items.map((item) => item.id).join(',');
   const [rows, setRows] = useState<Record<string, Row>>(() =>
     Object.fromEntries(
       items.map((item) => {
         const log = saved.get(item.id);
-        return [item.id, log ? { produced: log.produced, sold: log.sold } : null];
+        return [item.id, log ? { produced: log.produced, sold: totalSold(log) } : null];
       }),
     ),
   );
   const [baseline, setBaseline] = useState(() => new Map(saved));
+  const baselineRef = useRef(baseline);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -57,12 +63,49 @@ export function DailyLogForm({ header, items, existing, onSave }: DailyLogFormPr
   // Latest rows, updated synchronously so a Simpan tap right after typing never reads stale state.
   const rowsRef = useRef(rows);
 
+  useEffect(() => {
+    const nextRows = { ...rowsRef.current };
+    const latestLogs = new Map(existing.map((log) => [log.menu_item_id, log]));
+    for (const itemId of itemIds.split(',')) {
+      const current = nextRows[itemId] ?? null;
+      const previous = baselineRef.current.get(itemId);
+      const latest = latestLogs.get(itemId);
+      const hasLocalEdits =
+        current !== null &&
+        (!previous ||
+          previous.produced !== current.produced ||
+          totalSold(previous) !== current.sold);
+
+      if (hasLocalEdits && current) {
+        const previousManualSold = Math.max(0, current.sold - (previous?.picked_up ?? 0));
+        nextRows[itemId] = {
+          ...current,
+          sold: previousManualSold + (latest?.picked_up ?? 0),
+        };
+      } else {
+        nextRows[itemId] = latest
+          ? { produced: latest.produced, sold: totalSold(latest) }
+          : null;
+      }
+    }
+
+    rowsRef.current = nextRows;
+    setRows(nextRows);
+    const nextBaseline = new Map(latestLogs);
+    baselineRef.current = nextBaseline;
+    setBaseline(nextBaseline);
+  }, [existing, itemIds]);
+
   function set(itemId: string, patch: Partial<NonNullable<Row>>) {
     const next = { produced: 0, sold: 0, ...rowsRef.current[itemId], ...patch };
-    // Terjual can never exceed Dibuat (the database rejects it too).
+    const minimumSold = saved.get(itemId)?.picked_up ?? 0;
+    // Keep confirmed pickups counted while clamping editable sales to production.
     rowsRef.current = {
       ...rowsRef.current,
-      [itemId]: { ...next, sold: Math.min(next.sold, next.produced) },
+      [itemId]: {
+        ...next,
+        sold: Math.max(minimumSold, Math.min(next.sold, Math.max(next.produced, minimumSold))),
+      },
     };
     setRows(rowsRef.current);
     setToast(null);
@@ -72,7 +115,7 @@ export function DailyLogForm({ header, items, existing, onSave }: DailyLogFormPr
     const row = rows[item.id];
     if (!row) return false;
     const base = baseline.get(item.id);
-    return !base || base.produced !== row.produced || base.sold !== row.sold;
+    return !base || base.produced !== row.produced || totalSold(base) !== row.sold;
   });
   const invalid = changed.some((item) => {
     const row = rows[item.id];
@@ -89,7 +132,7 @@ export function DailyLogForm({ header, items, existing, onSave }: DailyLogFormPr
       const row = latest[item.id];
       if (!row) return false;
       const base = baseline.get(item.id);
-      return !base || base.produced !== row.produced || base.sold !== row.sold;
+      return !base || base.produced !== row.produced || totalSold(base) !== row.sold;
     });
     if (toSave.length === 0) return;
     const over = toSave.find((item) => {
@@ -104,7 +147,12 @@ export function DailyLogForm({ header, items, existing, onSave }: DailyLogFormPr
       toSave.map((item) => ({
         menuItemId: item.id,
         produced: String(latest[item.id]?.produced ?? 0),
-        sold: String(latest[item.id]?.sold ?? 0),
+        sold: String(
+          Math.max(
+            0,
+            (latest[item.id]?.sold ?? 0) - (baselineRef.current.get(item.id)?.picked_up ?? 0),
+          ),
+        ),
       })),
     );
     if (!batch.ok) {
@@ -115,14 +163,14 @@ export function DailyLogForm({ header, items, existing, onSave }: DailyLogFormPr
     setSaving(true);
     try {
       await onSave(batch.entries);
-      setBaseline((current) => {
-        const next = new Map(current);
-        for (const entry of batch.entries) {
-          const leftover = entry.produced - entry.sold;
-          next.set(entry.menu_item_id, { ...entry, leftover });
-        }
-        return next;
-      });
+      const nextBaseline = new Map(baselineRef.current);
+      for (const entry of batch.entries) {
+        const pickedUp = nextBaseline.get(entry.menu_item_id)?.picked_up ?? 0;
+        const leftover = Math.max(0, entry.produced - entry.sold - pickedUp);
+        nextBaseline.set(entry.menu_item_id, { ...entry, picked_up: pickedUp, leftover });
+      }
+      baselineRef.current = nextBaseline;
+      setBaseline(nextBaseline);
       setToast(t('dailyLog.saved', { count: batch.entries.length }));
     } catch (e) {
       setError(rpcErrorText(t, e));
@@ -180,6 +228,9 @@ export function DailyLogForm({ header, items, existing, onSave }: DailyLogFormPr
         {toast ? <Toast message={toast} tone="success" onHide={() => setToast(null)} /> : null}
         {items.map((item, index) => {
           const row = rows[item.id] ?? null;
+          const leftover = row
+            ? Math.max(0, row.produced - row.sold)
+            : 0;
           const err = row
             ? rowError({ produced: String(row.produced), sold: String(row.sold) })
             : null;
@@ -199,9 +250,9 @@ export function DailyLogForm({ header, items, existing, onSave }: DailyLogFormPr
                   </AppText>
                   {row === null ? (
                     <StatusChip label={t('dailyLog.chipEmpty')} tone="neutral" />
-                  ) : row.produced - row.sold > 0 ? (
+                  ) : leftover > 0 ? (
                     <StatusChip
-                      label={t('dailyLog.chipLeftover', { count: row.produced - row.sold })}
+                      label={t('dailyLog.chipLeftover', { count: leftover })}
                       tone="success"
                     />
                   ) : (
@@ -223,8 +274,8 @@ export function DailyLogForm({ header, items, existing, onSave }: DailyLogFormPr
                     fieldLabel={t('dailyLog.sold')}
                     label={t('dailyLog.soldFor', { item: item.name })}
                     value={row?.sold ?? 0}
-                    min={0}
-                    max={Math.min(MAX_COUNT, row?.produced ?? 0)}
+                    min={saved.get(item.id)?.picked_up ?? 0}
+                    max={Math.max(saved.get(item.id)?.picked_up ?? 0, row?.produced ?? 0)}
                     onChange={(sold) => set(item.id, { sold })}
                     testID={`log-sold-${item.id}`}
                   />

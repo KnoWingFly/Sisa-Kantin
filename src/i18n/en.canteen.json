@@ -221,6 +221,7 @@
     "priceLabel": "Offer price",
     "chipPercent": "{{percent}}%",
     "recommended": "Recommended",
+    "recommendedPercent": "Recommended: {{percent}}%",
     "chipA11y": "{{percent}}% off, {{price}}",
     "savings": "Save {{percent}}%",
     "normalPrice": "Normal price {{price}}",

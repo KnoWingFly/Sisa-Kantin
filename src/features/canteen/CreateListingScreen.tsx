@@ -145,6 +145,7 @@ export function CreateListingScreen() {
       ? (stored.data?.find((p) => p.menu_item_id === selected.id)?.suggested_discount_percent ??
         null)
       : null;
+  const recommendedPercent = CHIP_PERCENTS.find((percent) => percent === recommended);
   const linkedPercent = Number(params.discountPercent);
   const linkedPrice =
     selected !== null && params.menuItemId === selected.id && Number.isInteger(linkedPercent)
@@ -395,28 +396,30 @@ export function CreateListingScreen() {
                   {CHIP_PERCENTS.map((percent) => {
                     const chipPrice = priceForDiscount(normal, percent);
                     return (
-                      <View key={percent} style={styles.chipWrap}>
-                        <Chip
-                          role="radio"
-                          label={t('createListing.chipPercent', { percent })}
-                          accessibilityLabel={t('createListing.chipA11y', {
-                            percent,
-                            price: formatRupiah(chipPrice),
-                          })}
-                          selected={price === chipPrice}
-                          onPress={() => {
-                            setPriceInput(String(chipPrice));
-                            setErrors({});
-                          }}
-                          testID={`listing-chip-${percent}`}
-                        />
-                        {recommended === percent ? (
-                          <Badge label={t('createListing.recommended')} tone="discount" />
-                        ) : null}
-                      </View>
+                      <Chip
+                        key={percent}
+                        role="radio"
+                        label={t('createListing.chipPercent', { percent })}
+                        accessibilityLabel={t('createListing.chipA11y', {
+                          percent,
+                          price: formatRupiah(chipPrice),
+                        })}
+                        selected={price === chipPrice}
+                        onPress={() => {
+                          setPriceInput(String(chipPrice));
+                          setErrors({});
+                        }}
+                        testID={`listing-chip-${percent}`}
+                      />
                     );
                   })}
                 </View>
+                {recommendedPercent !== undefined ? (
+                  <Badge
+                    label={t('createListing.recommendedPercent', { percent: recommendedPercent })}
+                    tone="discount"
+                  />
+                ) : null}
                 <TextField
                   label={t('createListing.priceLabel')}
                   placeholder={t('createListing.pricePlaceholder')}
@@ -661,7 +664,6 @@ const useStyles = makeStyles((t) => ({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
   timesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.md },
   timeField: { flex: 1, minWidth: t.layout.gridCellMin / 2, gap: t.spacing.sm },
-  chipWrap: { alignItems: 'flex-start', gap: t.spacing.xs },
   preview: {
     flexDirection: 'row',
     alignItems: 'center',

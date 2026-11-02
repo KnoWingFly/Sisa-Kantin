@@ -33,7 +33,13 @@ export type CanteenListing =
 export type ListingFilter = 'active' | 'history';
 export type PickupHistoryRow =
   Database['public']['Functions']['canteen_pickup_history']['Returns'][number];
-export type TodayLog = { menu_item_id: string; produced: number; sold: number; leftover: number };
+export type TodayLog = {
+  menu_item_id: string;
+  produced: number;
+  sold: number;
+  picked_up: number;
+  leftover: number;
+};
 export type TodaySummary =
   Database['public']['Functions']['get_canteen_today_summary']['Returns'][number];
 export type PickupResult = Database['public']['Functions']['confirm_pickup']['Returns'][number];
@@ -142,14 +148,15 @@ export async function setMenuItemActive(id: string, isActive: boolean): Promise<
 export async function fetchLogs(canteenId: string, date: string): Promise<TodayLog[]> {
   const { data, error } = await supabase
     .from('daily_logs')
-    .select('menu_item_id, produced, sold, leftover, menu_items!inner(canteen_id)')
+    .select('menu_item_id, produced, sold, picked_up, leftover, menu_items!inner(canteen_id)')
     .eq('log_date', date)
     .eq('menu_items.canteen_id', canteenId);
   if (error) throw error;
-  return data.map(({ menu_item_id, produced, sold, leftover }) => ({
+  return data.map(({ menu_item_id, produced, sold, picked_up, leftover }) => ({
     menu_item_id,
     produced,
     sold,
+    picked_up,
     leftover,
   }));
 }

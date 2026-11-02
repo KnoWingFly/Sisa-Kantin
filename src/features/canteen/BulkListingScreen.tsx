@@ -357,6 +357,7 @@ function BulkRow({
   const [priceCapped, setPriceCapped] = useState(false);
   const price = /^\d{1,8}$/.test(row.price) ? Number(row.price) : null;
   const consumeBy = cookedAt ? consumeByFrom(cookedAt, item.shelf_life_hours) : null;
+  const recommendedPercent = CHIP_PERCENTS.find((percent) => percent === recommended);
   return (
     <Card testID={`bulk-row-${item.id}`}>
       <View style={styles.card}>
@@ -406,28 +407,30 @@ function BulkRow({
             </View>
             <View style={styles.group}>
               <AppText variant="labelMd">{t('createListing.step3')}</AppText>
-              <View style={styles.chips}>
+              <View style={styles.discountChips}>
                 {CHIP_PERCENTS.map((percent) => {
                   const chipPrice = priceForDiscount(item.normal_price, percent);
                   return (
-                    <View key={percent} style={styles.chipWrap}>
-                      <Chip
-                        role="radio"
-                        label={t('createListing.chipPercent', { percent })}
-                        accessibilityLabel={t('createListing.chipA11y', {
-                          percent,
-                          price: formatRupiah(chipPrice),
-                        })}
-                        selected={price === chipPrice}
-                        onPress={() => onChange({ price: String(chipPrice) })}
-                      />
-                      {recommended === percent ? (
-                        <Badge label={t('createListing.recommended')} tone="discount" />
-                      ) : null}
-                    </View>
+                    <Chip
+                      key={percent}
+                      role="radio"
+                      label={t('createListing.chipPercent', { percent })}
+                      accessibilityLabel={t('createListing.chipA11y', {
+                        percent,
+                        price: formatRupiah(chipPrice),
+                      })}
+                      selected={price === chipPrice}
+                      onPress={() => onChange({ price: String(chipPrice) })}
+                    />
                   );
                 })}
               </View>
+              {recommendedPercent !== undefined ? (
+                <Badge
+                  label={t('createListing.recommendedPercent', { percent: recommendedPercent })}
+                  tone="discount"
+                />
+              ) : null}
               <TextField
                 label={t('createListing.priceLabel')}
                 placeholder={t('createListing.pricePlaceholder')}
@@ -540,7 +543,12 @@ const useStyles = makeStyles((t) => ({
   head: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
   group: { gap: t.spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
-  chipWrap: { alignItems: 'flex-start', gap: t.spacing.xs },
+  discountChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'flex-start',
+    gap: t.spacing.sm,
+  },
   times: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.md },
   time: { flex: 1, minWidth: t.layout.gridCellMin / 2, gap: t.spacing.sm },
   dock: { gap: t.spacing.sm },
