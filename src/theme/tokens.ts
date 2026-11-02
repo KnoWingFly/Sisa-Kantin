@@ -190,19 +190,18 @@ export const radius = {
 } as const;
 
 export const layout = {
-  /** Admin content column cap on desktop. */
-  maxContentWidth: 1120,
+  /** Shared student, canteen and admin page cap on large screens. */
+  maxContentWidth: 1440,
   /** Forms and reading screens use a narrower column inside the content area. */
   maxFormWidth: 720,
   /** Sign-in and sign-up column. */
   maxAuthWidth: 480,
-  /** Student and canteen mobile column on screens at least `columnBreakpoint` wide. */
   /** Width of bottom sheets on wide screens. */
   columnWidth: 480,
   /** Tablet starts here: content is centered with a capped width and the bottom bar stays. */
   columnBreakpoint: 768,
-  /** Content caps: tablet (768 to 1023), account/settings page, narrow centered cards (Kode). */
-  tabletContentWidth: 840,
+  /** Shared tablet page cap; focused forms and account screens keep their own narrower widths. */
+  tabletContentWidth: 1120,
   accountMaxWidth: 640,
   /** Two-column forms on desktop (photo | fields, form | preview). */
   formWideWidth: 960,
@@ -261,6 +260,8 @@ export const layout = {
   detailHero: 280,
   /** Detail photo height on desktop (photo beside the details). */
   detailHeroWide: 420,
+  /** Stack the reserve controls when the available panel width is too narrow for a side-by-side row. */
+  reserveStackBreakpoint: 520,
   /** Round overlay buttons on photos (back). */
   overlayButton: 40,
   stepperButton: 44,
@@ -289,6 +290,8 @@ export const layout = {
   gridCellMin: 420,
   /** Offer cards: the grid adds a column for every this many px of width. */
   listingCardMin: 300,
+  /** Avoid oversized cards when the home feed has only one or two offers. */
+  listingCardMax: 560,
   /** Header title column wraps under its action below this width. */
   headerTitleMin: 200,
   focusRingWidth: 2,

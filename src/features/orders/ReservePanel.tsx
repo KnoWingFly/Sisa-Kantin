@@ -2,13 +2,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { View, type LayoutChangeEvent } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { AppText, Button, Icon, Stepper, useMotionEnabled } from '@/components';
 import { formatRupiah } from '@/lib/format';
 import { rpcErrorKey, rpcErrorText } from '@/lib/rpcErrors';
-import { makeStyles } from '@/theme';
+import { makeStyles, useTheme } from '@/theme';
 
 import { MAX_PORTIONS_PER_ORDER, orderKeys, reserveListing, type ReserveResult } from './api';
 import { PickupCode } from './PickupCode';
@@ -36,12 +36,20 @@ export function ReservePanel({
   reserve = reserveListing,
 }: ReservePanelProps) {
   const styles = useStyles();
+  const theme = useTheme();
   const { t } = useTranslation();
   const motionEnabled = useMotionEnabled();
   const queryClient = useQueryClient();
   const maxQuantity = Math.max(0, Math.min(MAX_PORTIONS_PER_ORDER, available));
   const [quantity, setQuantity] = useState(1);
+  const [panelWidth, setPanelWidth] = useState(0);
   const effectiveQuantity = Math.min(Math.max(quantity, 1), Math.max(maxQuantity, 1));
+  const compact = panelWidth > 0 && panelWidth < theme.layout.reserveStackBreakpoint;
+  const stacked = panelWidth > 0 && panelWidth < theme.layout.reserveStackBreakpoint - 200;
+  const onPanelLayout = (event: LayoutChangeEvent) => {
+    const nextWidth = Math.round(event.nativeEvent.layout.width);
+    if (nextWidth > 0 && Math.abs(nextWidth - panelWidth) > 1) setPanelWidth(nextWidth);
+  };
 
   // A ref, not state: two taps in the same frame must still send one request.
   const inFlight = useRef(false);
@@ -89,7 +97,7 @@ export function ReservePanel({
   const total = discountPrice * effectiveQuantity;
 
   return (
-    <View style={styles.bar}>
+    <View style={styles.bar} onLayout={onPanelLayout}>
       {mutation.error ? (
         <AppText color="danger" role="alert" testID="reserve-error">
           {rpcErrorKey(mutation.error) === 'errors.NETWORK'
@@ -97,8 +105,8 @@ export function ReservePanel({
             : rpcErrorText(t, mutation.error)}
         </AppText>
       ) : null}
-      <View style={styles.row}>
-        <View style={styles.left}>
+      <View style={[styles.row, compact ? styles.compactRow : null, stacked ? styles.stackedRow : null]}>
+        <View style={[styles.left, compact ? styles.leftCompact : null]}>
           <Stepper
             label={t('reserve.quantity')}
             value={effectiveQuantity}
@@ -123,7 +131,7 @@ export function ReservePanel({
             </AppText>
           </View>
         </View>
-        <View style={styles.cta}>
+        <View style={[styles.cta, compact ? styles.ctaCompact : null, stacked ? styles.ctaStacked : null]}>
           <Button
             label={
               soldOut
@@ -156,15 +164,24 @@ export function ReservePanel({
 
 const useStyles = makeStyles((t) => ({
   flex: { flex: 1, minWidth: 0 },
-  bar: { gap: t.spacing.sm },
+  bar: { width: '100%', gap: t.spacing.sm },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: t.spacing.md,
   },
-  left: { gap: t.spacing.xs },
-  cta: { flex: 1 },
+  compactRow: { gap: t.spacing.sm },
+  stackedRow: { flexDirection: 'column', alignItems: 'stretch' },
+  left: { flex: 1, minWidth: 0, gap: t.spacing.xs },
+  leftCompact: {
+    flex: 1.1,
+    flexDirection: 'column',
+    alignItems: 'stretch',
+  },
+  cta: { flex: 1, minWidth: 0 },
+  ctaCompact: { flex: 1, minWidth: 0 },
+  ctaStacked: { flex: 0, width: '100%' },
   success: { gap: t.spacing.md },
   successHead: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   check: {

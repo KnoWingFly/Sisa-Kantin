@@ -34,6 +34,7 @@ export function Chip({
   const state = role === 'button' ? { selected, disabled } : { checked: selected, disabled };
   return (
     <PressableScale
+      containerStyle={styles.wrapper}
       accessibilityRole={role}
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={state}
@@ -66,6 +67,7 @@ export function Chip({
 }
 
 const useStyles = makeStyles((t) => ({
+  wrapper: { alignSelf: 'flex-start', flexGrow: 0, flexShrink: 0 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',

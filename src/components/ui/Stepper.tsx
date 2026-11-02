@@ -93,6 +93,11 @@ export function Stepper({
   const controls = (
     <>
       <PressableScale
+        containerStyle={[
+          styles.buttonWrap,
+          fieldLabel ? styles.buttonFieldWrap : null,
+          large ? styles.buttonLargeWrap : null,
+        ]}
         accessibilityRole="button"
         accessibilityLabel={decreaseLabel ?? t('common.decrease', { label })}
         accessibilityState={{ disabled: !canDec }}
@@ -138,6 +143,11 @@ export function Stepper({
         ) : null}
       </View>
       <PressableScale
+        containerStyle={[
+          styles.buttonWrap,
+          fieldLabel ? styles.buttonFieldWrap : null,
+          large ? styles.buttonLargeWrap : null,
+        ]}
         accessibilityRole="button"
         accessibilityLabel={increaseLabel ?? t('common.increase', { label })}
         accessibilityState={{ disabled: !canInc }}
@@ -180,10 +190,14 @@ export function Stepper({
 }
 
 const useStyles = makeStyles((t) => ({
-  row: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.xs },
+  row: { width: '100%', minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: t.spacing.xs },
+  buttonWrap: { width: t.layout.stepperButton, height: t.layout.stepperButton, flexShrink: 0 },
+  buttonFieldWrap: { width: t.layout.stepperButtonSm, height: t.layout.stepperButtonSm },
+  buttonLargeWrap: { width: t.layout.fabSize, height: t.layout.fabSize },
   button: {
-    width: t.layout.stepperButton,
-    height: t.layout.stepperButton,
+    width: '100%',
+    height: '100%',
+    flexShrink: 0,
     borderRadius: t.radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
@@ -200,7 +214,7 @@ const useStyles = makeStyles((t) => ({
     backgroundColor: t.colors.surfaceAlt,
   },
   fieldLabel: { textAlign: 'center' },
-  fieldRow: { justifyContent: 'center' },
+  fieldRow: { width: '100%', justifyContent: 'space-between' },
   buttonField: {
     width: t.layout.stepperButtonSm,
     height: t.layout.stepperButtonSm,
@@ -212,11 +226,19 @@ const useStyles = makeStyles((t) => ({
     height: t.layout.fabSize,
     borderRadius: t.radius.button,
   },
-  valueLine: { flexDirection: 'row', alignItems: 'baseline', gap: t.spacing.xs },
+  valueLine: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'center',
+    gap: t.spacing.xs,
+  },
   off: { opacity: t.opacity.faint },
   input: {
     ...t.type.titleLg,
-    minWidth: t.spacing.huge,
+    flex: 1,
+    minWidth: 0,
     height: t.layout.minTouchTarget,
     textAlign: 'center',
     color: t.colors.text,

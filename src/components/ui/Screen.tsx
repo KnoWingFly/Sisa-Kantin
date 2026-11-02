@@ -9,17 +9,17 @@ type ScreenProps = PropsWithChildren<{
   /** Wraps content in a ScrollView (default true). */
   scroll?: boolean;
   /**
-   * 'wide' for grids and dashboards (1120); 'form' caps the column at 640 but keeps the same left
+   * 'wide' for grids and dashboards (1440); 'form' caps the column at 640 but keeps the same left
    * edge as wide screens, so titles never jump between tabs; 'narrow' caps at 640 and centers (Akun);
    * 'auth' is a centred card column.
    */
   width?: 'wide' | 'form' | 'narrow' | 'auth';
   /**
-   * Full-bleed screens (padded=false) are centered with a capped width from 768px: 840 on tablets,
-   * 1120 on desktop. false lets the screen span the whole width (sign-in split layout).
+   * Full-bleed screens (padded=false) are centered with a capped width from 768px: 1120 on tablets,
+   * 1440 on desktop. false lets the screen span the whole width (sign-in split layout).
    */
   contain?: boolean;
-  /** Cap in px for bleed screens from 768px (overrides the 840 / 1120 default), e.g. a focused form. */
+  /** Cap in px for bleed screens from 768px (overrides the 1120 / 1440 default), e.g. a focused form. */
   cap?: number;
   /** false: no padding or max width, so a gradient ScreenHeader and full-bleed rows reach the edges. */
   padded?: boolean;

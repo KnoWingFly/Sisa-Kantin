@@ -80,7 +80,10 @@ export function Button({
         <AppText
           variant="bodyStrong"
           color={color}
-          style={variant === 'link' ? styles.linkText : null}
+          style={[
+            styles.label,
+            variant === 'link' ? styles.linkText : null,
+          ]}
           numberOfLines={2}
         >
           {label}
@@ -119,7 +122,14 @@ const useStyles = makeStyles((t) => ({
     justifyContent: 'center',
   },
   compact: { minHeight: t.layout.buttonHeightCompact },
-  content: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
+  content: {
+    maxWidth: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: t.spacing.sm,
+  },
+  label: { flexShrink: 1, minWidth: 0, textAlign: 'center' },
   primary: { backgroundColor: t.colors.primary },
   primaryPressed: { backgroundColor: t.colors.primaryPressed },
   secondary: { backgroundColor: t.colors.primarySoft },

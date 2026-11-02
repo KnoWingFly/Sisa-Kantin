@@ -6,7 +6,7 @@ export type Breakpoint = 'phone' | 'tablet' | 'desktop';
 
 /**
  * phone: under 768 (bottom bar, full width). tablet: 768 to 1023 (bottom bar, centered capped content).
- * desktop: 1024 and up (sidebar, content up to 1120).
+ * desktop: 1024 and up (sidebar, content up to 1440).
  */
 export function useBreakpoint(): { width: number; breakpoint: Breakpoint; wide: boolean } {
   const dims = useWindowDimensions();

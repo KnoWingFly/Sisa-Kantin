@@ -22,7 +22,8 @@ type NavDef = {
 
 /**
  * Student and canteen layouts (DESIGN.md section 8). Phones and tablets: the screens' own bottom
- * bar and full-width content. Desktop (1024 and up): a 240px sidebar with the role's navigation and
+ * bar; tablet and desktop page content expands to the shared responsive caps. Desktop (1024 and up):
+ * a 240px sidebar with the role's navigation and
  * the account chip, content to its right. The sidebar follows the URL, so pushed screens (offer
  * detail, forms, Prediksi) keep it and highlight their parent item.
  */

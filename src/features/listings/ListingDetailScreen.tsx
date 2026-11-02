@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { z } from 'zod';
 
 import {
@@ -69,6 +70,7 @@ export function ListingDetailScreen() {
   const { t, i18n } = useTranslation();
   const styles = useStyles();
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   // Validate before it reaches a query or a Realtime filter; anything else is "not found".
   const parsedId = z.uuid().safeParse(id);
@@ -150,7 +152,7 @@ export function ListingDetailScreen() {
         pointerEvents="none"
       />
       {desktop ? null : (
-        <View style={styles.backOverlay}>
+        <View style={[styles.backOverlay, { top: insets.top + theme.spacing.lg }]}>
           <BackButton />
         </View>
       )}
@@ -266,6 +268,7 @@ const useStyles = makeStyles((t) => ({
     backgroundColor: t.colors.surface,
   },
   heroWrap: {
+    width: '100%',
     height: t.layout.detailHero,
     borderBottomLeftRadius: t.radius.sheet,
     borderBottomRightRadius: t.radius.sheet,

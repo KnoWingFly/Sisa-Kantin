@@ -33,8 +33,9 @@ import { ListingCard } from './ListingCard';
 import { useListingRealtime } from './useListingRealtime';
 
 /** Columns for the offer grid at a given content width (phone 1, tablet 2, desktop 3). */
-export function gridColumns(width: number, minCardWidth: number): number {
-  return Math.max(1, Math.min(3, Math.floor(width / minCardWidth)));
+export function gridColumns(width: number, minCardWidth: number, gap = 0): number {
+  if (width <= 0) return 1;
+  return Math.max(1, Math.min(3, Math.floor((width + gap) / (minCardWidth + gap))));
 }
 
 /** Listings that end within `minutes` from `nowMs` (the "Segera berakhir" chip). */
@@ -75,9 +76,19 @@ export function StudentHomeScreen() {
     .filter((l) => !availableOnly || l.quantity_available > 0)
     .sort((a, b) => Number(a.quantity_available === 0) - Number(b.quantity_available === 0));
 
-  const columns = gridColumns(gridWidth, theme.layout.listingCardMin);
+  const availableColumns = gridColumns(
+    gridWidth,
+    theme.layout.listingCardMin,
+    theme.spacing.lg,
+  );
+  const columns = shown.length > 0 ? Math.min(availableColumns, shown.length) : availableColumns;
   const cardWidth =
-    gridWidth > 0 ? (gridWidth - theme.spacing.lg * (columns - 1)) / columns : undefined;
+    gridWidth > 0
+      ? Math.min(
+          (gridWidth - theme.spacing.lg * (columns - 1)) / columns,
+          theme.layout.listingCardMax,
+        )
+      : undefined;
   const onGridLayout = (event: LayoutChangeEvent) => setGridWidth(event.nativeEvent.layout.width);
   const firstName = profile?.display_name.trim().split(/\s+/)[0] ?? '';
   const isSelected = (f: Filter) =>
@@ -270,7 +281,7 @@ const useStyles = makeStyles((t) => ({
     paddingVertical: t.spacing.xs,
     paddingHorizontal: t.layout.gutter,
   },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.lg },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: t.spacing.lg },
   cell: { width: '100%' },
   full: { width: '100%' },
 }));
