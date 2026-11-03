@@ -15,6 +15,7 @@
     "labelValue": "{{label}}: {{value}}",
     "documentTitle": "{{title}} · {{brand}}",
     "refresh": "Refresh",
+    "reloading": "Reloading…",
     "cancel": "Cancel",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
@@ -225,7 +226,9 @@
     "INVALID_INPUT_COOKED_AT_RANGE": "The cooking time must be within the last 24 hours and not in the future.",
     "INVALID_INPUT_CONSUME_BY_RANGE": "The eat-by time must be 1 to 24 hours after cooking.",
     "INVALID_INPUT_DEADLINE_AFTER_CONSUME_BY": "The pickup deadline cannot be later than the eat-by time.",
-    "INVALID_QUANTITY_QUANTITY_BELOW_COMMITTED": "Portions cannot be fewer than those already reserved or picked up."
+    "INVALID_QUANTITY_QUANTITY_BELOW_COMMITTED": "Portions cannot be fewer than those already reserved or picked up.",
+    "BOOKMARK_LIMIT": "Your favorites are full (at most {{maxBookmarks}} menus). Remove one first.",
+    "INVALID_INPUT_QUERY_TOO_LONG": "The search text is too long (at most 60 characters)."
   },
   "photo": {
     "hintNative": "Tap to choose from the gallery",
@@ -257,6 +260,7 @@
     "emptyMessage": "News about orders and offers shows up here.",
     "unreadA11y": "Unread. ",
     "unknownItem": "Order",
+    "unknownMenu": "Menu",
     "generic": {
       "title": "Something new",
       "body": "Open the app to see the details."
@@ -293,6 +297,10 @@
       "order_cancelled_by_student": {
         "title": "Order cancelled by the student",
         "body": "The {{title}} x{{count}} order was cancelled. The portions are available again."
+      },
+      "bookmarked_menu_listed": {
+        "title": "Your favorite menu is available",
+        "body": "{{menu}} at {{canteen}} · {{price}}"
       }
     }
   }

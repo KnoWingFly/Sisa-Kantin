@@ -32,6 +32,7 @@ export const RPC_ERROR_CODES = [
   'CATEGORY_IN_USE',
   'CATEGORY_DEFAULT_LOCKED',
   'CATEGORY_NOT_FOUND',
+  'BOOKMARK_LIMIT',
 ] as const;
 
 /**
@@ -59,6 +60,7 @@ const HINTED = {
     'COOKED_AT_RANGE',
     'CONSUME_BY_RANGE',
     'DEADLINE_AFTER_CONSUME_BY',
+    'QUERY_TOO_LONG',
   ],
   INVALID_QUANTITY: ['QUANTITY_BELOW_COMMITTED'],
 } as const;
@@ -78,6 +80,7 @@ const MESSAGE_PARAMS = {
   maxNoShows: 3,
   maxListings: 50,
   maxCategories: 12,
+  maxBookmarks: 50,
 };
 
 function field(error: unknown, name: 'message' | 'hint' | 'code'): string | null {

@@ -15,6 +15,7 @@
     "labelValue": "{{label}}: {{value}}",
     "documentTitle": "{{title}} · {{brand}}",
     "refresh": "Muat ulang",
+    "reloading": "Memuat ulang…",
     "cancel": "Batal",
     "showPassword": "Tampilkan kata sandi",
     "hidePassword": "Sembunyikan kata sandi",
@@ -225,7 +226,9 @@
     "INVALID_INPUT_COOKED_AT_RANGE": "Waktu masak harus dalam 24 jam terakhir dan tidak di masa depan.",
     "INVALID_INPUT_CONSUME_BY_RANGE": "Batas habiskan harus 1 sampai 24 jam setelah dimasak.",
     "INVALID_INPUT_DEADLINE_AFTER_CONSUME_BY": "Batas waktu ambil tidak boleh melewati batas habiskan.",
-    "INVALID_QUANTITY_QUANTITY_BELOW_COMMITTED": "Jumlah porsi tidak boleh kurang dari porsi yang sudah dipesan dan diambil."
+    "INVALID_QUANTITY_QUANTITY_BELOW_COMMITTED": "Jumlah porsi tidak boleh kurang dari porsi yang sudah dipesan dan diambil.",
+    "BOOKMARK_LIMIT": "Favorit sudah penuh (maksimal {{maxBookmarks}} menu). Hapus satu dulu, ya.",
+    "INVALID_INPUT_QUERY_TOO_LONG": "Teks pencarian terlalu panjang (maksimal 60 karakter)."
   },
   "photo": {
     "hintNative": "Ketuk untuk memilih dari galeri",
@@ -257,6 +260,7 @@
     "emptyMessage": "Kabar tentang pesanan dan penawaran muncul di sini.",
     "unreadA11y": "Belum dibaca. ",
     "unknownItem": "Pesanan",
+    "unknownMenu": "Menu",
     "generic": {
       "title": "Ada kabar baru",
       "body": "Buka aplikasi untuk melihat detailnya."
@@ -293,6 +297,10 @@
       "order_cancelled_by_student": {
         "title": "Pesanan dibatalkan mahasiswa",
         "body": "Pesanan {{title}} x{{count}} dibatalkan. Porsinya kembali tersedia."
+      },
+      "bookmarked_menu_listed": {
+        "title": "Menu favoritmu tersedia",
+        "body": "{{menu}} di {{canteen}} · {{price}}"
       }
     }
   }

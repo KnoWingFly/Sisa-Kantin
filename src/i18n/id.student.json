@@ -123,5 +123,55 @@
     "weeklyCardTitle": "Porsi diselamatkan minggu ini",
     "weeklyBarA11y_one": "{{day}}: {{count}} porsi",
     "portionsBig_one": "{{count}} porsi"
+  },
+  "search": {
+    "placeholder": "Cari kantin atau menu",
+    "label": "Cari kantin atau menu",
+    "clear": "Hapus teks pencarian",
+    "filterLabel": "Saring kantin",
+    "favorites": "Favorit",
+    "resultsTitle": "Hasil pencarian",
+    "allCanteensTitle": "Semua kantin",
+    "emptyTitle": "Tidak ada kantin atau menu yang cocok",
+    "noCanteens": "Belum ada kantin aktif",
+    "clearSearch": "Hapus pencarian",
+    "loadMore": "Muat kantin lainnya",
+    "openOffers_one": "{{count}} penawaran",
+    "openOffers_other": "{{count}} penawaran",
+    "noOpenOffers": "Belum ada penawaran",
+    "matchedMenus": "Menu: {{menus}}"
+  },
+  "canteenDetail": {
+    "title": "Kantin",
+    "viewLabel": "Tampilan kantin",
+    "tabOffers": "Penawaran",
+    "tabMenu": "Semua menu",
+    "notFound": "Kantin tidak ditemukan atau sedang tidak aktif",
+    "offersEmptyTitle": "Belum ada penawaran",
+    "offersEmptyMessage": "Lihat semua menu kantin ini dan simpan yang kamu suka ke favorit.",
+    "categoryLabel": "Kategori menu",
+    "categoryAll": "Semua",
+    "menuEmptyTitle": "Kantin ini belum punya menu",
+    "menuEmptyCategory": "Belum ada menu di kategori ini",
+    "loadMore": "Muat menu lainnya"
+  },
+  "menuList": {
+    "noOffer": "Belum ada penawaran",
+    "offerStock_one": "Ada penawaran · sisa {{count}} porsi · ambil sebelum {{time}} WIB",
+    "offerStock_other": "Ada penawaran · sisa {{count}} porsi · ambil sebelum {{time}} WIB",
+    "normalPriceA11y": "Harga normal {{price}}",
+    "openOfferA11y": "Buka penawaran. {{offer}}",
+    "viewOffer": "Lihat penawaran",
+    "noOfferHint": "Menu ini belum bisa dipesan. Simpan ke favorit agar kamu diberi tahu saat ada penawaran."
+  },
+  "bookmarks": {
+    "title": "Favorit",
+    "sectionLabel": "Simpanan",
+    "addA11y": "Simpan {{name}} ke favorit",
+    "removeA11y": "Hapus {{name}} dari favorit",
+    "emptyTitle": "Belum ada menu favorit",
+    "emptyMessage": "Ketuk hati pada menu untuk menyimpannya.",
+    "count_one": "{{count}} menu",
+    "count_other": "{{count}} menu"
   }
 }

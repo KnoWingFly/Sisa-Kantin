@@ -123,5 +123,55 @@
     "portionsCaption": "Food rescued",
     "last7Days": "Last 7 days",
     "weeklyCardTitle": "Portions rescued this week"
+  },
+  "search": {
+    "placeholder": "Search canteens or menus",
+    "label": "Search canteens or menus",
+    "clear": "Clear search text",
+    "filterLabel": "Filter canteens",
+    "favorites": "Favorites",
+    "resultsTitle": "Search results",
+    "allCanteensTitle": "All canteens",
+    "emptyTitle": "No canteens or menus match",
+    "noCanteens": "No active canteens yet",
+    "clearSearch": "Clear search",
+    "loadMore": "Load more canteens",
+    "openOffers_one": "{{count}} offer",
+    "openOffers_other": "{{count}} offers",
+    "noOpenOffers": "No offers yet",
+    "matchedMenus": "Menu: {{menus}}"
+  },
+  "canteenDetail": {
+    "title": "Canteen",
+    "viewLabel": "Canteen view",
+    "tabOffers": "Offers",
+    "tabMenu": "All menus",
+    "notFound": "Canteen not found or currently inactive",
+    "offersEmptyTitle": "No offers yet",
+    "offersEmptyMessage": "See every menu of this canteen and save the ones you like to your favorites.",
+    "categoryLabel": "Menu category",
+    "categoryAll": "All",
+    "menuEmptyTitle": "This canteen has no menus yet",
+    "menuEmptyCategory": "No menus in this category yet",
+    "loadMore": "Load more menus"
+  },
+  "menuList": {
+    "noOffer": "No offer yet",
+    "offerStock_one": "On offer · {{count}} portion left · pick up before {{time}} WIB",
+    "offerStock_other": "On offer · {{count}} portions left · pick up before {{time}} WIB",
+    "normalPriceA11y": "Normal price {{price}}",
+    "openOfferA11y": "Open the offer. {{offer}}",
+    "viewOffer": "View offer",
+    "noOfferHint": "This menu cannot be reserved yet. Save it to your favorites to be told when it is on offer."
+  },
+  "bookmarks": {
+    "title": "Favorites",
+    "sectionLabel": "Saved",
+    "addA11y": "Save {{name}} to favorites",
+    "removeA11y": "Remove {{name}} from favorites",
+    "emptyTitle": "No favorite menus yet",
+    "emptyMessage": "Tap the heart on a menu to save it.",
+    "count_one": "{{count}} menu",
+    "count_other": "{{count}} menus"
   }
 }
