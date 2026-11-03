@@ -7,6 +7,12 @@
       "runtimeArgs": ["scripts/serve-dist.mjs", "dist-e2e"],
       "port": 4175,
       "env": { "PORT": "4175" }
+    },
+    {
+      "name": "expo-web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["expo", "start", "--web", "--port", "8082"],
+      "port": 8082
     }
   ]
 }
