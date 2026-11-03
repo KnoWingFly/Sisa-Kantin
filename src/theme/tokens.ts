@@ -124,40 +124,40 @@ export const lightColors: ColorTokens = {
 };
 
 export const darkColors: ColorTokens = {
-  bg: '#0F1115',
-  surface: '#1A1D24',
-  surfaceAlt: '#222631',
+  bg: '#111317',
+  surface: '#1A1C20',
+  surfaceAlt: '#22252B',
   primarySoft: 'rgba(67, 120, 255, 0.16)',
-  border: 'rgba(255, 255, 255, 0.08)',
+  border: '#2A2D35',
   borderInput: '#6B7280',
-  text: '#F3F4F6',
-  textMuted: '#9CA3AF',
-  placeholder: '#9CA3AF',
+  text: '#E2E2E8',
+  textMuted: '#9DA0AF',
+  placeholder: '#9DA0AF',
   primary: '#3666DE',
   primaryPressed: '#2D57C0',
   primaryBright: '#4378FF',
   primaryText: '#B4C5FF',
   onPrimary: '#FFFFFF',
   navy: '#0B1F5C',
-  urgency: '#F59E0B',
-  urgencySoft: 'rgba(245, 158, 11, 0.15)',
-  urgencyBorder: 'rgba(245, 158, 11, 0.30)',
-  onUrgency: '#1A1D24',
-  success: '#10B981',
-  successSoft: 'rgba(16, 185, 129, 0.12)',
-  successBorder: 'rgba(16, 185, 129, 0.25)',
+  urgency: '#FFB95F',
+  urgencySoft: 'rgba(255, 185, 95, 0.15)',
+  urgencyBorder: 'rgba(255, 185, 95, 0.30)',
+  onUrgency: '#1A1C20',
+  success: '#4EDEA3',
+  successSoft: 'rgba(78, 222, 163, 0.12)',
+  successBorder: 'rgba(78, 222, 163, 0.25)',
   danger: '#FFB4AB',
   dangerSoft: '#93000A',
   dangerText: '#FFDAD6',
   dangerSolid: '#93000A',
   onDanger: '#FFDAD6',
-  disabledBg: '#222631',
+  disabledBg: '#22252B',
   disabledText: '#6B7280',
   ...gradient,
   ...qr,
-  scrim: 'rgba(15, 17, 21, 0.75)',
-  dock: 'rgba(15, 17, 21, 0.92)',
-  dockBorder: 'rgba(255, 255, 255, 0.08)',
+  scrim: 'rgba(17, 19, 23, 0.75)',
+  dock: 'rgba(17, 19, 23, 0.92)',
+  dockBorder: '#2A2D35',
   shimmer: 'rgba(255, 255, 255, 0.08)',
 };
 
@@ -229,6 +229,8 @@ export const layout = {
   icon: { xs: 14, sm: 16, md: 18, lg: 20, xl: 28 },
   switchTrack: { width: 48, height: 28, thumb: 20 },
   thumbSize: 56,
+  /** Student menu cards (Semua menu, Favorit): square photo. */
+  menuCardThumb: 96,
   /** Row thumbnails in the daily log. */
   thumbSm: 48,
   /** Menu item cards in the create-offer picker. */
@@ -294,6 +296,10 @@ export const layout = {
   listingCardMax: 560,
   /** Header title column wraps under its action below this width. */
   headerTitleMin: 200,
+  /** Infinite lists load the next page when the scroll is this close to the end. */
+  endReachedDistance: 480,
+  /** Max width of the Beranda search field on tablet and desktop. */
+  searchMaxWidth: 640,
   focusRingWidth: 2,
   focusRingOffset: 2,
   hairline: 1,
@@ -328,10 +334,15 @@ export const motion = {
   pressScale: 0.98,
   /** Brief emphasis when a live number changes (stock). */
   pulseScale: 1.2,
+  /** Heart toggle: pop when saved, short dip when removed. */
+  heartPopScale: 1.3,
+  heartDipScale: 0.85,
   entranceRise: 8,
   staggerMs: 40,
   staggerMax: 6,
   countUpMs: 900,
+  /** Reload / retry buttons keep their spinner at least this long so it is noticed. */
+  minBusyMs: 700,
 } as const;
 
 /** Loaded font files, keyed by weight. Names must match the keys given to useFonts. */

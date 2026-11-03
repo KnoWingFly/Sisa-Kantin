@@ -8,6 +8,42 @@ import { AppText } from './AppText';
 import { Button } from './Button';
 import { Icon, type IconName } from './Icon';
 
+/**
+ * Runs a reload or retry action and reports it as busy until it settles, for at least
+ * motion.minBusyMs so a fast refetch still shows its spinner. Actions may return a promise
+ * (e.g. `() => query.refetch()`); a plain function counts as done after the minimum.
+ */
+function useBusyAction(action: (() => unknown) | undefined) {
+  const theme = useTheme();
+  const [busy, setBusy] = useState(false);
+  const run = () => {
+    if (!action || busy) return;
+    setBusy(true);
+    const minimum = new Promise((resolve) => setTimeout(resolve, theme.motion.minBusyMs));
+    void Promise.allSettled([Promise.resolve().then(action), minimum]).then(() => setBusy(false));
+  };
+  return { busy, run };
+}
+
+/** Spinner and "Memuat ulang…" under a reload button while it runs (announced politely). */
+function BusyNote({ busy }: { busy: boolean }) {
+  const { t } = useTranslation();
+  const styles = useStyles();
+  const theme = useTheme();
+  return (
+    <View style={styles.busyRow} accessibilityLiveRegion="polite" role="status">
+      {busy ? (
+        <>
+          <ActivityIndicator size="small" color={theme.colors.primary} />
+          <AppText variant="labelMd" color="textMuted">
+            {t('common.reloading')}
+          </AppText>
+        </>
+      ) : null}
+    </View>
+  );
+}
+
 /** After this long, the spinner explains that the connection may be slow. */
 export const SLOW_AFTER_MS = 8_000;
 
@@ -49,13 +85,15 @@ type EmptyStateProps = {
   title: string;
   message?: string;
   icon?: IconName;
-  action?: { label: string; onPress: () => void; testID?: string };
+  /** onPress may return a promise; the button shows a spinner until it settles. */
+  action?: { label: string; onPress: () => unknown; testID?: string };
   testID?: string;
 };
 
 /** Icon in a tinted circle, title, body and an optional action (DESIGN.md section 9). */
 export function EmptyState({ title, message, icon = 'leaf', action, testID }: EmptyStateProps) {
   const styles = useStyles();
+  const { busy, run } = useBusyAction(action?.onPress);
   return (
     <View style={styles.center} testID={testID}>
       <View style={styles.circle}>
@@ -70,23 +108,33 @@ export function EmptyState({ title, message, icon = 'leaf', action, testID }: Em
         </AppText>
       ) : null}
       {action ? (
-        <Button
-          label={action.label}
-          onPress={action.onPress}
-          variant="ghost"
-          align="center"
-          testID={action.testID}
-        />
+        <>
+          <Button
+            label={action.label}
+            onPress={run}
+            variant="ghost"
+            align="center"
+            loading={busy}
+            testID={action.testID}
+          />
+          <BusyNote busy={busy} />
+        </>
       ) : null}
     </View>
   );
 }
 
-type ErrorStateProps = { message?: string; onRetry?: () => void; testID?: string };
+type ErrorStateProps = {
+  message?: string;
+  /** May return a promise; the button shows a spinner until it settles. */
+  onRetry?: () => unknown;
+  testID?: string;
+};
 
 export function ErrorState({ message, onRetry, testID }: ErrorStateProps) {
   const { t } = useTranslation();
   const styles = useStyles();
+  const { busy, run } = useBusyAction(onRetry);
   return (
     <View style={styles.center} testID={testID}>
       <View style={[styles.circle, styles.errorCircle]}>
@@ -103,13 +151,17 @@ export function ErrorState({ message, onRetry, testID }: ErrorStateProps) {
         {message ?? t('common.genericError')}
       </AppText>
       {onRetry ? (
-        <Button
-          label={t('common.retry')}
-          onPress={onRetry}
-          variant="secondary"
-          icon="refresh-cw"
-          align="center"
-        />
+        <>
+          <Button
+            label={t('common.retry')}
+            onPress={run}
+            variant="secondary"
+            icon="refresh-cw"
+            align="center"
+            loading={busy}
+          />
+          <BusyNote busy={busy} />
+        </>
       ) : null}
     </View>
   );
@@ -125,6 +177,14 @@ const useStyles = makeStyles((t) => ({
     paddingHorizontal: t.spacing.lg,
   },
   progress: { alignItems: 'center', gap: t.spacing.md },
+  // Fixed height so the layout does not jump when the note appears.
+  busyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: t.spacing.sm,
+    minHeight: t.layout.minTouchTarget,
+  },
   circle: {
     width: t.layout.thumbSize + t.spacing.lg,
     height: t.layout.thumbSize + t.spacing.lg,

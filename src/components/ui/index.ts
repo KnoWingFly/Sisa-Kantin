@@ -31,7 +31,7 @@
 //  CountUp, FadeIn(index), PressableScale: motion helpers (reduced motion respected)
 // LAYOUT / NAVIGATION
 //  ResponsiveGrid minItemWidth, maxColumns, gap: equal columns that follow the available width (1 on phones)
-//  Screen       scroll, width (wide|form|auth), padded (false = full bleed), safeTop, footer (sticky dock), refreshing, onRefresh
+//  Screen       scroll, width (wide|form|auth), padded (false = full bleed), safeTop, footer (sticky dock), refreshing, onRefresh, onEndReached (infinite lists)
 //  HeroBand children, bottom: straight gradient band for student screens (Beranda, Pesanan, Dampak)
 //  ScreenHeader title, subtitle, eyebrow, back, action, children, overlap, safeTop: gradient band; use inside <Screen padded={false} safeTop={false}>
 //  (RoleShell in src/components: student and canteen layouts, sidebar from 1024px)

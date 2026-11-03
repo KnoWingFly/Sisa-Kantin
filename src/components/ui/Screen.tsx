@@ -30,8 +30,12 @@ type ScreenProps = PropsWithChildren<{
   /** Pull to refresh (native). */
   refreshing?: boolean;
   onRefresh?: () => void;
+  /** Infinite lists: called when the scroll gets near the end of the content. */
+  onEndReached?: () => void;
   testID?: string;
 }>;
+
+const SCROLL_THROTTLE_MS = 200;
 
 /** Page container: safe area, keyboard avoidance, centred column with a capped width. */
 export function Screen({
@@ -45,6 +49,7 @@ export function Screen({
   footer,
   refreshing,
   onRefresh,
+  onEndReached,
   testID,
 }: ScreenProps) {
   const styles = useStyles();
@@ -62,9 +67,11 @@ export function Screen({
   const cap =
     !padded && contain && breakpoint !== 'phone'
       ? {
+          width: '100%',
           maxWidth:
             capOverride ??
             (breakpoint === 'tablet' ? theme.layout.tabletContentWidth : theme.layout.maxContentWidth),
+          alignSelf: 'center' as const,
         }
       : null;
   const content = (
@@ -90,6 +97,16 @@ export function Screen({
             style={styles.flex}
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
+            scrollEventThrottle={onEndReached ? SCROLL_THROTTLE_MS : undefined}
+            onScroll={
+              onEndReached
+                ? ({ nativeEvent: { layoutMeasurement, contentOffset, contentSize } }) => {
+                    const distance =
+                      contentSize.height - layoutMeasurement.height - contentOffset.y;
+                    if (distance < theme.layout.endReachedDistance) onEndReached();
+                  }
+                : undefined
+            }
             refreshControl={
               onRefresh && Platform.OS !== 'web' ? (
                 <RefreshControl
