@@ -99,7 +99,7 @@ export function AdminCanteenDetailScreen() {
             icon="store"
           />
         ) : (
-          <ErrorState message={rpcErrorText(t, query.error)} onRetry={() => void query.refetch()} />
+          <ErrorState message={rpcErrorText(t, query.error)} onRetry={() => query.refetch()} />
         )
       ) : canteen ? (
         <>
@@ -529,7 +529,7 @@ function HistoryTab({ canteenId }: { canteenId: string }) {
   if (history.isPending) return <Loading />;
   if (history.isError) {
     return (
-      <ErrorState message={rpcErrorText(t, history.error)} onRetry={() => void history.refetch()} />
+      <ErrorState message={rpcErrorText(t, history.error)} onRetry={() => history.refetch()} />
     );
   }
   if (history.data.length === 0) {

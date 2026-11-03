@@ -77,7 +77,7 @@ export function PickupHistory() {
       ) : history.isError ? (
         <ErrorState
           message={rpcErrorText(t, history.error)}
-          onRetry={() => void history.refetch()}
+          onRetry={() => history.refetch()}
         />
       ) : rows.length === 0 ? (
         <EmptyState icon="history" title={t('confirm.history.empty')} />

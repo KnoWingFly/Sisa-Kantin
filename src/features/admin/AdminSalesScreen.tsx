@@ -149,7 +149,7 @@ export function AdminSalesScreen() {
       {all.isPending ? (
         <Loading />
       ) : all.isError ? (
-        <ErrorState message={rpcErrorText(t, all.error)} onRetry={() => void all.refetch()} />
+        <ErrorState message={rpcErrorText(t, all.error)} onRetry={() => all.refetch()} />
       ) : (
         <>
           <View style={styles.section}>
@@ -238,7 +238,7 @@ export function AdminSalesScreen() {
             {top.isPending ? (
               <Loading />
             ) : top.isError ? (
-              <ErrorState message={rpcErrorText(t, top.error)} onRetry={() => void top.refetch()} />
+              <ErrorState message={rpcErrorText(t, top.error)} onRetry={() => top.refetch()} />
             ) : (
               <TopMenusCard
                 menus={topKind === 'all' ? top.data.top_menus_all : top.data.top_menus}

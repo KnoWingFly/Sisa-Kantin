@@ -45,7 +45,7 @@ export function CampusImpactScreen() {
       {impact.isPending ? (
         <Loading />
       ) : impact.isError ? (
-        <ErrorState message={rpcErrorText(t, impact.error)} onRetry={() => void impact.refetch()} />
+        <ErrorState message={rpcErrorText(t, impact.error)} onRetry={() => impact.refetch()} />
       ) : !totals || totals.picked_up_orders === 0 ? (
         <EmptyState
           icon="chart-column"

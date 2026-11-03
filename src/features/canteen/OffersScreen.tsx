@@ -169,7 +169,7 @@ export function OffersScreen() {
         ) : listings.isError ? (
           <ErrorState
             message={rpcErrorText(t, listings.error)}
-            onRetry={() => void listings.refetch()}
+            onRetry={() => listings.refetch()}
           />
         ) : items.length === 0 ? (
           <EmptyState

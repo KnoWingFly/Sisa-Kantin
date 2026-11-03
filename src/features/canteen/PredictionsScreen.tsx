@@ -91,7 +91,7 @@ export function PredictionsScreen() {
         ) : predictions.isError ? (
           <ErrorState
             message={rpcErrorText(t, predictions.error)}
-            onRetry={() => void predictions.refetch()}
+            onRetry={() => predictions.refetch()}
           />
         ) : predictions.data.items.length === 0 ? (
           <EmptyState

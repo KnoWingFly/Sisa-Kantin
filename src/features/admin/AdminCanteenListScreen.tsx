@@ -194,7 +194,7 @@ export function AdminCanteenListScreen() {
       ) : canteens.isError ? (
         <ErrorState
           message={rpcErrorText(t, canteens.error)}
-          onRetry={() => void canteens.refetch()}
+          onRetry={() => canteens.refetch()}
         />
       ) : (
         <DataTable

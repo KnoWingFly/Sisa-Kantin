@@ -137,7 +137,7 @@ export function AdminDashboardScreen() {
       {impact.isPending ? (
         <Loading />
       ) : impact.isError ? (
-        <ErrorState message={rpcErrorText(t, impact.error)} onRetry={() => void impact.refetch()} />
+        <ErrorState message={rpcErrorText(t, impact.error)} onRetry={() => impact.refetch()} />
       ) : (
         <>
           <View style={styles.summary}>
@@ -342,7 +342,7 @@ export function AdminDashboardScreen() {
             ) : sales.isError ? (
               <ErrorState
                 message={rpcErrorText(t, sales.error)}
-                onRetry={() => void sales.refetch()}
+                onRetry={() => sales.refetch()}
               />
             ) : (
               <TopMenusCard menus={sales.data.top_menus} limit={TOP_MENUS_ON_DASHBOARD} />

@@ -178,7 +178,7 @@ export function MenuScreen() {
             <Skeleton height={88} radius="md" />
           </View>
         ) : menu.isError ? (
-          <ErrorState message={rpcErrorText(t, menu.error)} onRetry={() => void menu.refetch()} />
+          <ErrorState message={rpcErrorText(t, menu.error)} onRetry={() => menu.refetch()} />
         ) : items.length === 0 ? (
           <EmptyState
             icon="utensils"

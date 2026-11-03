@@ -87,7 +87,7 @@ export function MenuFormScreen() {
               <Skeleton height={50} radius="md" />
             </>
           ) : (
-            <ErrorState message={rpcErrorText(t, item.error)} onRetry={() => void item.refetch()} />
+            <ErrorState message={rpcErrorText(t, item.error)} onRetry={() => item.refetch()} />
           )}
         </View>
       </Screen>
@@ -257,7 +257,7 @@ function MenuForm({
             categories={categories.data ?? []}
             loading={categories.isPending}
             loadError={categories.isError ? rpcErrorText(t, categories.error) : null}
-            onRetry={() => void categories.refetch()}
+            onRetry={() => categories.refetch()}
             selectedId={form.category}
             onSelect={(category) => setForm((f) => ({ ...f, category }))}
             error={errors.category ? t(errors.category) : null}
