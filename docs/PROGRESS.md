@@ -13,6 +13,28 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 
 **Next:** Phase 7 (waiting for the user to commit Phase 6 and say "continue"). Feature freeze is in effect.
 
+## Follow-up 3: search, Semua menu, bookmarks (2026-11-03)
+
+- [~] Migration `20261105000100_followup3.sql`: pg_trgm, trigram indexes on canteen and menu names,
+  `listings(menu_item_id, status)` index, `canteens.is_simulated`, `menu_bookmarks` (RLS own select/delete, no
+  insert policy), RPCs `search_canteens`, `student_canteen_menu`, `student_favorite_menus`, `toggle_bookmark`
+  (BOOKMARK_LIMIT 50), menu-photo read for students, `bookmarked_menu_listed` notification trigger with a unique
+  partial index.
+- [~] Beranda search (debounced, 2+ characters, Favorit and category chips, paginated canteen list with infinite
+  scroll), student canteen detail (Penawaran | Semua menu, menu detail sheet), heart on menu rows / sheet /
+  penawaran detail, Favorit screen from Akun, inbox type with tap routing.
+- [~] Seed: 52 simulated canteens (`supabase/seed-simulated-canteens.sql`).
+- Run: `npm run typecheck` PASS, `npx supabase db reset` PASS (local), `npm run db:types` to regenerate types.
+  Not run on purpose (owner's instruction): lint, unit, pgTAP, integration, web build, reviews. The RPCs and the
+  trigger were not exercised by a test; the owner checks manually.
+
+## Student page headers (2026-11-02)
+
+- [~] Split student headers by screen class: compact gradient treatment on phones; surface-based page-heading rows on tablet and desktop. Wide home/impact summaries sit below the heading; notification actions reflow on phones. Listing detail keeps its photo-first header. Owner visual review is pending.
+- `npm run typecheck`, `npm run web:build`, and targeted ESLint on changed files passed. The owner reviews the UI manually; no UI or screenshot tests were run.
+- `npm run lint` remains blocked by existing errors in `BottomSheet.tsx`, `ResetPasswordScreen.tsx`, and `PickupHistory.tsx` (plus a `FadeIn.tsx` warning).
+- Backend checks remain blocked by existing failures: the predictor test expects `baseline-v1`; integration times out in `admin-canteens.test.ts`; pgTAP fails stale reservation/menu-photo tests (`003`, `004`, `010`).
+
 ## Responsive student home (2026-11-01)
 
 - [x] Expanded the student home to use available tablet/desktop width, and made its offer grid gap-aware and responsive to the number of offers.

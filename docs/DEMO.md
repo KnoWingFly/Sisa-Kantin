@@ -82,6 +82,20 @@ canteen at phone width, the student at phone width in another window, the admin 
    numbers come from the UMN seed data in the database, nothing is hardcoded in the app; simulated rows stay
    flagged "Data simulasi".
 
+## Flow 4: search, Semua menu and favorites (2 min)
+
+1. Student (`student1@demo.test`) **Beranda**: type "nasi" in **Cari kantin atau menu**. The list switches to
+   **Hasil pencarian**: canteens with an open offer first, each showing "Menu: Nasi ..." when the match came from
+   its menus. The 52 "Kantin Simulasi" canteens carry the "Data simulasi" badge; scroll to load the next 20.
+2. Open **Kantin B** (or another canteen), switch to **Semua menu**, pick a category chip. Rows with an offer say
+   "Ada penawaran: Rp X · sisa N porsi" and open it; tap a row with "Belum ada penawaran" to see the detail sheet.
+3. Tap the heart on a menu without an offer (e.g. Kantin B's Bakso Urat). Go back: the typed search is still there;
+   the **Favorit** chip now limits the list to canteens with a bookmarked menu.
+4. Sign in as that canteen (`kantin-b`) in another browser and publish a penawaran for that menu (**Buat penawaran**).
+5. Student: the bell shows "Menu favoritmu tersedia" with "Bakso Urat di Kantin B · Rp X"; tapping it opens the
+   offer (or the canteen when the offer has closed).
+6. **Akun** > **Favorit** ("1 menu"): the menu now shows its offer line; the heart removes it.
+
 ## Everyone: Akun
 
 Bahasa (Indonesia / English), Tema (Sistem / Terang / Gelap), **Ubah kata sandi** (minimum 10 characters),

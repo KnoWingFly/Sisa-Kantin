@@ -291,6 +291,23 @@ docker ps -a --filter name=supabase_edge_runtime
 npx supabase stop && npx supabase start
 ```
 
+## 5d. Manual steps for this update (follow-up 3: search, Semua menu, bookmarks)
+
+1. Push the new migration `20261105000100_followup3.sql` (it enables the `pg_trgm` extension in the
+   `extensions` schema, adds `canteens.is_simulated`, the `menu_bookmarks` table, four RPCs, a storage policy
+   change and a notification trigger):
+   ```bash
+   npx supabase db push
+   ```
+2. No Edge Function changed, so nothing to redeploy there.
+3. Optional demo data on the hosted project: run `supabase/seed-simulated-canteens.sql` in the Dashboard SQL Editor
+   (after step 1). It adds 52 simulated canteens with menus and a few offers, no accounts, and is safe to run again.
+   Locally `npx supabase db reset` loads it automatically.
+4. Redeploy the web app (Vercel) so Beranda search, the canteen detail and Favorit are live.
+5. Test on a real phone: search with the 55+ canteens (scroll loads the next page), bookmark a menu without an offer,
+   publish an offer for it from the canteen account and check that "Menu favoritmu tersedia" arrives in the bell while
+   the app is open.
+
 ## 6. Smoke test after deploy
 
 - Open `/sign-up`, create a student account, confirm you land on the student home.

@@ -52,7 +52,7 @@ app/ routes · src/features/<feature>/ · src/lib/ · src/i18n/{id,en}.json · s
 ## Commit message format (Conventional Commits)
 type(scope): imperative summary, max 72 chars; blank line; bullet body (what changed and why); then `Refs: phase-N`.
 Types: feat, fix, test, docs, chore, refactor, build, ci, perf, style, security.
-Scopes: auth, db, rls, orders, listings, logs, predictions, impact, i18n, ui, web, config, docs, tests, security, menu, penawaran, notifications, qr, admin.
+Scopes: auth, db, rls, orders, listings, logs, predictions, impact, i18n, ui, web, config, docs, tests, security, menu, penawaran, notifications, qr, admin, search, bookmarks.
 Group changes into logical commits, one concern each. For each commit print the exact `git add` paths and the message in a code block, in the order to run them.
 
 ## Design (see DESIGN.md): v2, replaces the earlier Design section
@@ -69,6 +69,7 @@ Group changes into logical commits, one concern each. For each commit print the 
 - Deactivating a canteen closes its active listings, cancels its unpicked reserved orders, hides it from students and blocks its login. Reactivating does not reopen listings or restore orders.
 - All admin actions go through admin-only RPCs or Edge Functions and are written to admin_audit_log (never with passwords).
 - Pickup is two steps: preview_pickup(code), then confirm_pickup(code).
+- Students can search canteens/menus on Beranda (server-side, paginated, trigram indexed) and bookmark menus; a bookmarked menu gets a new-penawaran notification in the in-app inbox only.
 
 ## Verification for the redesign run (replaces the Definition of Done for this run)
 - The owner reviews the UI manually. Do NOT write or run UI, component, e2e, screenshot or theme tests, and do not use /design-check, /verify, /phase-done or the design-reviewer agent.

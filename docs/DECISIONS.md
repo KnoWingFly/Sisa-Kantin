@@ -923,3 +923,58 @@ Decisions
 - **Listing detail reserve bar**: measure its available width rather than the full device width; below 520px keep the quantity control and total together on the left and the action on the right, stacking the action only below 320px. This preserves the intended mobile layout without clipping the total. The phone hero remains edge-to-edge while the back button is inset by the safe-area height.
 - **Pickup-aware Catatan counts**: keep confirmed pickup portions in `daily_logs.picked_up`, separate from staff-entered `sold`, and calculate leftover as `max(produced - sold - picked_up, 0)`. An order-status trigger records the pickup on its `picked_up_at` Jakarta date and backfills existing picked-up orders. Catatan shows Terjual as manual sales plus confirmed pickups, but writes manual sales separately so regular-sales reporting is unchanged. Pickup confirmation refreshes the form through the existing data-free canteen broadcast.
 - **Discount chip sizing**: recommendation badges rendered inside individual discount-chip wrappers expanded that chip's measured width and made the following gap look larger. Render the 30/40/50% options directly in a wrapping row and place a localized "Recommended: X%" badge on its own line, keeping equal gaps independent of badge width in both single and bulk offer forms.
+
+## Follow-up 3 (2026-11-03): search, Semua menu, bookmarks
+
+- **No student canteen detail existed** (the preflight assumed one). Built `/student/canteen/[id]` as a stack screen
+  (outside the tabs, like the listing detail) with "Penawaran" (the canteen's active listings, the old behaviour of
+  the canteen chip) and "Semua menu". `?tab=menu` opens the menu view (used by Favorit).
+- **Beranda layout**: the search field sits under the summary card (the card keeps its approved overlap). The
+  per-canteen filter chips were removed: they loaded every canteen and do not scale to 50+. "Filters beside the
+  search" = Favorit plus the five default categories; they combine with the text (AND) inside `search_canteens`.
+  While a search or filter is on, the offer grid is hidden and only canteen results show; otherwise the offer grid
+  (with Semua / Segera berakhir / Masih tersedia) is followed by "Semua kantin" (same RPC, empty query).
+- **Category filter across canteens**: categories belong to one canteen, so `p_category_id` of a default category
+  matches the same default (slug) in every canteen; a custom category matches only itself. The Beranda chips take
+  the five defaults of the first visible canteen (`fetchDefaultCategories`, deduplicated by slug).
+- **"Open" penawaran** = status active, deadline in the future and at least one portion left (sold-out offers do not
+  count as "Ada penawaran" and are not a notification target).
+- **"Every non-deleted menu"** follows the existing menu RLS: menus a canteen switched to Nonaktif stay hidden from
+  students, as on every other student screen. The RPCs are SECURITY INVOKER so RLS keeps scoping them; only
+  `toggle_bookmark` (insert without an insert policy) and the notification trigger are definers.
+- **RPC parameter names** use the repo's `p_` prefix (`p_canteen_id`, `p_q`, ...). Page sizes: search 20, menu 30;
+  the server accepts 1 to 50 and offsets up to 10000. `search_canteens` and the menu RPCs are student-only.
+- **Bookmark limit**: 50 counted on visible menus only, so bookmarks hidden by a soft delete or a deactivated canteen
+  never block new ones. Removing always works (even for a hidden menu); adding needs a visible menu.
+  Concurrent toggles of one student are serialised by locking their profile row.
+- **Heart state** comes from one cached list of the student's bookmark ids (`menu_bookmarks` select, RLS own rows),
+  shared by every screen, so all hearts agree after an optimistic toggle. `student_canteen_menu` still returns
+  `is_bookmarked` as specified. Filled state = heart in danger color on a dangerSoft disc (Lucide is outline only).
+- **Menu photos for students**: the storage select policy now also allows objects referenced by a menu item the
+  caller can read (menu RLS applies inside the policy), so "Semua menu" rows show photos before any listing exists.
+- **Notification**: AFTER INSERT trigger on listings (`create_listing` and the bulk path both end in that insert, so
+  nothing is duplicated). Only active listings with portions; only students; only active canteens and non-deleted
+  menus. Duplicates are impossible through the unique partial index on (user_id, params->>'listing_id').
+  Tapping re-reads the listing and goes to the canteen when it is no longer open.
+- **Simulated canteens** live in `supabase/seed-simulated-canteens.sql`, loaded after `seed.sql` by `db reset`
+  (config.toml `sql_paths`) and safe to run by hand on the hosted project. 52 canteens (55 active in total with
+  Kantin A to C), no login accounts; a new `canteens.is_simulated` column drives the badge.
+- **i18n files**: new student strings went into `id.student.json` / `en.student.json` (the repo splits the tree;
+  `resources.ts` merges them); shared ones (errors, the notification type) into `id.json` / `en.json`.
+- **Infinite scroll**: `Screen` got an `onEndReached` prop (scroll distance below `layout.endReachedDistance`); a
+  "Muat ... lainnya" button stays as the keyboard and screen-reader fallback.
+- **Database types** were regenerated with `npm run db:types` (local) rather than edited by hand.
+- **Menu cards (follow-up 3b)**: the first menu row passed no `variant` to PhotoThumb, whose default is the
+  full-width card photo, so the row showed only a huge photo and the heart. The rows are now flat cards with a 96px
+  photo, name, category, description, normal price (or the offer price with the normal price struck through) and
+  the offer line with portions and pickup time. Migration `20261105000200_menu_row_details.sql` adds `normal_price`
+  and `description` to `student_canteen_menu` and `student_favorite_menus` (both menu fields students could
+  already read through menu RLS).
+- **Filled heart (follow-up 3c)**: the owner asked for a solid heart without the dangerSoft disc. Lucide's font has
+  outline glyphs only, so `Icon` got a `filled` option that draws the same Lucide path with react-native-svg
+  (already a dependency for the ticket QR) for the names listed in `FILLED_PATHS` (heart only). The one-Icon-wrapper
+  rule holds. The toggle animates with reanimated (pop on save, dip on remove), off under reduced motion.
+- **Reload feedback (follow-up 3d)**: the owner asked for a visible indicator on "Muat ulang". EmptyState actions and
+  ErrorState's "Coba lagi" now run their action as busy: the button shows its spinner and a polite status line
+  "Memuat ulang…" appears under it, for at least `motion.minBusyMs` (700 ms) so a fast refetch is still noticed.
+  Callers return the refetch promise (`() => q.refetch()`), so the spinner lasts until the data arrives.
