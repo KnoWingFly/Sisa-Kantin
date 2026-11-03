@@ -20,6 +20,20 @@ type Stage = 'checking' | 'form' | 'invalid' | 'done';
  */
 let recoverySessionReady = false;
 
+/** The link's tokens, read from the address bar once (reading also clears them), until used. */
+let pendingHash: ReturnType<typeof takeAuthHash> | null = null;
+
+function initialStage(): Stage {
+  if (recoverySessionReady) return 'form';
+  pendingHash ??= takeAuthHash();
+  const hash = pendingHash;
+  if (Platform.OS !== 'web' || hash.error || !hash.accessToken || !hash.refreshToken) {
+    pendingHash = null;
+    return 'invalid';
+  }
+  return 'checking';
+}
+
 /**
  * Opened from the reset email (web). The link's recovery tokens start a short session, the new
  * password is saved with updateUser, then the session is ended so the user signs in again.
@@ -27,7 +41,7 @@ let recoverySessionReady = false;
 export function ResetPasswordScreen() {
   const styles = useStyles();
   const { t } = useTranslation();
-  const [stage, setStage] = useState<Stage>(() => (recoverySessionReady ? 'form' : 'checking'));
+  const [stage, setStage] = useState<Stage>(initialStage);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -35,12 +49,9 @@ export function ResetPasswordScreen() {
   const confirmRef = useRef<TextInputInstance>(null);
 
   useEffect(() => {
-    if (recoverySessionReady) return;
-    const hash = takeAuthHash();
-    if (Platform.OS !== 'web' || hash.error || !hash.accessToken || !hash.refreshToken) {
-      setStage('invalid');
-      return;
-    }
+    const hash = pendingHash;
+    pendingHash = null;
+    if (recoverySessionReady || !hash?.accessToken || !hash.refreshToken) return;
     void supabase.auth
       .setSession({ access_token: hash.accessToken, refresh_token: hash.refreshToken })
       .then(({ error: sessionError }) => {

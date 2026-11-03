@@ -53,7 +53,7 @@ export function FadeIn({ index = 0, style, children }: FadeInProps) {
         }),
       ),
     );
-  }, [motionEnabled, step, theme.motion.slow, theme.motion.staggerMs]);
+  }, [motionEnabled, step, theme.motion.slow, theme.motion.staggerMs, opacity, translateY]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: opacity.get(),

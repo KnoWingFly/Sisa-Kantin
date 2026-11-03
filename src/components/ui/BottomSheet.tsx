@@ -71,17 +71,17 @@ export function BottomSheet({
 
   useEffect(() => {
     if (visible) {
-      drag.value = 0;
-      progress.value = animate
-        ? withTiming(1, { duration: motion.slow, easing: Easing.out(Easing.cubic) })
-        : 1;
+      drag.set(0);
+      progress.set(
+        animate ? withTiming(1, { duration: motion.slow, easing: Easing.out(Easing.cubic) }) : 1,
+      );
       return;
     }
     const finish = (finished?: boolean) => {
       'worklet';
       if (finished) scheduleOnRN(setRendered, false);
     };
-    progress.value = withTiming(0, { duration: animate ? motion.base : 0 }, finish);
+    progress.set(withTiming(0, { duration: animate ? motion.base : 0 }, finish));
   }, [visible, animate, progress, drag]);
 
   const pan = usePanGesture({
@@ -90,27 +90,27 @@ export function BottomSheet({
     activeOffsetY: 8,
     failOffsetX: [-24, 24],
     onUpdate: (e) => {
-      drag.value = Math.max(0, e.translationY);
+      drag.set(Math.max(0, e.translationY));
     },
     onDeactivate: (e) => {
       if (e.translationY > CLOSE_DISTANCE || e.velocityY > CLOSE_VELOCITY) onClose();
-      else drag.value = withSpring(0, { damping: 20, stiffness: 220 });
+      else drag.set(withSpring(0, { damping: 20, stiffness: 220 }));
     },
   });
 
   const scrimStyle = useAnimatedStyle(() => ({
-    opacity: progress.value * (1 - Math.min(1, drag.value / Math.max(1, height.value))),
+    opacity: progress.get() * (1 - Math.min(1, drag.get() / Math.max(1, height.get()))),
   }));
   const sheetStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: (1 - progress.value) * height.value + drag.value }],
+    transform: [{ translateY: (1 - progress.get()) * height.get() + drag.get() }],
   }));
   const dialogStyle = useAnimatedStyle(() => ({
-    opacity: progress.value,
-    transform: [{ scale: interpolate(progress.value, [0, 1], [DIALOG_SCALE_FROM, 1]) }],
+    opacity: progress.get(),
+    transform: [{ scale: interpolate(progress.get(), [0, 1], [DIALOG_SCALE_FROM, 1]) }],
   }));
 
   function measure(e: LayoutChangeEvent) {
-    height.value = e.nativeEvent.layout.height;
+    height.set(e.nativeEvent.layout.height);
   }
 
   const header = (

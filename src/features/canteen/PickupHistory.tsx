@@ -84,7 +84,12 @@ export function PickupHistory() {
       ) : (
         <Card style={styles.list} testID="pickup-history">
           {rows.map((row) => (
-            <HistoryRow key={row.order_id} row={row} language={i18n.language} />
+            <HistoryRow
+              key={row.order_id}
+              row={row}
+              language={i18n.language}
+              fetchedAt={history.dataUpdatedAt}
+            />
           ))}
         </Card>
       )}
@@ -101,10 +106,19 @@ export function PickupHistory() {
   );
 }
 
-function HistoryRow({ row, language }: { row: PickupHistoryRow; language: string }) {
+/** fetchedAt (when the list was loaded) decides "today", so rendering stays pure. */
+function HistoryRow({
+  row,
+  language,
+  fetchedAt,
+}: {
+  row: PickupHistoryRow;
+  language: string;
+  fetchedAt: number;
+}) {
   const styles = useStyles();
   const { t } = useTranslation();
-  const when = isTodayInJakarta(row.happened_at, Date.now())
+  const when = isTodayInJakarta(row.happened_at, fetchedAt)
     ? formatTime(row.happened_at, language)
     : formatDateTime(row.happened_at, language);
   const status = row.status === 'reserved' ? 'expired' : row.status;
