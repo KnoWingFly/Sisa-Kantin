@@ -13,6 +13,22 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 
 **Next:** Phase 7 (waiting for the user to commit Phase 6 and say "continue"). Feature freeze is in effect.
 
+## Full test pass and gate fixes (2026-11-03)
+
+- `docs/TEST-CHECKLIST.md`: per-role happy/sad checklist with results (82 cases; a rolled-back SQL probe covered
+  the 17 RPCs that had no test, 114/123 matched and the other 9 were wrong guesses of error names).
+- Fixed: stray `git add` line in `PredictionsScreen.tsx` (commit acc077c) that broke typecheck, lint and build;
+  React purity/immutability lint errors in BottomSheet, FadeIn, ResetPasswordScreen, PickupHistory.
+- Tests brought up to date (not weakened): pgTAP 003/004/010 use the 8-argument `create_listing`, the overdue
+  fixture has a cook time, the 24-hour case has a valid shelf life, the Realtime check allows own-row
+  notifications; predictor tests expect `stat-v2`.
+- New `supabase/tests/database/012_followup_rpcs.test.sql` (112 checks): search, Semua menu, bookmarks and their
+  limit and notification, categories, Penawaran edit/remove/lists, preview/confirm, pickup history, inbox,
+  pickup reminder (once), 30-day cleanup, admin sales, inactive canteen hidden from browse RPCs.
+- Verified: typecheck, lint, web:build PASS; `test:db` 491/491 (11 files, twice in a row); `test:backend`
+  49 + 4 + 39 PASS.
+- Open: `docs/UAT.md` is out of date; the 50-active-offers limit has no test.
+
 ## Follow-up 3: search, Semua menu, bookmarks (2026-11-03)
 
 - [~] Migration `20261105000100_followup3.sql`: pg_trgm, trigram indexes on canteen and menu names,
