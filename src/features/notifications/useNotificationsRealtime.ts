@@ -32,6 +32,9 @@ export function useNotificationsRealtime(): void {
           // A new reservation, cancellation or pickup also changes order lists.
           void queryClient.invalidateQueries({ queryKey: ['orders'] });
           void queryClient.invalidateQueries({ queryKey: ['canteen'] });
+          // A bookmarked menu got a new penawaran: refresh menu lists, Favorit and search.
+          void queryClient.invalidateQueries({ queryKey: ['canteens'] });
+          void queryClient.invalidateQueries({ queryKey: ['bookmarks'] });
         },
       )
       .subscribe();

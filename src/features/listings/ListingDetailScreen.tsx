@@ -20,9 +20,12 @@ import {
   PriceTag,
   SavingsCallout,
   Screen,
+  Toast,
   type IconName,
 } from '@/components';
 import { SimulatedBadge } from '@/components/SimulatedBadge';
+import { HeartButton } from '@/features/bookmarks/HeartButton';
+import { useBookmarks } from '@/features/bookmarks/useBookmarks';
 import { ReservePanel } from '@/features/orders/ReservePanel';
 import { useNow } from '@/hooks/useNow';
 import { formatDate, formatTime, isTodayInJakarta, jakartaDate } from '@/lib/format';
@@ -79,6 +82,7 @@ export function ListingDetailScreen() {
   const now = useNow(5000);
   const { breakpoint } = useBreakpoint();
   const desktop = breakpoint === 'desktop';
+  const bookmarks = useBookmarks();
 
   const listing = useQuery({
     queryKey: listingKeys.detail(listingId),
@@ -107,7 +111,7 @@ export function ListingDetailScreen() {
     return shell(
       <ErrorState
         message={rpcErrorText(t, listing.error)}
-        onRetry={() => void listing.refetch()}
+        onRetry={() => listing.refetch()}
       />,
     );
   }
@@ -181,9 +185,20 @@ export function ListingDetailScreen() {
             {`${l.canteen_name} · ${l.canteen_location}`}
           </AppText>
         </View>
-        <AppText variant="titleLg" role="heading" aria-level={1}>
-          {l.title}
-        </AppText>
+        <View style={styles.titleRow}>
+          <AppText variant="titleLg" role="heading" aria-level={1} style={styles.flex}>
+            {l.title}
+          </AppText>
+          <HeartButton
+            name={l.title}
+            bookmarked={bookmarks.isBookmarked(l.menu_item_id)}
+            onToggle={() => bookmarks.toggle(l.menu_item_id)}
+            testID="detail-heart"
+          />
+        </View>
+        {bookmarks.error ? (
+          <Toast message={bookmarks.error} tone="danger" onHide={bookmarks.clearError} />
+        ) : null}
         {l.is_simulated ? <SimulatedBadge /> : null}
         {l.consume_by ? <ConsumeByChip iso={l.consume_by} testID="detail-consume-by" /> : null}
       </View>
@@ -256,6 +271,7 @@ export function ListingDetailScreen() {
 
 const useStyles = makeStyles((t) => ({
   flex: { flex: 1 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   bar: { paddingHorizontal: t.layout.gutter, paddingTop: t.spacing.md },
   state: { padding: t.layout.gutter },
   back: {

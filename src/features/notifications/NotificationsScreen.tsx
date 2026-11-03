@@ -17,6 +17,7 @@ import {
   type IconName,
 } from '@/components';
 import { useSession } from '@/features/auth/SessionProvider';
+import { StudentPageHeader } from '@/features/student/StudentPageHeader';
 import { formatRelative } from '@/lib/format';
 import { rpcErrorText } from '@/lib/rpcErrors';
 import { makeStyles } from '@/theme';
@@ -30,7 +31,7 @@ import {
   type AppNotification,
   type NotificationType,
 } from './api';
-import { targetHref } from './routes';
+import { resolveTargetHref } from './routes';
 import { notificationText } from './text';
 
 const ICONS: Record<NotificationType, IconName> = {
@@ -42,6 +43,7 @@ const ICONS: Record<NotificationType, IconName> = {
   pickup_reminder: 'alarm-clock',
   new_reservation: 'ticket',
   order_cancelled_by_student: 'circle-x',
+  bookmarked_menu_listed: 'heart',
 };
 
 /** In-app inbox (all roles): newest first, unread dot, tap marks read and opens the related screen. */
@@ -68,14 +70,25 @@ export function NotificationsScreen() {
       return item;
     },
     onSettled: refresh,
-    onSuccess: (item) => {
-      const href = role ? targetHref(role, item) : null;
+    onSuccess: async (item) => {
+      const href = role ? await resolveTargetHref(role, item) : null;
       if (href) router.navigate(href);
     },
   });
 
   const items = list.data?.pages.flat() ?? [];
   const hasUnread = items.some((n) => !n.read_at);
+  const headerAction = hasUnread ? (
+    <Button
+      label={t('notifications.markAll')}
+      icon="check-check"
+      variant="secondary"
+      size="compact"
+      onPress={() => readAll.mutate()}
+      loading={readAll.isPending}
+      testID="notifications-mark-all"
+    />
+  ) : undefined;
 
   return (
     <Screen
@@ -85,23 +98,17 @@ export function NotificationsScreen() {
       onRefresh={() => void list.refetch()}
       testID="notifications"
     >
-      <ScreenHeader
-        back
-        title={t('notifications.title')}
-        action={
-          hasUnread ? (
-            <Button
-              label={t('notifications.markAll')}
-              icon="check-check"
-              variant="secondary"
-              size="compact"
-              onPress={() => readAll.mutate()}
-              loading={readAll.isPending}
-              testID="notifications-mark-all"
-            />
-          ) : undefined
-        }
-      />
+      {role === 'student' ? (
+        <StudentPageHeader
+          back
+          title={t('notifications.title')}
+          action={headerAction}
+          actionBelowOnPhone
+          width="narrow"
+        />
+      ) : (
+        <ScreenHeader back title={t('notifications.title')} action={headerAction} />
+      )}
       <View style={styles.body}>
         {readAll.isError || open.isError ? (
           <AppText color="danger" role="alert">
@@ -115,7 +122,7 @@ export function NotificationsScreen() {
             <Skeleton height={72} radius="md" />
           </View>
         ) : list.isError ? (
-          <ErrorState message={rpcErrorText(t, list.error)} onRetry={() => void list.refetch()} />
+          <ErrorState message={rpcErrorText(t, list.error)} onRetry={() => list.refetch()} />
         ) : items.length === 0 ? (
           <EmptyState
             icon="bell"

@@ -12,6 +12,7 @@ export const NOTIFICATION_TYPES = [
   'pickup_reminder',
   'new_reservation',
   'order_cancelled_by_student',
+  'bookmarked_menu_listed',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -26,6 +27,11 @@ const paramsSchema = z
     pickup_deadline: z.string().max(40).optional(),
     consume_by: z.string().max(40).optional(),
     price: z.number().int().min(0).optional(),
+    // bookmarked_menu_listed
+    menu_item_id: z.uuid().optional(),
+    menu_name: z.string().max(120).optional(),
+    canteen_id: z.uuid().optional(),
+    canteen_name: z.string().max(120).optional(),
   })
   .catch({});
 export type NotificationParams = z.infer<typeof paramsSchema>;

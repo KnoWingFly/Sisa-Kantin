@@ -13,7 +13,8 @@ export function notificationText(
   const p = item.params;
   const values = {
     title: p.title ?? t('notifications.unknownItem'),
-    canteen: p.canteen ?? '',
+    canteen: p.canteen ?? p.canteen_name ?? '',
+    menu: p.menu_name ?? t('notifications.unknownMenu'),
     count: p.quantity ?? 1,
     time: p.pickup_deadline ? formatTime(p.pickup_deadline, language) : '',
     consume: p.consume_by ? formatTime(p.consume_by, language) : '',

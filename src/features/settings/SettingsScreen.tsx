@@ -11,12 +11,14 @@ import {
   StatusChip,
   Toast,
 } from '@/components';
+import { FavoritesRow } from '@/features/bookmarks/FavoritesRow';
+import { StudentPageHeader } from '@/features/student/StudentPageHeader';
 import { useSession } from '@/features/auth/SessionProvider';
 import { displayLogin } from '@/config/auth';
 import { useBreakpoint } from '@/lib/useBreakpoint';
 import { useDocumentTitle } from '@/lib/useDocumentTitle';
 import { isAppLanguage, SUPPORTED_LANGUAGES, type AppLanguage } from '@/i18n';
-import { THEME_PREFERENCES, makeStyles, useThemePreference, type ThemePreference } from '@/theme';
+import { THEME_PREFERENCES, makeStyles, useTheme, useThemePreference, type ThemePreference } from '@/theme';
 
 import { ChangePasswordSheet } from './ChangePasswordSheet';
 import { OptionRow } from './OptionRow';
@@ -85,6 +87,17 @@ export function AccountPanel() {
             </View>
           </View>
         </Card>
+      ) : null}
+
+      {profile?.role === 'student' ? (
+        <View style={styles.group}>
+          <AppText variant="captionXs" color="textMuted" style={styles.groupLabel}>
+            {t('bookmarks.sectionLabel')}
+          </AppText>
+          <Card padding="none">
+            <FavoritesRow />
+          </Card>
+        </View>
       ) : null}
 
       <View style={styles.group}>
@@ -192,8 +205,23 @@ export function AccountPanel() {
 export function SettingsScreen() {
   const { t } = useTranslation();
   const styles = useStyles();
-  useDocumentTitle(t('settings.account'));
+  const theme = useTheme();
+  const { profile } = useSession();
   const { wide } = useBreakpoint();
+  useDocumentTitle(t('settings.account'));
+
+  if (profile?.role === 'student') {
+    return (
+      <Screen padded={false} safeTop={false} cap={theme.layout.accountMaxWidth}>
+        <StudentPageHeader title={t('settings.account')} />
+        <View style={styles.accountContent}>
+          <AccountPanel />
+          <View style={styles.bottomGap} />
+        </View>
+      </Screen>
+    );
+  }
+
   return (
     <Screen width="narrow">
       {wide ? (
@@ -208,6 +236,13 @@ export function SettingsScreen() {
 }
 
 const useStyles = makeStyles((t) => ({
+  accountContent: {
+    width: '100%',
+    maxWidth: t.layout.accountMaxWidth,
+    alignSelf: 'center',
+    paddingHorizontal: t.layout.gutter,
+    paddingTop: t.spacing.xl,
+  },
   flex: { flex: 1, minWidth: 0 },
   body: { padding: t.layout.gutter },
   panel: { gap: t.spacing.lg },

@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase';
 
 const LISTING_COLUMNS =
-  'id, title, description, photo_path, quantity_total, quantity_available, discount_price, pickup_deadline, consume_by, status, is_simulated, canteen_id, canteens!inner(name, location), menu_items!inner(name, normal_price, category)';
+  'id, title, description, photo_path, quantity_total, quantity_available, discount_price, pickup_deadline, consume_by, status, is_simulated, canteen_id, menu_item_id, canteens!inner(name, location), menu_items!inner(name, normal_price, category)';
 
 export type Listing = {
   id: string;
@@ -17,6 +17,7 @@ export type Listing = {
   status: 'draft' | 'active' | 'closed' | 'expired';
   is_simulated: boolean;
   canteen_id: string;
+  menu_item_id: string;
   canteen_name: string;
   canteen_location: string;
   normal_price: number;
