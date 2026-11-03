@@ -12,7 +12,7 @@ export function useBreakpoint(): { width: number; breakpoint: Breakpoint; wide: 
   const dims = useWindowDimensions();
   const width =
     Platform.OS === 'web' && typeof window !== 'undefined'
-      ? Math.max(dims.width, window.innerWidth)
+      ? window.innerWidth
       : dims.width;
   const breakpoint: Breakpoint =
     width >= layout.wideBreakpoint ? 'desktop' : width >= layout.columnBreakpoint ? 'tablet' : 'phone';

@@ -9,15 +9,15 @@ import {
   ErrorState,
   AppText,
   FadeIn,
-  HeroBand,
   ResponsiveGrid,
-  Icon,
   Screen,
   SegmentedControl,
   Skeleton,
   StatusChip,
 } from '@/components';
 import { rpcErrorText } from '@/lib/rpcErrors';
+import { StudentPageHeader } from '@/features/student/StudentPageHeader';
+import { useBreakpoint } from '@/lib/useBreakpoint';
 import { makeStyles, useTheme } from '@/theme';
 
 import { fetchMyOrders, fetchOrderExtras, orderKeys, type MyOrder } from './api';
@@ -38,6 +38,7 @@ export function MyOrdersScreen() {
   const { t } = useTranslation();
   const styles = useStyles();
   const theme = useTheme();
+  const { breakpoint } = useBreakpoint();
   const [tab, setTab] = useState<Tab>('active');
   const orders = useQuery({
     queryKey: orderKeys.mine,
@@ -61,18 +62,18 @@ export function MyOrdersScreen() {
       refreshing={orders.isRefetching}
       onRefresh={() => void orders.refetch()}
     >
-      <HeroBand bottom="xl">
-        <View style={styles.headRow}>
-          <Icon name="receipt" size="xl" color="onHero" />
-          <AppText variant="titleLg" color="onHero" role="heading" aria-level={1} style={styles.flex}>
-            {t('orders.screenTitle')}
-          </AppText>
-          {active.length > 0 ? (
+      <StudentPageHeader
+        title={t('orders.screenTitle')}
+        icon="receipt"
+        bottom="xl"
+        action={
+          active.length > 0 ? (
             <StatusChip tone="primary" label={t('orders.pendingChip', { count: active.length })} />
-          ) : null}
-        </View>
+          ) : null
+        }
+      >
         <SegmentedControl
-          tone="hero"
+          tone={breakpoint === 'phone' ? 'hero' : 'default'}
           label={t('orders.tabsLabel')}
           value={tab}
           onChange={setTab}
@@ -89,8 +90,8 @@ export function MyOrdersScreen() {
             },
           ]}
         />
-      </HeroBand>
-      <View style={styles.body}>
+      </StudentPageHeader>
+      <View style={[styles.body, breakpoint !== 'phone' ? styles.bodyWide : null]}>
         {orders.isPending ? (
           <View style={styles.list} aria-hidden>
             <Skeleton height={theme.layout.thumbSize * 5} radius="lg" />
@@ -99,7 +100,7 @@ export function MyOrdersScreen() {
         ) : orders.isError ? (
           <ErrorState
             message={rpcErrorText(t, orders.error)}
-            onRetry={() => void orders.refetch()}
+            onRetry={() => orders.refetch()}
           />
         ) : list.length === 0 ? (
           tab === 'active' && history.length === 0 ? (
@@ -143,13 +144,13 @@ export function MyOrdersScreen() {
 
 const useStyles = makeStyles((t) => ({
   flex: { flex: 1 },
-  headRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   body: {
     padding: t.layout.gutter,
     paddingBottom: t.spacing.xxl,
     marginTop: -t.spacing.md,
     gap: t.spacing.xl,
   },
+  bodyWide: { marginTop: 0 },
   list: { gap: t.spacing.lg },
   section: { gap: t.spacing.md },
   rows: { gap: t.spacing.sm },

@@ -20,7 +20,8 @@ export function HeroBand({ children, bottom = 'xl' }: HeroBandProps) {
   const styles = useStyles();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { wide } = useBreakpoint();
+  const { breakpoint } = useBreakpoint();
+  const wide = breakpoint !== 'phone';
   return (
     <LinearGradient
       colors={[theme.colors.heroFrom, theme.colors.heroTo]}
@@ -28,7 +29,8 @@ export function HeroBand({ children, bottom = 'xl' }: HeroBandProps) {
       end={{ x: 0, y: 1 }}
       style={[
         styles.band,
-        wide ? styles.card : null,
+        breakpoint === 'tablet' ? styles.tabletCard : null,
+        breakpoint === 'desktop' ? styles.desktopCard : null,
         {
           paddingTop: (wide ? 0 : insets.top) + theme.spacing.lg,
           paddingBottom: theme.spacing[bottom],
@@ -42,5 +44,15 @@ export function HeroBand({ children, bottom = 'xl' }: HeroBandProps) {
 
 const useStyles = makeStyles((t) => ({
   band: { paddingHorizontal: t.layout.gutter, gap: t.spacing.md },
-  card: { marginHorizontal: t.layout.gutter, marginTop: t.spacing.lg, borderRadius: t.radius.sheet },
+  tabletCard: {
+    marginHorizontal: t.layout.gutter,
+    marginTop: t.spacing.lg,
+    paddingHorizontal: t.spacing.xl,
+    borderRadius: t.radius.sheet,
+  },
+  desktopCard: {
+    marginTop: t.spacing.xl,
+    paddingHorizontal: t.spacing.xxxl,
+    borderRadius: t.radius.sheet,
+  },
 }));

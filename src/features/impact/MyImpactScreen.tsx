@@ -12,9 +12,9 @@ import {
   FloatingSummaryCard,
   PhotoThumb,
   Screen,
-  HeroBand,
   Skeleton,
 } from '@/components';
+import { StudentPageHeader } from '@/features/student/StudentPageHeader';
 import { fetchMyOrders, fetchOrderExtras, orderKeys } from '@/features/orders/api';
 import { formatDateTime, formatRupiah } from '@/lib/format';
 import { rpcErrorText } from '@/lib/rpcErrors';
@@ -115,6 +115,7 @@ export function MyImpactScreen() {
     enabled: ids.length > 0,
   });
   const { wide } = useBreakpoint();
+  const wideLayout = wide;
   const refetchAll = () => {
     void impact.refetch();
     void weekly.refetch();
@@ -123,20 +124,19 @@ export function MyImpactScreen() {
 
   return (
     <Screen padded={false} safeTop={false} refreshing={impact.isRefetching} onRefresh={refetchAll}>
-      <HeroBand bottom="huge">
-        <AppText variant="titleLg" color="onHero" role="heading" aria-level={1}>
-          {t('impact.screenTitle')}
-        </AppText>
-      </HeroBand>
+      <StudentPageHeader
+        title={t('impact.screenTitle')}
+        bottom={wideLayout ? 'lg' : 'huge'}
+      />
       <View style={styles.body}>
         {impact.isPending ? (
-          <View style={styles.summaryFloat}>
+          <View style={[styles.summaryFloat, wideLayout ? styles.summaryWide : null]}>
             <Skeleton height={theme.layout.thumbSize * 2} radius="lg" />
           </View>
         ) : impact.isError ? (
           <ErrorState
             message={rpcErrorText(t, impact.error)}
-            onRetry={() => void impact.refetch()}
+            onRetry={() => impact.refetch()}
           />
         ) : impact.data.picked_up_orders === 0 ? (
           <EmptyState
@@ -147,7 +147,10 @@ export function MyImpactScreen() {
           />
         ) : (
           <>
-            <FloatingSummaryCard style={styles.summaryFloat} testID="impact-summary">
+            <FloatingSummaryCard
+              style={[styles.summaryFloat, wideLayout ? styles.summaryWide : null]}
+              testID="impact-summary"
+            >
               <View style={styles.metrics}>
                 <View style={styles.flex}>
                   <CountUp
@@ -189,7 +192,7 @@ export function MyImpactScreen() {
                   ) : weekly.isError ? (
                     <ErrorState
                       message={rpcErrorText(t, weekly.error)}
-                      onRetry={() => void weekly.refetch()}
+                      onRetry={() => weekly.refetch()}
                     />
                   ) : (
                     <WeeklyBars days={weekly.data} />
@@ -253,6 +256,7 @@ const useStyles = makeStyles((t) => ({
   flex: { flex: 1, minWidth: 0 },
   body: { paddingHorizontal: t.layout.gutter, paddingBottom: t.spacing.xl, gap: t.spacing.xl },
   summaryFloat: { marginTop: -t.spacing.xxl },
+  summaryWide: { marginTop: 0 },
   metrics: { flexDirection: 'row', gap: t.spacing.md },
   section: { gap: t.spacing.md },
   cols: { gap: t.spacing.xl },
