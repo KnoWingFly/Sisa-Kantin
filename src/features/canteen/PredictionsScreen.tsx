@@ -1,4 +1,4 @@
-git add src/features/bookmarks/ app/student/favorites.tsx src/features/settings/SettingsScreen.tsx src/features/listings/ListingDetailScreen.tsx src/features/listings/api.ts src/features/notifications/import { useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
