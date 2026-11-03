@@ -45,14 +45,14 @@ isOneToOne: false
                   ]
                 },"canteens": {
                   Row: {
-                    "created_at": string,"id": string,"is_active": boolean,"location": string,"login_id": string,"name": string
+                    "created_at": string,"id": string,"is_active": boolean,"is_simulated": boolean,"location": string,"login_id": string,"name": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"location"?: string,"login_id"?: string,"name": string
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"is_simulated"?: boolean,"location"?: string,"login_id"?: string,"name": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"location"?: string,"login_id"?: string,"name"?: string
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"is_simulated"?: boolean,"location"?: string,"login_id"?: string,"name"?: string
                   }
                   Relationships: [
                     
@@ -101,6 +101,32 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "menu_items"
       referencedColumns: ["id","canteen_id"]
+    }
+                  ]
+                },"menu_bookmarks": {
+                  Row: {
+                    "created_at": string,"menu_item_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"menu_item_id": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"menu_item_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "menu_bookmarks_menu_item_id_fkey"
+      columns: ["menu_item_id"]
+isOneToOne: false
+      referencedRelation: "menu_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "menu_bookmarks_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
     }
                   ]
                 },"menu_categories": {
@@ -353,6 +379,24 @@ isOneToOne: false
 { Args: { "p_listing_id": string,"p_quantity": number }; Returns: {
               "order_id": string,"pickup_code": string,"quantity": number,"unit_discount_price": number
             }[]
+                           },
+"search_canteens":
+{ Args: { "p_category_id"?: string,"p_favorites_only"?: boolean,"p_limit"?: number,"p_offset"?: number,"p_q"?: string }; Returns: {
+              "has_active_listing": boolean,"id": string,"is_simulated": boolean,"location": string,"matched_menus": (string)[],"name": string,"open_listing_count": number
+            }[]
+                           },
+"student_canteen_menu":
+{ Args: { "p_canteen_id": string,"p_category_id"?: string,"p_limit"?: number,"p_offset"?: number }; Returns: {
+              "category": string,"category_id": string,"description": string,"id": string,"is_bookmarked": boolean,"listing_deadline": string,"listing_id": string,"listing_price": number,"listing_remaining": number,"name": string,"normal_price": number,"photo_path": string
+            }[]
+                           },
+"student_favorite_menus":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "canteen_id": string,"canteen_name": string,"category": string,"description": string,"id": string,"listing_deadline": string,"listing_id": string,"listing_price": number,"listing_remaining": number,"name": string,"normal_price": number,"photo_path": string
+            }[]
+                           },
+"toggle_bookmark":
+{ Args: { "p_menu_item_id": string }; Returns: boolean
                            },
 "unread_notification_count":
 { Args: Record<PropertyKey, never>; Returns: number
