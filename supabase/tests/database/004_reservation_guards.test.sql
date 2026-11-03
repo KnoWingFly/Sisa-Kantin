@@ -67,7 +67,7 @@ values ('a3000000-0000-4000-8000-0000000000c1', 'f3000000-0000-4000-8000-0000000
 -- Privileges and publication
 -- ---------------------------------------------------------------------------
 select ok(has_function_privilege('authenticated', 'public.cancel_order(uuid)', 'EXECUTE'), 'signed-in users can cancel');
-select ok(has_function_privilege('authenticated', 'public.create_listing(uuid, integer, integer, timestamptz, text, text)', 'EXECUTE'), 'signed-in users can call create_listing');
+select ok(has_function_privilege('authenticated', 'public.create_listing(uuid, integer, integer, timestamptz, text, text, timestamptz, timestamptz)', 'EXECUTE'), 'signed-in users can call create_listing');
 select ok(has_function_privilege('authenticated', 'public.get_my_orders()', 'EXECUTE'), 'signed-in users can read their orders');
 select is(
   (select count(*)::int from pg_proc p, aclexplode(p.proacl) a
@@ -76,9 +76,10 @@ select is(
   'no public/private function is executable by PUBLIC'
 );
 select is(
-  (select count(*)::int from pg_publication_tables where pubname = 'supabase_realtime' and tablename <> 'listings'),
+  (select count(*)::int from pg_publication_tables
+   where pubname = 'supabase_realtime' and tablename not in ('listings', 'notifications')),
   0,
-  'Realtime publishes only listings (never orders or pickup codes)'
+  'Realtime publishes only listings and own-row notifications (never orders or pickup codes)'
 );
 select is((select count(*)::int from public.get_my_orders()), 0, 'without a user id get_my_orders returns nothing');
 select ok(
@@ -175,7 +176,9 @@ select is(
   'INVALID_INPUT|DEADLINE_TOO_SOON', 'the deadline must be at least 10 minutes away'
 );
 select is(
-  pg_temp.error_of($$select public.create_listing('e3000000-0000-4000-8000-0000000000a1', 3, 10000, now() + interval '25 hours')$$),
+  -- Cooked a few minutes ahead with the longest shelf life, so only the 24-hour cap can fail.
+  pg_temp.error_of($$select public.create_listing('e3000000-0000-4000-8000-0000000000a1', 3, 10000,
+    now() + interval '24 hours 2 minutes', null, null, now() + interval '4 minutes', now() + interval '24 hours 4 minutes')$$),
   'INVALID_INPUT|DEADLINE_TOO_FAR', 'the deadline must be within 24 hours'
 );
 select is(

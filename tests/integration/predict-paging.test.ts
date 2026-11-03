@@ -1,9 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
-import {
-  predictBaseline,
-  type LogSample,
-} from '../../supabase/functions/_shared/prediction/baseline';
+import { type LogSample } from '../../supabase/functions/_shared/prediction/baseline';
+import { predictStatistical } from '../../supabase/functions/_shared/prediction/statistical';
 
 import { adminClient, DEMO_PASSWORD, localStack, signedInClient } from './helpers';
 
@@ -32,7 +30,7 @@ function addDays(date: string, days: number): string {
     .slice(0, 10);
 }
 
-const expectedByItem = new Map<string, ReturnType<typeof predictBaseline>>();
+const expectedByItem = new Map<string, ReturnType<typeof predictStatistical>>();
 
 beforeAll(async () => {
   const today = jakartaToday();
@@ -63,7 +61,7 @@ beforeAll(async () => {
       })),
     );
     if (logError) throw new Error(`log insert: ${logError.code}`);
-    expectedByItem.set(id, predictBaseline(logs, target));
+    expectedByItem.set(id, predictStatistical(logs, target));
   }
 });
 

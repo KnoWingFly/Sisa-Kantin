@@ -23,24 +23,24 @@ insert into public.menu_items (id, canteen_id, name, normal_price, is_active) va
   ('e2000000-0000-4000-8000-0000000000a2', 'c2000000-0000-4000-8000-0000000000a1', 'Off menu', 20000, false),
   ('e2000000-0000-4000-8000-0000000000b1', 'c2000000-0000-4000-8000-0000000000b1', 'Nasi B', 20000, true);
 
-insert into public.listings (id, menu_item_id, canteen_id, title, quantity_total, quantity_available, discount_price, pickup_deadline, status) values
+insert into public.listings (id, menu_item_id, canteen_id, title, quantity_total, quantity_available, discount_price, pickup_deadline, status, cooked_at) values
   -- L1: plenty of stock
-  ('f2000000-0000-4000-8000-000000000001', 'e2000000-0000-4000-8000-0000000000a1', 'c2000000-0000-4000-8000-0000000000a1', 'L1', 10, 10, 12000, now() + interval '2 hours', 'active'),
+  ('f2000000-0000-4000-8000-000000000001', 'e2000000-0000-4000-8000-0000000000a1', 'c2000000-0000-4000-8000-0000000000a1', 'L1', 10, 10, 12000, now() + interval '2 hours', 'active', null),
   -- L2: 1 left
-  ('f2000000-0000-4000-8000-000000000002', 'e2000000-0000-4000-8000-0000000000a1', 'c2000000-0000-4000-8000-0000000000a1', 'L2', 1, 1, 12000, now() + interval '2 hours', 'active'),
+  ('f2000000-0000-4000-8000-000000000002', 'e2000000-0000-4000-8000-0000000000a1', 'c2000000-0000-4000-8000-0000000000a1', 'L2', 1, 1, 12000, now() + interval '2 hours', 'active', null),
   -- L3: closed
-  ('f2000000-0000-4000-8000-000000000003', 'e2000000-0000-4000-8000-0000000000a1', 'c2000000-0000-4000-8000-0000000000a1', 'L3', 5, 5, 12000, now() + interval '2 hours', 'closed'),
+  ('f2000000-0000-4000-8000-000000000003', 'e2000000-0000-4000-8000-0000000000a1', 'c2000000-0000-4000-8000-0000000000a1', 'L3', 5, 5, 12000, now() + interval '2 hours', 'closed', null),
   -- L4: deadline passed but cron has not run yet
-  ('f2000000-0000-4000-8000-000000000004', 'e2000000-0000-4000-8000-0000000000a1', 'c2000000-0000-4000-8000-0000000000a1', 'L4', 5, 5, 12000, now() - interval '1 minute', 'active'),
+  ('f2000000-0000-4000-8000-000000000004', 'e2000000-0000-4000-8000-0000000000a1', 'c2000000-0000-4000-8000-0000000000a1', 'L4', 5, 5, 12000, now() - interval '1 minute', 'active', now() - interval '2 hours'),
   -- L5: will become overdue (orders created first, then the deadline is moved)
-  ('f2000000-0000-4000-8000-000000000005', 'e2000000-0000-4000-8000-0000000000b1', 'c2000000-0000-4000-8000-0000000000b1', 'L5', 6, 6, 9000, now() + interval '2 hours', 'active');
+  ('f2000000-0000-4000-8000-000000000005', 'e2000000-0000-4000-8000-0000000000b1', 'c2000000-0000-4000-8000-0000000000b1', 'L5', 6, 6, 9000, now() + interval '2 hours', 'active', null);
 
 -- ---------------------------------------------------------------------------
 -- Grants
 -- ---------------------------------------------------------------------------
 select ok(not has_function_privilege('anon', 'public.reserve_listing(uuid, integer)', 'EXECUTE'), 'anon cannot reserve');
 select ok(not has_function_privilege('anon', 'public.cancel_order(uuid)', 'EXECUTE'), 'anon cannot cancel');
-select ok(not has_function_privilege('anon', 'public.create_listing(uuid, integer, integer, timestamptz, text, text)', 'EXECUTE'), 'anon cannot create listings');
+select ok(not has_function_privilege('anon', 'public.create_listing(uuid, integer, integer, timestamptz, text, text, timestamptz, timestamptz)', 'EXECUTE'), 'anon cannot create listings');
 select ok(not has_function_privilege('anon', 'public.get_my_orders()', 'EXECUTE'), 'anon cannot read orders');
 select ok(not has_function_privilege('authenticated', 'private.expire_overdue()', 'EXECUTE'), 'API users cannot run the expiry job');
 select ok(has_function_privilege('authenticated', 'public.reserve_listing(uuid, integer)', 'EXECUTE'), 'signed-in users can call reserve_listing');

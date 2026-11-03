@@ -108,7 +108,7 @@ select ok(
   not exists (select 1 from pg_proc where proname = 'create_listing' and pronargs = 7),
   'the old create_listing signature with a photo parameter is gone'
 );
-select ok(not has_function_privilege('anon', 'public.create_listing(uuid, integer, integer, timestamptz, text, text)', 'EXECUTE'), 'anon cannot call create_listing');
+select ok(not has_function_privilege('anon', 'public.create_listing(uuid, integer, integer, timestamptz, text, text, timestamptz, timestamptz)', 'EXECUTE'), 'anon cannot call create_listing');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"da000000-0000-4000-8000-000000000003","role":"authenticated"}';

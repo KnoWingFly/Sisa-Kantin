@@ -70,7 +70,7 @@ describe('predict-surplus Edge Function (local stack)', () => {
       expect(item.prediction).toMatchObject({
         sampleCount: 4,
         inputsSimulated: true,
-        modelVersion: 'baseline-v1',
+        modelVersion: 'stat-v2',
       });
     }
 

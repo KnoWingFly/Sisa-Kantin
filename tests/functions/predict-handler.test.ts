@@ -210,7 +210,10 @@ describe('predict-surplus handler: results', () => {
           sampleCount: 3,
           usedFallback: false,
           inputsSimulated: false,
-          modelVersion: 'baseline-v1',
+          modelVersion: 'stat-v2',
+          // 3 same-weekday samples: too few to backtest, so the mean of the last 4 is used.
+          method: 'mean_last4',
+          backtestMae: null,
         },
       },
       { menuItemId: 'item-2', name: 'Baru', normalPrice: 15000, prediction: null },
@@ -224,7 +227,9 @@ describe('predict-surplus handler: results', () => {
         suggested_discount_percent: 30,
         sample_count: 3,
         inputs_simulated: false,
-        model_version: 'baseline-v1',
+        model_version: 'stat-v2',
+        method: 'mean_last4',
+        backtest_mae: null,
       },
     ]);
   });
