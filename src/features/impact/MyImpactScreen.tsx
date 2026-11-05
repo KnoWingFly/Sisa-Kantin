@@ -124,20 +124,14 @@ export function MyImpactScreen() {
 
   return (
     <Screen padded={false} safeTop={false} refreshing={impact.isRefetching} onRefresh={refetchAll}>
-      <StudentPageHeader
-        title={t('impact.screenTitle')}
-        bottom={wideLayout ? 'lg' : 'huge'}
-      />
+      <StudentPageHeader title={t('impact.screenTitle')} bottom={wideLayout ? 'lg' : 'huge'} />
       <View style={styles.body}>
         {impact.isPending ? (
           <View style={[styles.summaryFloat, wideLayout ? styles.summaryWide : null]}>
             <Skeleton height={theme.layout.thumbSize * 2} radius="lg" />
           </View>
         ) : impact.isError ? (
-          <ErrorState
-            message={rpcErrorText(t, impact.error)}
-            onRetry={() => impact.refetch()}
-          />
+          <ErrorState message={rpcErrorText(t, impact.error)} onRetry={() => impact.refetch()} />
         ) : impact.data.picked_up_orders === 0 ? (
           <EmptyState
             icon="leaf"
@@ -165,9 +159,12 @@ export function MyImpactScreen() {
                   </AppText>
                 </View>
                 <View style={styles.flex}>
-                  <AppText variant="metricLg" color="primaryText">
-                    {t('impact.portionsBig', { count: impact.data.portions_saved })}
-                  </AppText>
+                  <CountUp
+                    value={impact.data.portions_saved}
+                    format={(count) => t('impact.portionsBig', { count })}
+                    variant="metricLg"
+                    color="primaryText"
+                  />
                   <AppText variant="labelSm" color="textMuted">
                     {t('impact.portionsCaption')}
                   </AppText>

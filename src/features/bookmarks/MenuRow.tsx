@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppText, Card, Icon, PhotoThumb, PressableScale, PriceTag } from '@/components';
 import { formatRupiah, formatTime } from '@/lib/format';
@@ -42,14 +42,15 @@ export function MenuOfferLine({
   );
   if (!onPress) return content;
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       accessibilityRole="link"
       accessibilityLabel={t('menuList.openOfferA11y', { offer: text })}
+      containerStyle={styles.offerLinkWrap}
       style={styles.offerLink}
     >
       {content}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -168,6 +169,7 @@ const useStyles = makeStyles((t) => ({
   text: { flex: 1, minWidth: 0, gap: t.spacing.xs },
   offerRow: { paddingLeft: t.layout.menuCardThumb + t.spacing.md },
   offer: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.xs },
+  offerLinkWrap: { alignSelf: 'flex-start' },
   offerLink: {
     alignSelf: 'flex-start',
     minHeight: t.layout.minTouchTarget,

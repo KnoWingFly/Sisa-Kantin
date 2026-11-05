@@ -1,7 +1,7 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native';
+import { ScrollView, View, type LayoutChangeEvent } from 'react-native';
 import { router } from 'expo-router';
 
 import {
@@ -10,11 +10,14 @@ import {
   Button,
   Card,
   Chip,
+  CountUp,
   EmptyState,
   ErrorState,
-  FadeIn,
+  FadeRise,
+  FadeSwap,
   FloatingSummaryCard,
   Icon,
+  PressableScale,
   Screen,
   SkeletonCard,
   StatusChip,
@@ -162,13 +165,13 @@ export function StudentHomeScreen() {
           <View style={styles.headerActions}>
             <NotificationBell tone={breakpoint === 'phone' ? 'hero' : 'neutral'} />
             {profile ? (
-              <Pressable
+              <PressableScale
                 onPress={() => router.navigate('/student/settings')}
                 accessibilityRole="link"
                 accessibilityLabel={t('student.avatarA11y', { name: profile.display_name })}
               >
                 <Avatar name={profile.display_name} onHero={breakpoint === 'phone'} />
-              </Pressable>
+              </PressableScale>
             ) : null}
           </View>
         }
@@ -193,9 +196,13 @@ export function StudentHomeScreen() {
             </AppText>
           ) : (
             <View style={styles.amountRow}>
-              <AppText variant="metricLg" color="success" testID="home-saved">
-                {formatRupiah(impact.data.rupiah_saved)}
-              </AppText>
+              <CountUp
+                value={impact.data.rupiah_saved}
+                format={formatRupiah}
+                variant="metricLg"
+                color="success"
+                testID="home-saved"
+              />
               <StatusChip
                 tone="success"
                 icon="leaf"
@@ -243,139 +250,145 @@ export function StudentHomeScreen() {
           </ScrollView>
         </View>
 
-        {searching ? null : (
-          <>
-            <View style={styles.sectionHead}>
-              <AppText variant="titleMd" role="heading" aria-level={2} style={styles.flex}>
-                {t('student.availableTitle')}
-              </AppText>
-              {
-                <Pressable
-                  onPress={() => setFilter('all')}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('student.seeAll')}
-                >
-                  <AppText variant="labelMd" color="primaryText">
-                    {t('student.seeAll')}
-                  </AppText>
-                </Pressable>
-              }
-            </View>
-
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.chipScroll}
-              contentContainerStyle={styles.chips}
-              accessibilityRole="radiogroup"
-              accessibilityLabel={t('listings.filterLabel')}
-            >
-              <Chip
-                label={t('listings.filterAllShort')}
-                role="radio"
-                selected={filter === 'all'}
-                onPress={() => setFilter('all')}
-                testID="filter-all"
-              />
-              <Chip
-                label={t('student.filterEndingSoon')}
-                icon="timer"
-                tone="urgency"
-                role="radio"
-                selected={filter === 'soon'}
-                onPress={() => setFilter('soon')}
-                testID="filter-soon"
-              />
-              <Chip
-                label={t('student.filterAvailable')}
-                icon="circle-check"
-                role="checkbox"
-                selected={availableOnly}
-                onPress={() => setAvailableOnly((v) => !v)}
-                testID="filter-available"
-              />
-            </ScrollView>
-
-            <View onLayout={onGridLayout} style={styles.grid} testID="listing-grid">
-              {listings.isPending ? (
-                Array.from({ length: Math.max(columns, 2) }, (_, index) => (
-                  <View key={index} style={[styles.cell, cardWidth ? { width: cardWidth } : null]}>
-                    <SkeletonCard />
-                  </View>
-                ))
-              ) : listings.isError ? (
-                <View style={styles.full}>
-                  <ErrorState
-                    message={rpcErrorText(t, listings.error)}
-                    onRetry={() => listings.refetch()}
-                  />
-                </View>
-              ) : shown.length === 0 ? (
-                <View style={styles.full}>
-                  <EmptyState
-                    icon="utensils"
-                    title={t('student.homeEmptyTitle')}
-                    message={t('student.homeEmptyMessage')}
-                    action={{ label: t('common.refresh'), onPress: () => listings.refetch() }}
-                  />
-                </View>
-              ) : (
-                shown.map((listing, index) => (
-                  <FadeIn
-                    key={listing.id}
-                    index={index}
-                    style={[styles.cell, cardWidth ? { width: cardWidth } : null]}
+        {/* Search vs offers: the swapped-in content fades in rather than popping. */}
+        <FadeSwap swapKey={searching} style={styles.swap}>
+          {searching ? null : (
+            <>
+              <View style={styles.sectionHead}>
+                <AppText variant="titleMd" role="heading" aria-level={2} style={styles.flex}>
+                  {t('student.availableTitle')}
+                </AppText>
+                {
+                  <PressableScale
+                    onPress={() => setFilter('all')}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('student.seeAll')}
                   >
-                    <ListingCard listing={listing} />
-                  </FadeIn>
-                ))
-              )}
-            </View>
-          </>
-        )}
-
-        <View style={styles.sectionHead}>
-          <AppText variant="titleMd" role="heading" aria-level={2} style={styles.flex}>
-            {searching ? t('search.resultsTitle') : t('search.allCanteensTitle')}
-          </AppText>
-        </View>
-        {results.isPending ? (
-          <Card padding="md">
-            <View style={styles.skeletons}>
-              {[0, 1, 2].map((i) => (
-                <Skeleton key={i} height={theme.layout.iconTileLg} />
-              ))}
-            </View>
-          </Card>
-        ) : results.isError ? (
-          <ErrorState
-            message={rpcErrorText(t, results.error)}
-            onRetry={() => results.refetch()}
-          />
-        ) : canteenRows.length === 0 ? (
-          <EmptyState
-            icon="search-x"
-            title={searching ? t('search.emptyTitle') : t('search.noCanteens')}
-            action={
-              searching
-                ? { label: t('search.clearSearch'), onPress: clearSearch, testID: 'search-clear' }
-                : undefined
-            }
-          />
-        ) : (
-          <Card padding="none" testID="canteen-results">
-            {canteenRows.map((c, index) => (
-              <CanteenResultRow
-                key={c.id}
-                canteen={c}
-                divider={index < canteenRows.length - 1}
-                onPress={() =>
-                  router.push({ pathname: '/student/canteen/[id]', params: { id: c.id } })
+                    <AppText variant="labelMd" color="primaryText">
+                      {t('student.seeAll')}
+                    </AppText>
+                  </PressableScale>
                 }
-              />
-            ))}
-          </Card>
-        )}
+              </View>
+
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.chipScroll}
+                contentContainerStyle={styles.chips}
+                accessibilityRole="radiogroup"
+                accessibilityLabel={t('listings.filterLabel')}
+              >
+                <Chip
+                  label={t('listings.filterAllShort')}
+                  role="radio"
+                  selected={filter === 'all'}
+                  onPress={() => setFilter('all')}
+                  testID="filter-all"
+                />
+                <Chip
+                  label={t('student.filterEndingSoon')}
+                  icon="timer"
+                  tone="urgency"
+                  role="radio"
+                  selected={filter === 'soon'}
+                  onPress={() => setFilter('soon')}
+                  testID="filter-soon"
+                />
+                <Chip
+                  label={t('student.filterAvailable')}
+                  icon="circle-check"
+                  role="checkbox"
+                  selected={availableOnly}
+                  onPress={() => setAvailableOnly((v) => !v)}
+                  testID="filter-available"
+                />
+              </ScrollView>
+
+              <View onLayout={onGridLayout} style={styles.grid} testID="listing-grid">
+                {listings.isPending ? (
+                  Array.from({ length: Math.max(columns, 2) }, (_, index) => (
+                    <View
+                      key={index}
+                      style={[styles.cell, cardWidth ? { width: cardWidth } : null]}
+                    >
+                      <SkeletonCard />
+                    </View>
+                  ))
+                ) : listings.isError ? (
+                  <View style={styles.full}>
+                    <ErrorState
+                      message={rpcErrorText(t, listings.error)}
+                      onRetry={() => listings.refetch()}
+                    />
+                  </View>
+                ) : shown.length === 0 ? (
+                  <View style={styles.full}>
+                    <EmptyState
+                      icon="utensils"
+                      title={t('student.homeEmptyTitle')}
+                      message={t('student.homeEmptyMessage')}
+                      action={{ label: t('common.refresh'), onPress: () => listings.refetch() }}
+                    />
+                  </View>
+                ) : (
+                  shown.map((listing, index) => (
+                    <FadeRise
+                      key={listing.id}
+                      index={index}
+                      style={[styles.cell, cardWidth ? { width: cardWidth } : null]}
+                    >
+                      <ListingCard listing={listing} />
+                    </FadeRise>
+                  ))
+                )}
+              </View>
+            </>
+          )}
+
+          <View style={styles.sectionHead}>
+            <AppText variant="titleMd" role="heading" aria-level={2} style={styles.flex}>
+              {searching ? t('search.resultsTitle') : t('search.allCanteensTitle')}
+            </AppText>
+          </View>
+          {results.isPending ? (
+            <Card padding="md">
+              <View style={styles.skeletons}>
+                {[0, 1, 2].map((i) => (
+                  <Skeleton key={i} height={theme.layout.iconTileLg} />
+                ))}
+              </View>
+            </Card>
+          ) : results.isError ? (
+            <ErrorState
+              message={rpcErrorText(t, results.error)}
+              onRetry={() => results.refetch()}
+            />
+          ) : canteenRows.length === 0 ? (
+            <EmptyState
+              icon="search-x"
+              title={searching ? t('search.emptyTitle') : t('search.noCanteens')}
+              action={
+                searching
+                  ? { label: t('search.clearSearch'), onPress: clearSearch, testID: 'search-clear' }
+                  : undefined
+              }
+            />
+          ) : (
+            <Card padding="none" testID="canteen-results">
+              {canteenRows.map((c, index) => (
+                <CanteenResultRow
+                  key={c.id}
+                  canteen={c}
+                  divider={index < canteenRows.length - 1}
+                  onPress={() =>
+                    router.push({ pathname: '/student/canteen/[id]', params: { id: c.id } })
+                  }
+                />
+              ))}
+            </Card>
+          )}
+        </FadeSwap>
         {results.hasNextPage ? (
           <Button
             label={t('search.loadMore')}
@@ -411,6 +424,7 @@ const useStyles = makeStyles((t) => ({
     paddingHorizontal: t.layout.gutter,
   },
   search: { gap: t.spacing.md },
+  swap: { gap: t.spacing.lg },
   skeletons: { gap: t.spacing.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: t.spacing.lg },
   cell: { width: '100%' },

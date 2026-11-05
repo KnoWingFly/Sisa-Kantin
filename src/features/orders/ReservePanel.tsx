@@ -3,9 +3,8 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, type LayoutChangeEvent } from 'react-native';
-import Animated, { ZoomIn } from 'react-native-reanimated';
 
-import { AppText, Button, Icon, Stepper, useMotionEnabled } from '@/components';
+import { AppText, Button, CheckSuccess, Stepper } from '@/components';
 import { formatRupiah } from '@/lib/format';
 import { rpcErrorKey, rpcErrorText } from '@/lib/rpcErrors';
 import { makeStyles, useTheme } from '@/theme';
@@ -38,7 +37,6 @@ export function ReservePanel({
   const styles = useStyles();
   const theme = useTheme();
   const { t } = useTranslation();
-  const motionEnabled = useMotionEnabled();
   const queryClient = useQueryClient();
   const maxQuantity = Math.max(0, Math.min(MAX_PORTIONS_PER_ORDER, available));
   const [quantity, setQuantity] = useState(1);
@@ -71,9 +69,7 @@ export function ReservePanel({
     return (
       <View style={styles.success} testID="reserve-success">
         <View style={styles.successHead}>
-          <Animated.View entering={motionEnabled ? ZoomIn : undefined} style={styles.check}>
-            <Icon name="check" color="onPrimary" />
-          </Animated.View>
+          <CheckSuccess size="sm" />
           <AppText variant="title3" color="success" role="alert" style={styles.flex}>
             {t('reserve.success')}
           </AppText>
@@ -105,7 +101,9 @@ export function ReservePanel({
             : rpcErrorText(t, mutation.error)}
         </AppText>
       ) : null}
-      <View style={[styles.row, compact ? styles.compactRow : null, stacked ? styles.stackedRow : null]}>
+      <View
+        style={[styles.row, compact ? styles.compactRow : null, stacked ? styles.stackedRow : null]}
+      >
         <View style={[styles.left, compact ? styles.leftCompact : null]}>
           <Stepper
             label={t('reserve.quantity')}
@@ -119,10 +117,7 @@ export function ReservePanel({
             valueLabel={t('reserve.quantityValue', { count: effectiveQuantity })}
             valueTestID="reserve-quantity"
           />
-          <View
-            accessible
-            accessibilityLabel={`${t('listings.totalBill')} ${formatRupiah(total)}`}
-          >
+          <View accessible accessibilityLabel={`${t('listings.totalBill')} ${formatRupiah(total)}`}>
             <AppText variant="labelSm" color="textMuted">
               {t('listings.totalBill')}
             </AppText>
@@ -131,7 +126,13 @@ export function ReservePanel({
             </AppText>
           </View>
         </View>
-        <View style={[styles.cta, compact ? styles.ctaCompact : null, stacked ? styles.ctaStacked : null]}>
+        <View
+          style={[
+            styles.cta,
+            compact ? styles.ctaCompact : null,
+            stacked ? styles.ctaStacked : null,
+          ]}
+        >
           <Button
             label={
               soldOut
@@ -184,12 +185,4 @@ const useStyles = makeStyles((t) => ({
   ctaStacked: { flex: 0, width: '100%' },
   success: { gap: t.spacing.md },
   successHead: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
-  check: {
-    width: t.spacing.xxl,
-    height: t.spacing.xxl,
-    borderRadius: t.radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: t.colors.success,
-  },
 }));

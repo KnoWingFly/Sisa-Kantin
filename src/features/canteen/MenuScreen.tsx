@@ -15,7 +15,7 @@ import {
   categoryIcon,
   EmptyState,
   ErrorState,
-  FadeIn,
+  FadeRise,
   PhotoThumb,
   PressableScale,
   ResponsiveGrid,
@@ -191,7 +191,7 @@ export function MenuScreen() {
         ) : (
           <ResponsiveGrid minItemWidth={theme.layout.gridCellMin} maxColumns={3} gap="sm">
             {shown.map((item, index) => (
-              <FadeIn key={item.id} index={index}>
+              <FadeRise key={item.id} index={index}>
                 <MenuRow
                   item={item}
                   onToggle={(active) => toggle.mutate({ id: item.id, active })}
@@ -200,7 +200,7 @@ export function MenuScreen() {
                     setDeleting(item);
                   }}
                 />
-              </FadeIn>
+              </FadeRise>
             ))}
           </ResponsiveGrid>
         )}

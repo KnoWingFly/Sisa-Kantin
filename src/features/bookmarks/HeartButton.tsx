@@ -8,7 +8,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { Icon, PressableScale, useMotionEnabled } from '@/components';
+import { easeOut, Icon, PressableScale, useMotionEnabled } from '@/components';
 import { makeStyles, useTheme } from '@/theme';
 
 type HeartButtonProps = {
@@ -40,12 +40,18 @@ export function HeartButton({ name, bookmarked, onToggle, testID }: HeartButtonP
     scale.set(
       bookmarked
         ? withSequence(
-            withTiming(theme.motion.heartPopScale, { duration: theme.motion.fast }),
-            withSpring(1),
+            withTiming(theme.motion.heartPopScale, {
+              duration: theme.motion.fast,
+              easing: easeOut,
+            }),
+            withSpring(1, theme.motion.settleSpring),
           )
         : withSequence(
-            withTiming(theme.motion.heartDipScale, { duration: theme.motion.fast }),
-            withTiming(1, { duration: theme.motion.base }),
+            withTiming(theme.motion.heartDipScale, {
+              duration: theme.motion.fast,
+              easing: easeOut,
+            }),
+            withTiming(1, { duration: theme.motion.base, easing: easeOut }),
           ),
     );
   }, [bookmarked, motionEnabled, scale, theme.motion]);

@@ -1,9 +1,8 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, View } from 'react-native';
-import Animated, { ZoomIn } from 'react-native-reanimated';
 
-import { AppText, Button, Card, CodeInput, Icon, StatusChip, useMotionEnabled } from '@/components';
+import { AppText, Button, Card, CheckSuccess, CodeInput, Icon, StatusChip } from '@/components';
 import { formatRupiah } from '@/lib/format';
 import { rpcErrorCode, rpcErrorText } from '@/lib/rpcErrors';
 import { makeStyles } from '@/theme';
@@ -33,7 +32,6 @@ const SHOWN_ERRORS = [
 export function ConfirmPickupForm({ preview, confirm }: ConfirmPickupFormProps) {
   const styles = useStyles();
   const { t } = useTranslation();
-  const motionEnabled = useMotionEnabled();
   const [code, setCode] = useState('');
   const [checking, setChecking] = useState(false);
   const [delivering, setDelivering] = useState(false);
@@ -114,9 +112,7 @@ export function ConfirmPickupForm({ preview, confirm }: ConfirmPickupFormProps) 
   if (done) {
     return (
       <Card style={styles.result} testID="confirm-success">
-        <Animated.View entering={motionEnabled ? ZoomIn : undefined} style={styles.check}>
-          <Icon name="check" color="onPrimary" size="xl" />
-        </Animated.View>
+        <CheckSuccess size="lg" />
         <AppText variant="titleLg" color="success" align="center" role="alert">
           {t('confirm.done')}
         </AppText>
@@ -286,12 +282,4 @@ const useStyles = makeStyles((t) => ({
     backgroundColor: t.colors.primarySoft,
   },
   result: { alignItems: 'center', gap: t.spacing.md },
-  check: {
-    width: t.layout.fabSize,
-    height: t.layout.fabSize,
-    borderRadius: t.radius.pill,
-    backgroundColor: t.colors.success,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 }));

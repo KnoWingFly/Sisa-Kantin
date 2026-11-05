@@ -10,9 +10,10 @@ import {
   Card,
   EmptyState,
   ErrorState,
-  FadeIn,
+  FadeRise,
   FloatingSummaryCard,
   Icon,
+  CountUp,
   MetricRow,
   QuickAction,
   Screen,
@@ -123,9 +124,12 @@ export function DashboardScreen() {
                 {summary.isPending || orders.isPending ? (
                   <Skeleton height={40} width="40%" />
                 ) : (
-                  <AppText variant="metricXl" color="primaryText">
-                    {count(ordersToday)}
-                  </AppText>
+                  <CountUp
+                    value={ordersToday}
+                    format={count}
+                    variant="metricXl"
+                    color="primaryText"
+                  />
                 )}
               </View>
               <View style={styles.summaryIcon}>
@@ -204,23 +208,27 @@ export function DashboardScreen() {
                 {
                   label: t('canteen.summary.logged'),
                   value: count(summary.data?.logged_items),
+                  countUp: { value: summary.data?.logged_items ?? 0, format: count },
                   caption: t('canteen.summary.unitMenu'),
                 },
                 {
                   label: t('canteen.summary.listed'),
                   value: count(summary.data?.listed_portions),
+                  countUp: { value: summary.data?.listed_portions ?? 0, format: count },
                   caption: t('canteen.summary.unitPortion'),
                   tone: 'primary',
                 },
                 {
                   label: t('canteen.summary.reserved'),
                   value: count(summary.data?.reserved_portions),
+                  countUp: { value: summary.data?.reserved_portions ?? 0, format: count },
                   caption: t('canteen.summary.unitPortion'),
                   tone: 'urgency',
                 },
                 {
                   label: t('canteen.summary.pickedUp'),
                   value: count(summary.data?.picked_up_portions),
+                  countUp: { value: summary.data?.picked_up_portions ?? 0, format: count },
                   caption: t('canteen.summary.unitPortion'),
                   tone: 'success',
                 },
@@ -269,9 +277,9 @@ export function DashboardScreen() {
           ) : (
             <View style={styles.list} testID="incoming-orders">
               {shown.map((order, index) => (
-                <FadeIn key={order.id} index={index}>
+                <FadeRise key={order.id} index={index}>
                   <OrderRow order={order} nowMs={nowMs} />
-                </FadeIn>
+                </FadeRise>
               ))}
             </View>
           )}

@@ -7,7 +7,7 @@ import {
   Card,
   EmptyState,
   ErrorState,
-  FadeIn,
+  FadeRise,
   Loading,
   Screen,
   ScreenHeader,
@@ -79,7 +79,7 @@ export function CampusImpactScreen() {
           </AppText>
           <Card>
             {impact.data.map((row, index) => (
-              <FadeIn key={row.canteen_id} index={index}>
+              <FadeRise key={row.canteen_id} index={index}>
                 <View
                   style={styles.row}
                   accessible
@@ -104,7 +104,7 @@ export function CampusImpactScreen() {
                     />
                   </View>
                 </View>
-              </FadeIn>
+              </FadeRise>
             ))}
           </Card>
           <AppText variant="caption" color="textMuted">

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Modal, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText, Button, Icon, IconButton } from '@/components';
+import { AppText, Button, Icon, IconButton, useMotionEnabled } from '@/components';
 import { makeStyles, useTheme } from '@/theme';
 
 type QrScannerModalProps = {
@@ -23,6 +23,7 @@ export function QrScannerModal({ visible, onClose, onScanned }: QrScannerModalPr
   const { t } = useTranslation();
   const styles = useStyles();
   const theme = useTheme();
+  const motionEnabled = useMotionEnabled();
   const insets = useSafeAreaInsets();
   const [permission, requestPermission] = useCameraPermissions();
   const [mountError, setMountError] = useState(false);
@@ -85,7 +86,8 @@ export function QrScannerModal({ visible, onClose, onScanned }: QrScannerModalPr
   return (
     <Modal
       visible={visible}
-      animationType="slide"
+      // Native only: the platform's full-screen slide; none with reduced motion.
+      animationType={motionEnabled ? 'slide' : 'none'}
       presentationStyle="fullScreen"
       onRequestClose={close}
       onShow={() => {

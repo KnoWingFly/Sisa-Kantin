@@ -6,7 +6,7 @@ import {
   AppText,
   Button,
   Card,
-  FadeIn,
+  FadeRise,
   PhotoThumb,
   Screen,
   Stepper,
@@ -83,9 +83,7 @@ export function DailyLogForm({ header, items, existing, onSave }: DailyLogFormPr
           sold: previousManualSold + (latest?.picked_up ?? 0),
         };
       } else {
-        nextRows[itemId] = latest
-          ? { produced: latest.produced, sold: totalSold(latest) }
-          : null;
+        nextRows[itemId] = latest ? { produced: latest.produced, sold: totalSold(latest) } : null;
       }
     }
 
@@ -228,14 +226,12 @@ export function DailyLogForm({ header, items, existing, onSave }: DailyLogFormPr
         {toast ? <Toast message={toast} tone="success" onHide={() => setToast(null)} /> : null}
         {items.map((item, index) => {
           const row = rows[item.id] ?? null;
-          const leftover = row
-            ? Math.max(0, row.produced - row.sold)
-            : 0;
+          const leftover = row ? Math.max(0, row.produced - row.sold) : 0;
           const err = row
             ? rowError({ produced: String(row.produced), sold: String(row.sold) })
             : null;
           return (
-            <FadeIn key={item.id} index={index}>
+            <FadeRise key={item.id} index={index}>
               <Card testID={`log-row-${item.id}`}>
                 <View style={styles.top}>
                   <PhotoThumb
@@ -286,7 +282,7 @@ export function DailyLogForm({ header, items, existing, onSave }: DailyLogFormPr
                   </AppText>
                 ) : null}
               </Card>
-            </FadeIn>
+            </FadeRise>
           );
         })}
       </View>

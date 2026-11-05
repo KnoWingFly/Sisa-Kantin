@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { AppText, Button, Dialog, Icon, PressableScale } from '@/components';
+import { AppText, Button, CheckSuccess, Dialog, Icon, PressableScale } from '@/components';
 import { makeStyles } from '@/theme';
 
 type CopyRowProps = { label: string; value: string; mono?: boolean };
@@ -71,9 +71,7 @@ export function CredentialsDialog({ credentials, onDone }: CredentialsDialogProp
       {credentials && created ? (
         <View style={styles.body}>
           <View style={styles.checkRing}>
-            <View style={styles.check}>
-              <Icon name="check" size="xl" color="onPrimary" />
-            </View>
+            <CheckSuccess size="md" />
           </View>
           <View style={styles.center}>
             <AppText variant="metricLg" align="center" role="heading" aria-level={2}>
@@ -135,14 +133,6 @@ const useStyles = makeStyles((t) => ({
     height: t.layout.adminThumb - t.spacing.sm,
     borderRadius: t.radius.pill,
     backgroundColor: t.colors.successSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  check: {
-    width: t.layout.iconTileLg + t.spacing.sm,
-    height: t.layout.iconTileLg + t.spacing.sm,
-    borderRadius: t.radius.pill,
-    backgroundColor: t.colors.success,
     alignItems: 'center',
     justifyContent: 'center',
   },

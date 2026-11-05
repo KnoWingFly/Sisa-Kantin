@@ -4,9 +4,9 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { AppText, IconButton } from '@/components';
+import { AppText, IconButton, PopOnChange } from '@/components';
 import { useSession } from '@/features/auth/SessionProvider';
-import { makeStyles } from '@/theme';
+import { makeStyles, motion } from '@/theme';
 
 import { fetchUnreadCount, notificationKeys } from './api';
 import { inboxHref } from './routes';
@@ -40,22 +40,29 @@ export function NotificationBell({ tone = 'neutral' }: { tone?: 'neutral' | 'her
         onPress={() => router.push(inboxHref(role))}
         testID="notification-bell"
       />
-      {count > 0 ? (
-        <View style={styles.badge} pointerEvents="none" aria-hidden>
-          <AppText variant="captionXs" color="onDanger" style={styles.badgeText}>
-            {count > 9 ? '9+' : String(count)}
-          </AppText>
-        </View>
-      ) : null}
+      {/* Always mounted, so the badge pops only when it appears (0 to unread), not on every screen. */}
+      <PopOnChange
+        trigger={count > 0}
+        active={count > 0}
+        from={motion.badgeScaleFrom}
+        style={styles.badgeAnchor}
+        pointerEvents="none"
+      >
+        {count > 0 ? (
+          <View style={styles.badge} aria-hidden>
+            <AppText variant="captionXs" color="onDanger" style={styles.badgeText}>
+              {count > 9 ? '9+' : String(count)}
+            </AppText>
+          </View>
+        ) : null}
+      </PopOnChange>
     </View>
   );
 }
 
 const useStyles = makeStyles((t) => ({
+  badgeAnchor: { position: 'absolute', top: 0, right: 0 },
   badge: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
     minWidth: t.layout.badgeSize,
     height: t.layout.badgeSize,
     paddingHorizontal: t.spacing.xs,

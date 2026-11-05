@@ -10,7 +10,7 @@ import {
   Card,
   EmptyState,
   ErrorState,
-  FadeIn,
+  FadeRise,
   Icon,
   Loading,
   MetricRow,
@@ -103,13 +103,13 @@ export function PredictionsScreen() {
           <>
             <ResponsiveGrid minItemWidth={theme.layout.gridCellMin} maxColumns={2}>
               {predictions.data.items.map((item, index) => (
-                <FadeIn key={item.menuItemId} index={index}>
+                <FadeRise key={item.menuItemId} index={index}>
                   <PredictionCard
                     item={item}
                     menuItem={byId.get(item.menuItemId) ?? null}
                     history={recent.data?.get(item.menuItemId) ?? []}
                   />
-                </FadeIn>
+                </FadeRise>
               ))}
             </ResponsiveGrid>
             <Button

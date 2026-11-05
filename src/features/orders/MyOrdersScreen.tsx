@@ -8,7 +8,7 @@ import {
   EmptyState,
   ErrorState,
   AppText,
-  FadeIn,
+  FadeRise,
   ResponsiveGrid,
   Screen,
   SegmentedControl,
@@ -98,10 +98,7 @@ export function MyOrdersScreen() {
             <Skeleton height={theme.layout.thumbSize * 2} radius="lg" />
           </View>
         ) : orders.isError ? (
-          <ErrorState
-            message={rpcErrorText(t, orders.error)}
-            onRetry={() => orders.refetch()}
-          />
+          <ErrorState message={rpcErrorText(t, orders.error)} onRetry={() => orders.refetch()} />
         ) : list.length === 0 ? (
           tab === 'active' && history.length === 0 ? (
             <EmptyState
@@ -119,9 +116,9 @@ export function MyOrdersScreen() {
         ) : (
           <ResponsiveGrid minItemWidth={theme.layout.gridCellMin} maxColumns={2}>
             {list.map((order, index) => (
-              <FadeIn key={order.id} index={index}>
+              <FadeRise key={order.id} index={index}>
                 <OrderCard order={order} extra={extras.data?.[order.listing_id]} />
-              </FadeIn>
+              </FadeRise>
             ))}
           </ResponsiveGrid>
         )}

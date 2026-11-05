@@ -13,7 +13,7 @@ import {
   Dialog,
   EmptyState,
   ErrorState,
-  FadeIn,
+  FadeRise,
   Icon,
   PhotoThumb,
   PriceTag,
@@ -191,7 +191,7 @@ export function OffersScreen() {
         ) : (
           <ResponsiveGrid minItemWidth={theme.layout.gridCellMin} maxColumns={3} gap="sm">
             {items.map((listing, index) => (
-              <FadeIn key={listing.id} index={index}>
+              <FadeRise key={listing.id} index={index}>
                 <OfferCard
                   listing={listing}
                   onEdit={
@@ -212,7 +212,7 @@ export function OffersScreen() {
                       : undefined
                   }
                 />
-              </FadeIn>
+              </FadeRise>
             ))}
           </ResponsiveGrid>
         )}

@@ -6,6 +6,7 @@ import { View, useWindowDimensions } from 'react-native';
 
 import {
   AppText,
+  CountUp,
   Card,
   EmptyState,
   ErrorState,
@@ -147,9 +148,11 @@ export function AdminDashboardScreen() {
                   {t('admin.dashboard.portions')}
                 </AppText>
                 <View style={styles.valueRow}>
-                  <AppText variant="metricXl">
-                    {formatCount(totals.portions, i18n.language)}
-                  </AppText>
+                  <CountUp
+                    value={totals.portions}
+                    format={(n) => formatCount(n, i18n.language)}
+                    variant="metricXl"
+                  />
                   <AppText variant="labelMd" color="textMuted">
                     {t('admin.dashboard.portionsUnit')}
                   </AppText>
@@ -159,7 +162,7 @@ export function AdminDashboardScreen() {
                 <AppText variant="labelMd" color="textMuted">
                   {t('admin.dashboard.rupiah')}
                 </AppText>
-                <AppText variant="metricXl">{formatRupiah(totals.rupiah)}</AppText>
+                <CountUp value={totals.rupiah} format={formatRupiah} variant="metricXl" />
                 <AppText variant="labelSm" color="textMuted">
                   {t('admin.dashboard.rupiahCaption')}
                 </AppText>
@@ -179,9 +182,12 @@ export function AdminDashboardScreen() {
                   ) : null}
                 </View>
                 <View style={styles.valueRow}>
-                  <AppText variant="metricXl" color="success">
-                    {formatCount(activeCount, i18n.language)}
-                  </AppText>
+                  <CountUp
+                    value={activeCount}
+                    format={(n) => formatCount(n, i18n.language)}
+                    variant="metricXl"
+                    color="success"
+                  />
                   <AppText variant="labelMd" color="textMuted" style={styles.flexShrink}>
                     {t('admin.dashboard.ofRegistered', { total: rows.length })}
                   </AppText>
@@ -340,10 +346,7 @@ export function AdminDashboardScreen() {
             {sales.isPending ? (
               <Loading />
             ) : sales.isError ? (
-              <ErrorState
-                message={rpcErrorText(t, sales.error)}
-                onRetry={() => sales.refetch()}
-              />
+              <ErrorState message={rpcErrorText(t, sales.error)} onRetry={() => sales.refetch()} />
             ) : (
               <TopMenusCard menus={sales.data.top_menus} limit={TOP_MENUS_ON_DASHBOARD} />
             )}

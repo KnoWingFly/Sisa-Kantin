@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TextInput, View } from 'react-native';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
-import { Icon, IconButton } from '@/components';
+import { Icon, IconButton, useMotionEnabled } from '@/components';
 import { makeStyles, useTheme } from '@/theme';
 
 import { SEARCH_MAX_LENGTH } from './api';
@@ -14,12 +15,16 @@ type SearchFieldProps = {
   testID?: string;
 };
 
-/** Beranda search: search icon, the input (max 60 characters) and a clear button while typed. */
+/**
+ * Beranda search: search icon, the input (max 60 characters) and a clear button while typed; the
+ * clear button fades in and out (opacity only, fixed slot at the end, so nothing shifts).
+ */
 export function SearchField({ value, onChangeText, onClear, testID }: SearchFieldProps) {
   const { t } = useTranslation();
   const styles = useStyles();
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
+  const motionEnabled = useMotionEnabled();
   return (
     <View style={[styles.field, focused ? styles.focused : null]} testID={testID}>
       <Icon name="search" size="lg" color="textMuted" />
@@ -40,7 +45,12 @@ export function SearchField({ value, onChangeText, onClear, testID }: SearchFiel
         testID={testID ? `${testID}-input` : undefined}
       />
       {value.length > 0 ? (
-        <IconButton icon="x" accessibilityLabel={t('search.clear')} onPress={onClear} />
+        <Animated.View
+          entering={motionEnabled ? FadeIn.duration(theme.motion.fast) : undefined}
+          exiting={motionEnabled ? FadeOut.duration(theme.motion.fast) : undefined}
+        >
+          <IconButton icon="x" accessibilityLabel={t('search.clear')} onPress={onClear} />
+        </Animated.View>
       ) : null}
     </View>
   );
