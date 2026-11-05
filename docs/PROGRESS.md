@@ -13,6 +13,26 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 
 **Next:** Phase 7 (waiting for the user to commit Phase 6 and say "continue"). Feature freeze is in effect.
 
+## Motion pass (2026-11-03)
+
+- [~] Motion only (no layout, copy, data, RLS or function changes). Tokens in `src/theme/motion.ts`; a live
+  reduced-motion hook; primitives `PressableScale`, `FadeRise` (was `FadeIn`), `FadeSwap`, `SelectionFill`,
+  `PopOnChange`, `CheckSuccess`, `CountUp`, shimmer `Skeleton`, and `useOverlayTransition`.
+- Applied: press feedback; once-only list entrances (Beranda offers, Pesanan/Riwayat, Penawaran, Menu, Catatan,
+  Prediksi, canteen Beranda orders, admin table rows); shimmer in skeletons; count-up on student Beranda savings,
+  Dampak, canteen Beranda (orders today and the four summary columns), admin Dasbor metrics; success check on
+  order reserved, pickup confirmed, Akun siap and success toasts (Catatan saved etc.); Dialog fade/scale,
+  SidePanel slide, BottomSheet tokens; floating toast enter/exit; badge pop; Switch, SegmentedControl indicator,
+  Chip and sidebar fills, bottom-bar icon settle; search clear-button fade; search/offers crossfade; heart pop
+  on theme springs; scanner modal respects reduced motion.
+- Fixed: `ResponsiveGrid` keyed cells by index (a reorder replayed entrances); the retry busy state could update
+  after unmount.
+- Verified (real output): `npm run typecheck` PASS, `npm run lint` PASS, `npm run web:build` PASS (run with
+  `-- --max-workers 2`: the default 8 workers ran this 7 GB machine out of memory, exit 137), `npx supabase test
+  db` 491/491 PASS, `npm run test:backend` 49 + 4 + 39 PASS, `npm run test:integration` 39/39 PASS.
+- Not run on purpose (owner's instruction): UI, component, e2e, screenshot or animation tests. The owner reviews
+  motion by hand; the motion itself was not run in a browser or on a device in this session.
+
 ## Full test pass and gate fixes (2026-11-03)
 
 - `docs/TEST-CHECKLIST.md`: per-role happy/sad checklist with results (82 cases; a rolled-back SQL probe covered

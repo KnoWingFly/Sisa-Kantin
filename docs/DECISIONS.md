@@ -978,3 +978,48 @@ Decisions
   ErrorState's "Coba lagi" now run their action as busy: the button shows its spinner and a polite status line
   "Memuat ulang…" appears under it, for at least `motion.minBusyMs` (700 ms) so a fast refetch is still noticed.
   Callers return the refetch promise (`() => q.refetch()`), so the spinner lasts until the data arrives.
+
+## Motion pass (2026-11-03)
+
+- **Library**: react-native-reanimated 4.7.1 with react-native-worklets 0.13.0 and react-native-gesture-handler
+  3.3.0, already installed and not listed by `npx expo install --check` (that check only flags unrelated SDK
+  patch bumps such as expo 58.0.22 and react-native 0.88.1, left alone because this run is motion only). No
+  `babel.config.js`: babel-preset-expo 58 adds the worklets plugin itself. Reanimated 4 needs the New
+  Architecture, which is the SDK 58 default.
+- **Web support** was checked in the installed package, not from memory: `useAnimatedStyle`, `withTiming`,
+  `withSpring`, `withRepeat` and `makeMutable` run in JS on web, and the entering/exiting layout animations have a
+  web implementation (`src/layoutReanimation/web`). The app uses layout animations only for opacity (`FadeIn` /
+  `FadeOut` on the search clear button and the toast exit); everything else is plain shared values on opacity
+  and transform, which behave the same everywhere. No animated SVG props are used (their web support is
+  uneven), so the success check animates the disc and tick with transforms.
+- **Reduced motion**: Reanimated's `useReducedMotion` reads the setting once at start-up. `useReducedMotion` in
+  `src/components/ui/useMotion.ts` starts from that value and keeps it live through one shared
+  `AccessibilityInfo` `reduceMotionChanged` subscription (react-native-web implements it with a guarded
+  `matchMedia`, so the static export never touches `window` at build time). With reduced motion there is no
+  movement, scale, slide or shimmer. The fades that only change opacity (chip, sidebar and switch fills) still
+  run, as the brief allows.
+- **Tokens**: every duration, scale, distance and spring lives in `src/theme/motion.ts`, re-exported from
+  `tokens.ts` so `theme.motion` and `motion` keep working. Colour `shimmerEdge` was added for the gradient edges.
+- **Entrances run once**: `FadeRise` (renamed from `FadeIn`, which clashed with Reanimated's `FadeIn`) decides on
+  its first render whether and when to animate, so re-renders, Realtime stock updates and reordering never
+  replay it. Items past the sixth do not animate, so pages loaded on scroll appear at once. There are no
+  FlatList/FlashList recycled cells in this app (lists are ScrollView + map). **Bug fixed:** `ResponsiveGrid`
+  keyed its cells by index, so a reorder (a sold-out offer sinking to the end after a Realtime update) remounted
+  items and replayed their entrance; the cells are now keyed by the child's own key.
+- **Toasts float**: toasts were rendered inline, so showing or hiding one pushed the page content. The brief
+  requires no layout shift, and reserving a permanent blank row would be a bigger layout change, so `Toast` now
+  floats over the top of its parent (`layout.floatLayer`), centered, at most `dialogWidth` wide. The owner should
+  check this placement on each screen with a toast.
+- **Overlays**: `useOverlayTransition` keeps a Modal mounted until its closing animation ends. `Dialog` now fades
+  and scales from 0.96 (before, web had no animation at all because RN Web's Modal animation can stick in a
+  paused page); `SidePanel` slides in from the right on wide screens and fades on phones. The sheet's swipe
+  thresholds moved from component constants into tokens. The native scanner modal keeps the platform slide and
+  switches to none with reduced motion. `Sheet` (menu form, full screen) is unchanged.
+- **Skeleton shimmer**: one module-level clock (`makeMutable`) drives every Skeleton; it starts with the first one
+  and is cancelled when the last unmounts. The band moves with `translateX` only.
+- **Count-up** runs once per mount, the first time the value is above zero; later changes (period switch,
+  Realtime) show at once, and a change mid-count is absorbed. It still uses `requestAnimationFrame` and React
+  state because the text has to go through `src/lib/format.ts` on the JS thread.
+- **Not animated on purpose**: blur and boxShadow (cost and uneven support on web), widths and heights. The
+  SegmentedControl pill gets its width from layout (state, recomputed on resize) and only its `translateX`
+  animates, so a breakpoint change never leaves it mid-way.

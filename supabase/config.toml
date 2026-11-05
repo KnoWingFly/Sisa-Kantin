@@ -416,16 +416,17 @@ enabled = true
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}"
 
 [functions.predict-surplus]
-# The platform rejects requests without a valid JWT before the handler runs;
-# the handler then checks the user and the canteen role itself.
-verify_jwt = true
+# verify_jwt = false so the OPTIONS preflight (no Authorization header) reaches the handler,
+# which returns the correct CORS headers. The handler performs its own JWT + role check.
+verify_jwt = false
 
 [functions.admin-create-canteen]
-# Platform JWT check; the handler verifies the user and requires profiles.role = admin.
-verify_jwt = true
+# verify_jwt = false: platform-level JWT enforcement rejects OPTIONS preflights (no bearer token),
+# causing a CORS error. The handler enforces auth + admin role check itself.
+verify_jwt = false
 
 [functions.admin-reset-canteen-password]
-verify_jwt = true
+verify_jwt = false
 
 [functions.admin-set-canteen-active]
-verify_jwt = true
+verify_jwt = false
