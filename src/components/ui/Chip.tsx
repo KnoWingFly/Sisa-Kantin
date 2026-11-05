@@ -3,6 +3,7 @@ import { makeStyles } from '@/theme';
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
 import { PressableScale } from './PressableScale';
+import { SelectionFill } from './SelectionFill';
 
 type ChipProps = {
   label: string;
@@ -18,7 +19,10 @@ type ChipProps = {
   testID?: string;
 };
 
-/** Filter chip (pill, 36 high). Selected = primary fill; the label stays readable in both themes. */
+/**
+ * Filter chip (pill, 36 high). Selected = primary fill, which fades in and out instead of snapping;
+ * the label stays readable in both themes.
+ */
 export function Chip({
   label,
   selected = false,
@@ -43,11 +47,11 @@ export function Chip({
       testID={testID}
       style={({ pressed }) => [
         styles.chip,
-        selected ? styles.selected : null,
         pressed && !selected ? styles.pressed : null,
         disabled ? styles.disabled : null,
       ]}
     >
+      <SelectionFill active={selected} style={styles.selected} />
       {icon ? (
         <Icon
           name={icon}
@@ -77,7 +81,7 @@ const useStyles = makeStyles((t) => ({
     borderRadius: t.radius.pill,
     backgroundColor: t.colors.surfaceAlt,
   },
-  selected: { backgroundColor: t.colors.primary },
+  selected: { backgroundColor: t.colors.primary, borderRadius: t.radius.pill },
   pressed: { opacity: t.opacity.pressedStrong },
   disabled: { opacity: t.opacity.disabled },
 }));

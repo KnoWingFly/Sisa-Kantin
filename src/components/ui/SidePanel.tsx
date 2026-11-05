@@ -1,13 +1,15 @@
 import type { PropsWithChildren, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { makeStyles, useTheme } from '@/theme';
+import { makeStyles, motion, useTheme } from '@/theme';
 
 import { AppText } from './AppText';
 import { IconButton } from './IconButton';
-import { MODAL_ANIMATION, useOverlayStyles } from './overlayStyles';
+import { useOverlayStyles } from './overlayStyles';
+import { useOverlayTransition } from './useOverlayTransition';
 
 type SidePanelProps = PropsWithChildren<{
   visible: boolean;
@@ -24,8 +26,9 @@ type SidePanelProps = PropsWithChildren<{
 }>;
 
 /**
- * Admin form panel: slides in on the right, 480 wide, from 1024px up; a full-screen sheet below.
- * Escape (web) and the close button dismiss it.
+ * Admin form panel: slides in on the right, 480 wide, from 1024px up, over a fading scrim; a
+ * full-screen sheet below that fades in. Escape (web) and the close button dismiss it. No motion
+ * with reduced motion.
  */
 export function SidePanel({
   visible,
@@ -47,6 +50,12 @@ export function SidePanel({
   const close = () => {
     if (dismissable) onClose();
   };
+  const { rendered, progress } = useOverlayTransition(visible, motion.slow);
+  const panelWidth = theme.layout.panelWidth;
+  const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.get() }));
+  const slideStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: (1 - progress.get()) * panelWidth }],
+  }));
   const content = (
     <>
       <View style={[o.header, styles.header]}>
@@ -83,13 +92,14 @@ export function SidePanel({
   );
   return (
     <Modal
-      visible={visible}
+      visible={rendered}
       onRequestClose={close}
-      animationType={MODAL_ANIMATION}
+      animationType="none"
       transparent
       statusBarTranslucent
     >
-      <View style={[o.backdrop, wide ? o.right : null]}>
+      <View style={[styles.root, wide ? o.right : null]}>
+        <Animated.View style={[o.backdrop, styles.fill, scrimStyle]} />
         {wide ? (
           <Pressable
             style={o.press}
@@ -99,25 +109,27 @@ export function SidePanel({
           />
         ) : null}
         {wide ? (
-          <View
-            style={[styles.panel, styles.panelWide]}
+          <Animated.View
+            style={[styles.panel, styles.panelWide, slideStyle]}
             role="dialog"
             aria-modal
             aria-label={title}
             testID={testID}
           >
             {content}
-          </View>
+          </Animated.View>
         ) : (
-          <SafeAreaView
-            style={styles.panel}
-            role="dialog"
-            aria-modal
-            aria-label={title}
-            testID={testID}
-          >
-            {content}
-          </SafeAreaView>
+          <Animated.View style={[styles.panel, scrimStyle]}>
+            <SafeAreaView
+              style={styles.panel}
+              role="dialog"
+              aria-modal
+              aria-label={title}
+              testID={testID}
+            >
+              {content}
+            </SafeAreaView>
+          </Animated.View>
         )}
       </View>
     </Modal>
@@ -125,6 +137,8 @@ export function SidePanel({
 }
 
 const useStyles = makeStyles((t) => ({
+  root: { flex: 1 },
+  fill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   panel: { flex: 1, backgroundColor: t.colors.surface, width: '100%' },
   panelWide: { maxWidth: t.layout.panelWidth, ...t.floating },
   header: { padding: t.spacing.xl, paddingBottom: t.spacing.md, alignItems: 'flex-start' },

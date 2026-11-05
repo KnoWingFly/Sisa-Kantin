@@ -7,7 +7,9 @@ import { fabShadow, makeStyles, useTheme, webBlur } from '@/theme';
 
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
+import { PopOnChange } from './PopOnChange';
 import { PressableScale } from './PressableScale';
+import { SelectionFill } from './SelectionFill';
 import { Wordmark } from './Wordmark';
 
 export type NavIcons = Record<string, IconName>;
@@ -92,11 +94,18 @@ export function BottomBar(props: NavProps) {
                   />
                 </View>
               ) : (
-                <Icon
-                  name={props.icons[item.name] ?? 'circle-alert'}
-                  size="xl"
-                  color={item.focused ? 'primaryText' : 'textMuted'}
-                />
+                // The icon settles in when its tab becomes active (not on first render).
+                <PopOnChange
+                  trigger={item.focused}
+                  active={item.focused}
+                  from={theme.motion.navSettleFrom}
+                >
+                  <Icon
+                    name={props.icons[item.name] ?? 'circle-alert'}
+                    size="xl"
+                    color={item.focused ? 'primaryText' : 'textMuted'}
+                  />
+                </PopOnChange>
               )}
               <AppText
                 variant={dense ? 'captionXs' : 'labelSm'}
@@ -157,10 +166,12 @@ export function SidebarView({
             onPress={item.onPress}
             style={({ pressed }) => [
               styles.sideItem,
-              item.focused ? styles.sideItemActive : pressed ? styles.sideItemPressed : null,
+              !item.focused && pressed ? styles.sideItemPressed : null,
             ]}
             testID={item.testID}
           >
+            {/* The active soft pill fades between items instead of jumping. */}
+            <SelectionFill active={item.focused} style={styles.sideItemActive} />
             <Icon name={item.icon} color={item.focused ? 'primaryText' : 'textMuted'} />
             <AppText
               variant="bodyMedium"
@@ -255,7 +266,7 @@ const useStyles = makeStyles((t) => ({
     paddingHorizontal: t.spacing.md,
     borderRadius: t.radius.pill,
   },
-  sideItemActive: { backgroundColor: t.colors.primarySoft },
+  sideItemActive: { backgroundColor: t.colors.primarySoft, borderRadius: t.radius.pill },
   sideItemPressed: { backgroundColor: t.colors.surfaceAlt },
   sideFooter: { paddingHorizontal: t.spacing.md },
 }));

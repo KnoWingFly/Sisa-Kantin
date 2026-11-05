@@ -1,4 +1,4 @@
-import { Children, useState, type PropsWithChildren } from 'react';
+import { Children, isValidElement, useState, type PropsWithChildren } from 'react';
 import { View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 
 import { makeStyles, useTheme, type Theme } from '@/theme';
@@ -46,7 +46,12 @@ export function ResponsiveGrid({
   return (
     <View onLayout={onLayout} style={[styles.grid, { gap: gapPx }]} testID={testID}>
       {Children.toArray(children).map((child, index) => (
-        <View key={index} style={cellWidth ? { width: cellWidth } : styles.fallback}>
+        // Keyed by the child's own key (stable ids), so reordering never remounts a cell and
+        // replays its entrance.
+        <View
+          key={isValidElement(child) && child.key !== null ? child.key : index}
+          style={cellWidth ? { width: cellWidth } : styles.fallback}
+        >
           {child}
         </View>
       ))}

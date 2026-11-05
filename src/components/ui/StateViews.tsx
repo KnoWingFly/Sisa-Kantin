@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, View } from 'react-native';
 
@@ -16,11 +16,25 @@ import { Icon, type IconName } from './Icon';
 function useBusyAction(action: (() => unknown) | undefined) {
   const theme = useTheme();
   const [busy, setBusy] = useState(false);
+  // A successful retry often unmounts this view first: no timer or state update after that.
+  const mounted = useRef(true);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      if (timer.current !== null) clearTimeout(timer.current);
+    };
+  }, []);
   const run = () => {
     if (!action || busy) return;
     setBusy(true);
-    const minimum = new Promise((resolve) => setTimeout(resolve, theme.motion.minBusyMs));
-    void Promise.allSettled([Promise.resolve().then(action), minimum]).then(() => setBusy(false));
+    const minimum = new Promise((resolve) => {
+      timer.current = setTimeout(resolve, theme.motion.minBusyMs);
+    });
+    void Promise.allSettled([Promise.resolve().then(action), minimum]).then(() => {
+      if (mounted.current) setBusy(false);
+    });
   };
   return { busy, run };
 }

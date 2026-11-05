@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { StyleProp, TextStyle } from 'react-native';
+import { StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 
 import { useTheme, type ColorTokens, type TypeStyleName } from '@/theme';
 
@@ -8,17 +8,22 @@ import { useMotionEnabled } from './useMotion';
 
 type CountUpProps = {
   value: number;
-  /** Formats the shown number, e.g. formatRupiah. */
+  /** Formats the shown number with src/lib/format.ts, e.g. formatRupiah. */
   format: (value: number) => string;
   variant?: TypeStyleName;
   color?: keyof ColorTokens;
   style?: StyleProp<TextStyle>;
+  align?: 'left' | 'center' | 'right';
+  numberOfLines?: number;
+  adjustsFontSizeToFit?: boolean;
   testID?: string;
 };
 
 /**
- * A number that counts up once from 0 (DESIGN.md section 6). Screen readers always get the
- * final value; with reduced motion the final value shows at once.
+ * A number that counts up from 0 once per mount, the first time it is above zero (DESIGN.md
+ * section 6). Later changes (refetch, Realtime) show the new value at once and never restart it;
+ * a change mid-count is absorbed. Tabular numbers; screen readers always get the final value;
+ * reduced motion shows the final value at once.
  */
 export function CountUp({
   value,
@@ -26,39 +31,62 @@ export function CountUp({
   variant = 'display',
   color,
   style,
+  align,
+  numberOfLines,
+  adjustsFontSizeToFit,
   testID,
 }: CountUpProps) {
   const theme = useTheme();
   const motionEnabled = useMotionEnabled();
-  const animate = motionEnabled && value > 0;
-  const [shown, setShown] = useState(0);
-  const frame = useRef<number | null>(null);
+  const ready = value > 0;
+  const latest = useRef(value);
+  const started = useRef(false);
+  // The number being shown while counting; null when not counting.
+  const [shown, setShown] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!animate) return;
+    latest.current = value;
+  }, [value]);
+
+  useEffect(() => {
+    if (!ready || !motionEnabled || started.current) return;
+    started.current = true;
     const start = Date.now();
+    let frame = 0;
     const tick = () => {
       const progress = Math.min(1, (Date.now() - start) / theme.motion.countUpMs);
+      if (progress >= 1) {
+        setShown(null);
+        return;
+      }
       // Ease out cubic: fast start, gentle landing.
       const eased = 1 - (1 - progress) ** 3;
-      setShown(Math.round(value * eased));
-      if (progress < 1) frame.current = requestAnimationFrame(tick);
+      setShown(Math.round(latest.current * eased));
+      frame = requestAnimationFrame(tick);
     };
-    frame.current = requestAnimationFrame(tick);
+    frame = requestAnimationFrame(tick);
     return () => {
-      if (frame.current !== null) cancelAnimationFrame(frame.current);
+      cancelAnimationFrame(frame);
+      setShown(null);
     };
-  }, [value, animate, theme.motion.countUpMs]);
+  }, [ready, motionEnabled, theme.motion.countUpMs]);
 
   return (
     <AppText
       variant={variant}
       color={color}
-      style={style}
+      style={[styles.tabular, style]}
+      align={align}
+      numberOfLines={numberOfLines}
+      adjustsFontSizeToFit={adjustsFontSizeToFit}
       accessibilityLabel={format(value)}
       testID={testID}
     >
-      {format(animate ? shown : value)}
+      {format(shown ?? value)}
     </AppText>
   );
 }
+
+const styles = StyleSheet.create({
+  tabular: { fontVariant: ['tabular-nums'] },
+});

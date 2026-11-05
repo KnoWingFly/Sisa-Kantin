@@ -1,5 +1,3 @@
-import { Platform } from 'react-native';
-
 import { makeStyles, webBlur } from '@/theme';
 
 /** Scrim and positioning shared by BottomSheet, Dialog and SidePanel (modal overlays). */
@@ -17,6 +15,3 @@ export const useOverlayStyles = makeStyles((t) => ({
   header: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   footer: { flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap', gap: t.spacing.sm },
 }));
-
-/** RN Web keeps a Modal hidden until a CSS animation ends; none on web avoids a stuck dialog. */
-export const MODAL_ANIMATION = Platform.OS === 'web' ? 'none' : 'fade';

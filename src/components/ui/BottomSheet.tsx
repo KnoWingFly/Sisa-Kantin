@@ -1,4 +1,4 @@
-import { useEffect, useState, type PropsWithChildren, type ReactNode } from 'react';
+import { useEffect, type PropsWithChildren, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native';
 import {
@@ -7,15 +7,12 @@ import {
   usePanGesture,
 } from 'react-native-gesture-handler';
 import Animated, {
-  Easing,
   interpolate,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
-  withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { scheduleOnRN } from 'react-native-worklets';
 
 import { useBreakpoint } from '@/lib/useBreakpoint';
 import { makeStyles, motion, useTheme } from '@/theme';
@@ -23,7 +20,7 @@ import { makeStyles, motion, useTheme } from '@/theme';
 import { AppText } from './AppText';
 import { IconButton } from './IconButton';
 import { useOverlayStyles } from './overlayStyles';
-import { useMotionEnabled } from './useMotion';
+import { useOverlayTransition } from './useOverlayTransition';
 
 type BottomSheetProps = PropsWithChildren<{
   visible: boolean;
@@ -32,13 +29,6 @@ type BottomSheetProps = PropsWithChildren<{
   footer?: ReactNode;
   testID?: string;
 }>;
-
-/** Drag distance (px) or downward speed (px/s) that closes the sheet. */
-const CLOSE_DISTANCE = 120;
-const CLOSE_VELOCITY = 900;
-/** Used until the panel has been measured. */
-const FALLBACK_HEIGHT = 600;
-const DIALOG_SCALE_FROM = 0.96;
 
 /**
  * Phones: a sheet that slides up from the bottom; drag the handle or the title down (or tap the
@@ -60,41 +50,30 @@ export function BottomSheet({
   const insets = useSafeAreaInsets();
   const theme = useTheme();
   const centered = useBreakpoint().wide;
-  const animate = useMotionEnabled();
-  const [rendered, setRendered] = useState(visible);
-  // Mount as soon as it should show (state update during render, React's documented pattern).
-  if (visible && !rendered) setRendered(true);
-
-  const progress = useSharedValue(0);
+  const { rendered, progress } = useOverlayTransition(visible, motion.slow);
   const drag = useSharedValue(0);
-  const height = useSharedValue(FALLBACK_HEIGHT);
+  const height = useSharedValue<number>(motion.sheetFallbackHeight);
 
+  // A reopened sheet starts undragged.
   useEffect(() => {
-    if (visible) {
-      drag.set(0);
-      progress.set(
-        animate ? withTiming(1, { duration: motion.slow, easing: Easing.out(Easing.cubic) }) : 1,
-      );
-      return;
-    }
-    const finish = (finished?: boolean) => {
-      'worklet';
-      if (finished) scheduleOnRN(setRendered, false);
-    };
-    progress.set(withTiming(0, { duration: animate ? motion.base : 0 }, finish));
-  }, [visible, animate, progress, drag]);
+    if (visible) drag.set(0);
+  }, [visible, drag]);
 
   const pan = usePanGesture({
     runOnJS: true,
     enabled: !centered,
-    activeOffsetY: 8,
-    failOffsetX: [-24, 24],
+    activeOffsetY: motion.sheetDragActivate,
+    failOffsetX: [-motion.sheetDragCancelX, motion.sheetDragCancelX],
     onUpdate: (e) => {
       drag.set(Math.max(0, e.translationY));
     },
     onDeactivate: (e) => {
-      if (e.translationY > CLOSE_DISTANCE || e.velocityY > CLOSE_VELOCITY) onClose();
-      else drag.set(withSpring(0, { damping: 20, stiffness: 220 }));
+      // Velocity-based dismiss; otherwise snap back.
+      if (e.translationY > motion.sheetCloseDistance || e.velocityY > motion.sheetCloseVelocity) {
+        onClose();
+      } else {
+        drag.set(withSpring(0, motion.snapSpring));
+      }
     },
   });
 
@@ -106,7 +85,7 @@ export function BottomSheet({
   }));
   const dialogStyle = useAnimatedStyle(() => ({
     opacity: progress.get(),
-    transform: [{ scale: interpolate(progress.get(), [0, 1], [DIALOG_SCALE_FROM, 1]) }],
+    transform: [{ scale: interpolate(progress.get(), [0, 1], [motion.modalScaleFrom, 1]) }],
   }));
 
   function measure(e: LayoutChangeEvent) {

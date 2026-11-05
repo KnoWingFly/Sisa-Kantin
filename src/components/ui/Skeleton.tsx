@@ -1,14 +1,24 @@
 import { useEffect } from 'react';
-import { View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  StyleSheet,
+  View,
+  type DimensionValue,
+  type LayoutChangeEvent,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
   cancelAnimation,
+  Easing,
+  makeMutable,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
 
-import { makeStyles, useTheme } from '@/theme';
+import { makeStyles, motion, useTheme } from '@/theme';
 
 import { useMotionEnabled } from './useMotion';
 
@@ -19,29 +29,79 @@ type SkeletonProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** Loading placeholder with a soft pulse (static with reduced motion). Hidden from screen readers. */
+/**
+ * One shimmer clock (0 to 1, repeating) shared by every Skeleton on screen, so a loading list runs
+ * one animation, not one per block. It starts with the first shimmering Skeleton and is cancelled
+ * when the last one unmounts.
+ */
+const shimmerClock = makeMutable(0);
+let shimmerUsers = 0;
+
+function useShimmerClock(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) return;
+    shimmerUsers += 1;
+    if (shimmerUsers === 1) {
+      shimmerClock.set(0);
+      shimmerClock.set(
+        withRepeat(withTiming(1, { duration: motion.shimmerMs, easing: Easing.linear }), -1),
+      );
+    }
+    return () => {
+      shimmerUsers -= 1;
+      if (shimmerUsers === 0) cancelAnimation(shimmerClock);
+    };
+  }, [enabled]);
+}
+
+/**
+ * Loading placeholder with a highlight sweeping across it (DESIGN.md section 6). Static with
+ * reduced motion. Hidden from screen readers.
+ */
 export function Skeleton({ width = '100%', height, radius = 'sm', style }: SkeletonProps) {
   const styles = useStyles();
   const theme = useTheme();
   const motionEnabled = useMotionEnabled();
-  const pulse = useSharedValue(1);
-  useEffect(() => {
-    if (!motionEnabled) return;
-    pulse.set(withRepeat(withTiming(0.55, { duration: theme.motion.slow * 3 }), -1, true));
-    return () => cancelAnimation(pulse);
-  }, [motionEnabled, pulse, theme.motion.slow]);
-  const animated = useAnimatedStyle(() => ({ opacity: pulse.get() }));
+  useShimmerClock(motionEnabled);
+  const blockWidth = useSharedValue(0);
+  const onLayout = (event: LayoutChangeEvent) => blockWidth.set(event.nativeEvent.layout.width);
+
+  const band = theme.motion.shimmerBand;
+  const sweep = useAnimatedStyle(() => {
+    const w = blockWidth.get();
+    const bandWidth = w * band;
+    return {
+      // Hidden until measured, so the band never sits still at the left edge.
+      opacity: w > 0 ? 1 : 0,
+      transform: [{ translateX: -bandWidth + shimmerClock.get() * (w + bandWidth) }],
+    };
+  });
+
   return (
-    <Animated.View
+    <View
       aria-hidden
       importantForAccessibility="no-hide-descendants"
+      onLayout={motionEnabled ? onLayout : undefined}
       style={[
         styles.block,
         { width, height: height ?? theme.spacing.lg, borderRadius: theme.radius[radius] },
-        animated,
         style,
       ]}
-    />
+    >
+      {motionEnabled ? (
+        <Animated.View
+          style={[styles.band, { width: `${band * 100}%` }, sweep]}
+          pointerEvents="none"
+        >
+          <LinearGradient
+            colors={[theme.colors.shimmerEdge, theme.colors.shimmer, theme.colors.shimmerEdge]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={StyleSheet.absoluteFill}
+          />
+        </Animated.View>
+      ) : null}
+    </View>
   );
 }
 
@@ -60,7 +120,8 @@ export function SkeletonCard() {
 }
 
 const useStyles = makeStyles((t) => ({
-  block: { backgroundColor: t.colors.surfaceAlt },
+  block: { backgroundColor: t.colors.surfaceAlt, overflow: 'hidden' },
+  band: { position: 'absolute', top: 0, bottom: 0, left: 0 },
   card: {
     gap: t.spacing.sm,
     padding: t.spacing.md,

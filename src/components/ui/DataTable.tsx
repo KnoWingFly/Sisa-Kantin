@@ -4,6 +4,7 @@ import { View, useWindowDimensions } from 'react-native';
 import { makeStyles, useTheme } from '@/theme';
 
 import { AppText } from './AppText';
+import { FadeRise } from './FadeRise';
 import { PressableScale } from './PressableScale';
 
 export type DataColumn<T> = {
@@ -97,32 +98,35 @@ export function DataTable<T>({
             ))}
           </View>
         );
-        return onRowPress ? (
-          <PressableScale
-            key={rowKey(row)}
-            accessibilityRole="button"
-            accessibilityLabel={rowLabel?.(row)}
-            onPress={() => onRowPress(row)}
-            style={[
-              styles.item,
-              index % 2 === 0 ? styles.striped : null,
-              dimmed ? styles.dimmed : null,
-            ]}
-          >
-            {cells}
-          </PressableScale>
-        ) : (
-          <View
-            key={rowKey(row)}
-            style={[
-              styles.item,
-              index % 2 === 0 ? styles.striped : null,
-              dimmed ? styles.dimmed : null,
-            ]}
-            role="row"
-          >
-            {cells}
-          </View>
+        // Entrance once per row (keyed by its id; first 6 rows only, see FadeRise).
+        return (
+          <FadeRise key={rowKey(row)} index={index}>
+            {onRowPress ? (
+              <PressableScale
+                accessibilityRole="button"
+                accessibilityLabel={rowLabel?.(row)}
+                onPress={() => onRowPress(row)}
+                style={[
+                  styles.item,
+                  index % 2 === 0 ? styles.striped : null,
+                  dimmed ? styles.dimmed : null,
+                ]}
+              >
+                {cells}
+              </PressableScale>
+            ) : (
+              <View
+                style={[
+                  styles.item,
+                  index % 2 === 0 ? styles.striped : null,
+                  dimmed ? styles.dimmed : null,
+                ]}
+                role="row"
+              >
+                {cells}
+              </View>
+            )}
+          </FadeRise>
         );
       })}
     </View>
