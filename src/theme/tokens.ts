@@ -62,6 +62,8 @@ export type ColorTokens = {
   dockBorder: string;
   /** Skeleton shimmer highlight. */
   shimmer: string;
+  /** The shimmer highlight at zero opacity (gradient edges; avoids grey fringes on iOS). */
+  shimmerEdge: string;
   /** QR code tile: dark modules on white in BOTH themes so it scans in dark mode. */
   qrInk: string;
   qrPaper: string;
@@ -121,6 +123,7 @@ export const lightColors: ColorTokens = {
   dock: 'rgba(244, 247, 254, 0.92)',
   dockBorder: 'rgba(13, 27, 54, 0.04)',
   shimmer: 'rgba(255, 255, 255, 0.65)',
+  shimmerEdge: 'rgba(255, 255, 255, 0)',
 };
 
 export const darkColors: ColorTokens = {
@@ -159,6 +162,7 @@ export const darkColors: ColorTokens = {
   dock: 'rgba(17, 19, 23, 0.92)',
   dockBorder: '#2A2D35',
   shimmer: 'rgba(255, 255, 255, 0.08)',
+  shimmerEdge: 'rgba(255, 255, 255, 0)',
 };
 
 /** Spacing scale in px: 8px rhythm, 4px only inside badges and icon gaps (DESIGN.md section 4). */
@@ -190,6 +194,8 @@ export const radius = {
 } as const;
 
 export const layout = {
+  /** Stacking order for content that floats over its siblings (toasts). */
+  floatLayer: 10,
   /** Shared student, canteen and admin page cap on large screens. */
   maxContentWidth: 1440,
   /** Forms and reading screens use a narrower column inside the content area. */
@@ -327,23 +333,7 @@ export const opacity = {
   faint: 0.4,
 } as const;
 
-export const motion = {
-  fast: 120,
-  base: 200,
-  slow: 320,
-  pressScale: 0.98,
-  /** Brief emphasis when a live number changes (stock). */
-  pulseScale: 1.2,
-  /** Heart toggle: pop when saved, short dip when removed. */
-  heartPopScale: 1.3,
-  heartDipScale: 0.85,
-  entranceRise: 8,
-  staggerMs: 40,
-  staggerMax: 6,
-  countUpMs: 900,
-  /** Reload / retry buttons keep their spinner at least this long so it is noticed. */
-  minBusyMs: 700,
-} as const;
+export { motion } from './motion';
 
 /** Loaded font files, keyed by weight. Names must match the keys given to useFonts. */
 export const fontFiles = {

@@ -28,7 +28,8 @@
 //  SavingsCallout  normalPrice, discountPrice, quantity?: "Hemat Rp X (Y%)"
 //  CountdownPill   deadline (ISO), overlay: urgency styling under 30 minutes; countdownUrgency(left)
 //  PhotoThumb   path, label, category, variant (thumb|card|hero), wide: signed-URL photo or category-icon tile
-//  CountUp, FadeIn(index), PressableScale: motion helpers (reduced motion respected)
+//  CountUp, FadeRise(index), FadeSwap(swapKey), PressableScale, SelectionFill(active), CheckSuccess(size),
+//  PopOnChange(trigger): motion helpers (reduced motion respected; tokens in src/theme/motion.ts)
 // LAYOUT / NAVIGATION
 //  ResponsiveGrid minItemWidth, maxColumns, gap: equal columns that follow the available width (1 on phones)
 //  Screen       scroll, width (wide|form|auth), padded (false = full bleed), safeTop, footer (sticky dock), refreshing, onRefresh, onEndReached (infinite lists)
@@ -55,12 +56,14 @@ export { Card } from './Card';
 export { categoryIcon } from './categoryIcon';
 export { Chip } from './Chip';
 export { CODE_LENGTH, CodeInput, normalizeCode } from './CodeInput';
+export { CheckSuccess } from './CheckSuccess';
 export { CountUp } from './CountUp';
 export { ConsumeByChip } from './ConsumeByChip';
 export { CountdownPill, countdownUrgency, type CountdownUrgency } from './CountdownPill';
 export { DataTable, type DataColumn } from './DataTable';
 export { Dialog } from './Dialog';
-export { FadeIn } from './FadeIn';
+export { FadeRise } from './FadeRise';
+export { FadeSwap } from './FadeSwap';
 export { FloatingSummaryCard } from './FloatingSummaryCard';
 export { HeroCard } from './HeroCard';
 export { Icon, type IconName } from './Icon';
@@ -69,6 +72,7 @@ export { ListingCard, type ListingCardProps } from './ListingCard';
 export { MetricRow, type Metric } from './MetricRow';
 export { BottomBar, Sidebar, SidebarView, TabBar, type NavIcons, type SideItem } from './NavBars';
 export { PhotoThumb } from './PhotoThumb';
+export { PopOnChange } from './PopOnChange';
 export { PressableScale } from './PressableScale';
 export { PriceTag } from './PriceTag';
 export { QuickAction } from './QuickAction';
@@ -80,6 +84,7 @@ export { ScreenHeader } from './ScreenHeader';
 export { SegmentedControl, type SegmentOption } from './SegmentedControl';
 export { Sheet } from './Sheet';
 export { SidePanel } from './SidePanel';
+export { SelectionFill } from './SelectionFill';
 export { Skeleton, SkeletonCard } from './Skeleton';
 export { EmptyState, ErrorState, Loading, SLOW_AFTER_MS } from './StateViews';
 export { StatTile } from './StatTile';
@@ -91,5 +96,5 @@ export { TextField } from './TextField';
 export { TicketCard } from './TicketCard';
 export { Title } from './Title';
 export { Toast, type ToastTone } from './Toast';
-export { useMotionEnabled } from './useMotion';
+export { easeOut, useMotionEnabled, useReducedMotion } from './useMotion';
 export { Wordmark } from './Wordmark';

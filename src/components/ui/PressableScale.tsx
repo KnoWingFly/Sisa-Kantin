@@ -3,7 +3,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 
 import { useTheme } from '@/theme';
 
-import { useMotionEnabled } from './useMotion';
+import { easeOut, useMotionEnabled } from './useMotion';
 
 type PressableScaleProps = PressableProps & {
   /** Layout style for the animated wrapper (flex, alignSelf, width). */
@@ -12,7 +12,8 @@ type PressableScaleProps = PressableProps & {
 
 /**
  * Pressable that scales to 0.98 while pressed (skipped with reduced motion). The scale lives on a
- * wrapper so the Pressable keeps normal style functions and its own focus outline.
+ * wrapper so the Pressable keeps normal style functions and its own focus outline. Press feedback
+ * never delays the press itself.
  */
 export function PressableScale({
   containerStyle,
@@ -33,12 +34,14 @@ export function PressableScale({
         disabled={disabled}
         onPressIn={(event) => {
           if (motionEnabled && !disabled) {
-            scale.set(withTiming(theme.motion.pressScale, { duration: theme.motion.fast }));
+            scale.set(
+              withTiming(theme.motion.pressScale, { duration: theme.motion.fast, easing: easeOut }),
+            );
           }
           onPressIn?.(event);
         }}
         onPressOut={(event) => {
-          scale.set(withTiming(1, { duration: theme.motion.fast }));
+          scale.set(withTiming(1, { duration: theme.motion.fast, easing: easeOut }));
           onPressOut?.(event);
         }}
       />

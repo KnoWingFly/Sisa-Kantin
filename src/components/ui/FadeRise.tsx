@@ -1,8 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type { PropsWithChildren } from 'react';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
-  Easing,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -11,60 +10,43 @@ import Animated, {
 
 import { useTheme } from '@/theme';
 
-import { useMotionEnabled } from './useMotion';
+import { easeOut, useMotionEnabled } from './useMotion';
 
-type FadeInProps = PropsWithChildren<{
-  /** Position in a list; only the first few items are staggered. */
+type FadeRiseProps = PropsWithChildren<{
+  /** Position in the list when it first mounted; only the first `motion.staggerMax` items animate. */
   index?: number;
   style?: StyleProp<ViewStyle>;
 }>;
 
-/** List entrance: fade plus an 8px rise, staggered 40ms, at most 6 items. No movement with reduced motion. */
-export function FadeIn({ index = 0, style, children }: FadeInProps) {
+/**
+ * List entrance (DESIGN.md section 6): fade plus an 8px rise, staggered 40ms, first 6 items only.
+ * Runs once per mount: key it by a stable id so re-renders, Realtime updates, reordering and
+ * breakpoint changes never replay it. Items past the first 6 (pagination) and reduced motion get
+ * no animation. Children are tappable at once; the entrance never blocks input.
+ */
+export function FadeRise({ index = 0, style, children }: FadeRiseProps) {
   const theme = useTheme();
   const motionEnabled = useMotionEnabled();
-  const step = Math.min(index, theme.motion.staggerMax - 1);
-
-  const opacity = useSharedValue(motionEnabled ? 0 : 1);
-  const translateY = useSharedValue(motionEnabled ? theme.motion.entranceRise : 0);
+  // Decided on the first render only, so later index changes (sorting) cannot restart it.
+  const [{ animate, delay }] = useState(() => ({
+    animate: motionEnabled && index < theme.motion.staggerMax,
+    delay: index * theme.motion.staggerMs,
+  }));
+  const progress = useSharedValue(animate ? 0 : 1);
 
   useEffect(() => {
-    if (!motionEnabled) {
-      opacity.set(1);
-      translateY.set(0);
-      return;
-    }
-    const delay = step * theme.motion.staggerMs;
-    opacity.set(
-      withDelay(
-        delay,
-        withTiming(1, {
-          duration: theme.motion.slow,
-          easing: Easing.out(Easing.cubic),
-        }),
-      ),
-    );
-    translateY.set(
-      withDelay(
-        delay,
-        withTiming(0, {
-          duration: theme.motion.slow,
-          easing: Easing.out(Easing.cubic),
-        }),
-      ),
-    );
-  }, [motionEnabled, step, theme.motion.slow, theme.motion.staggerMs, opacity, translateY]);
+    if (!animate) return;
+    progress.set(withDelay(delay, withTiming(1, { duration: theme.motion.slow, easing: easeOut })));
+    // Unmounting mid-entrance leaves nothing running: Reanimated drops the animation with the view.
+  }, [animate, delay, progress, theme.motion.slow]);
 
+  const rise = theme.motion.entranceRise;
   const animatedStyle = useAnimatedStyle(() => ({
-    opacity: opacity.get(),
-    transform: [{ translateY: translateY.get() }],
+    opacity: progress.get(),
+    transform: [{ translateY: (1 - progress.get()) * rise }],
   }));
 
-  return (
-    <Animated.View style={[styles.root, style, animatedStyle]}>
-      {children}
-    </Animated.View>
-  );
+  return <Animated.View style={[styles.root, style, animatedStyle]}>{children}</Animated.View>;
 }
 
 const styles = StyleSheet.create({
