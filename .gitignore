@@ -45,3 +45,9 @@ design-shots/
 npm-debug.*
 .DS_Store
 design/stitch_sisa_kantin*
+
+# Design artifacts & agent skills
+design/
+skills-lock.json
+.agents/
+.mcp.json
