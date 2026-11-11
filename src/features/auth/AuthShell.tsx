@@ -1,163 +1,269 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import type { PropsWithChildren } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText, Icon, Screen } from '@/components';
+import { AppText, FadeRise, FloatingSummaryCard, Icon, Screen, Wordmark } from '@/components';
 import { LanguageToggle } from '@/features/settings/LanguageToggle';
 import { setAppLanguage } from '@/i18n';
 import { useBreakpoint } from '@/lib/useBreakpoint';
 import { useDocumentTitle } from '@/lib/useDocumentTitle';
 import { makeStyles, useTheme } from '@/theme';
 
-type AuthShellProps = PropsWithChildren<{ title: string; subtitle?: string }>;
+import { AuthArt } from './AuthArt';
+import { SwapRise } from './AuthMotion';
+
+type AuthShellProps = PropsWithChildren<{
+  title: string;
+  subtitle?: string;
+  /** Masuk / Daftar switch, rendered under the heading on the combined auth screen. */
+  switcher?: ReactNode;
+}>;
 
 /**
- * Masuk and Daftar frame, shared by every role (DESIGN.md section 11): a gradient top with the
- * brand mark, wordmark and tagline, and a rounded sheet that carries the form. Capped to the auth
- * column width on wide screens.
+ * Masuk and Daftar frame, shared by every role and every auth screen (DESIGN.md section 11).
+ * Under 1024px: a navy-to-blue hero with the wordmark, language pill, tagline and plate art, then
+ * one floating form card overlapping it. From 1024px: a 44/56 split, with the brand panel on the
+ * left and a 440px form card on the right. The same frame carries password reset and confirmation
+ * screens without a switcher.
  */
-export function AuthShell({ title, subtitle, children }: AuthShellProps) {
-  const { t } = useTranslation();
+export function AuthShell({ title, subtitle, switcher, children }: AuthShellProps) {
+  const { t, i18n } = useTranslation();
+  const language = i18n.language;
   const styles = useStyles();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { wide } = useBreakpoint();
-  const split = wide;
+  const { breakpoint } = useBreakpoint();
+  const split = breakpoint === 'desktop';
   useDocumentTitle(title);
-  const brand = (
-    <>
-      <View style={styles.badgeOuter} accessible accessibilityLabel={t('common.brand')}>
-        <View style={styles.badgeInner}>
-          <Icon name="leaf" size="xl" color="primary" />
-        </View>
+
+  const points: { icon: 'search' | 'clock' | 'ticket'; label: string }[] = [
+    { icon: 'search', label: t('auth.panelPointFind') },
+    { icon: 'clock', label: t('auth.panelPointReserve') },
+    { icon: 'ticket', label: t('auth.panelPointPickup') },
+  ];
+
+  const brandRow = (
+    <View style={styles.brandRow}>
+      <Wordmark onHero />
+      <View style={styles.language}>
+        <LanguageToggle onChange={(language) => void setAppLanguage(language)} short tone="hero" />
       </View>
-      <AppText variant="metricLg" color="onHero" align="center" style={styles.brand}>
-        {t('common.brand')}
-      </AppText>
-      <AppText variant="labelMd" color="onHeroMuted" align="center">
-        {t('auth.tagline')}
-      </AppText>
-    </>
+    </View>
   );
+
   const form = (
     <>
       <View style={styles.heading}>
-        <AppText variant="titleLg" role="heading" aria-level={1}>
-          {title}
-        </AppText>
-        {subtitle ? (
-          <AppText variant="labelMd" color="textMuted">
-            {subtitle}
+        <SwapRise swapKey={title}>
+          <AppText aria-level={1} role="heading" variant="metricLg">
+            {title}
           </AppText>
+        </SwapRise>
+        {subtitle ? (
+          <SwapRise delayMs={theme.motion.authCopyStaggerMs} swapKey={subtitle}>
+            <AppText color="textMuted" variant="labelMd">
+              {subtitle}
+            </AppText>
+          </SwapRise>
         ) : null}
       </View>
-      {children}
-      <LanguageToggle onChange={(language) => void setAppLanguage(language)} />
+      {switcher ? <View style={styles.switcher}>{switcher}</View> : null}
+      <View style={styles.body}>{children}</View>
     </>
   );
+
   if (split) {
-    // Desktop: brand panel on the left, the form on the right.
     return (
-      <Screen padded={false} safeTop={false} contain={false}>
+      <Screen contain={false} padded={false} safeTop={false}>
         <View style={styles.splitRow}>
           <LinearGradient
             colors={[theme.colors.heroFrom, theme.colors.heroTo]}
-            start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
+            start={{ x: 0, y: 0 }}
             style={styles.splitBrand}
           >
-            {brand}
+            <AuthArt reactionKey={language} style={styles.splitArt} />
+            {brandRow}
+            <FadeRise index={0} style={styles.splitCopy}>
+              <SwapRise swapKey={language}>
+                <AppText color="onHero" variant="metricXl">
+                  {t('auth.tagline')}
+                </AppText>
+              </SwapRise>
+              <SwapRise delayMs={theme.motion.authCopyStaggerMs} swapKey={language}>
+                <AppText color="onHeroMuted" style={styles.lead} variant="body">
+                  {t('auth.panelBody')}
+                </AppText>
+              </SwapRise>
+              <View style={styles.points}>
+                {points.map((point, index) => (
+                  <SwapRise
+                    delayMs={theme.motion.authCopyStaggerMs * (2 + index)}
+                    key={point.icon}
+                    swapKey={language}
+                  >
+                    <View style={styles.point}>
+                      <View style={styles.pointIcon}>
+                        <Icon color="onHero" name={point.icon} size="md" />
+                      </View>
+                      <AppText color="onHeroMuted" style={styles.pointLabel} variant="labelMd">
+                        {point.label}
+                      </AppText>
+                    </View>
+                  </SwapRise>
+                ))}
+              </View>
+            </FadeRise>
           </LinearGradient>
           <View style={styles.splitForm}>
-            <View style={styles.splitFormColumn}>{form}</View>
+            <FloatingSummaryCard style={[styles.card, styles.splitCard]}>
+              {form}
+            </FloatingSummaryCard>
           </View>
         </View>
       </Screen>
     );
   }
+
   return (
-    <Screen padded={false} safeTop={false}>
+    <Screen contain={false} padded={false} safeTop={false}>
       <View style={styles.page}>
-        <View style={styles.column}>
-          <LinearGradient
-            colors={[theme.colors.heroFrom, theme.colors.heroTo]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 0, y: 1 }}
-            style={[styles.top, { paddingTop: insets.top + theme.spacing.xxxl }]}
-          >
-            {brand}
-          </LinearGradient>
-          <View style={styles.sheet}>
-            <View style={styles.sheetInner}>{form}</View>
-          </View>
-        </View>
+        <LinearGradient
+          colors={[theme.colors.heroFrom, theme.colors.heroTo]}
+          end={{ x: 0, y: 1 }}
+          start={{ x: 0, y: 0 }}
+          style={[styles.hero, { paddingTop: insets.top + theme.spacing.lg }]}
+        >
+          <AuthArt reactionKey={language} style={styles.heroArt} />
+          {brandRow}
+          <FadeRise index={0} style={styles.heroCopy}>
+            <SwapRise swapKey={language}>
+              <AppText color="onHero" variant="metricLg">
+                {t('auth.tagline')}
+              </AppText>
+            </SwapRise>
+            <SwapRise delayMs={theme.motion.authCopyStaggerMs} swapKey={language}>
+              <AppText color="onHeroMuted" style={styles.lead} variant="body">
+                {t('auth.panelBody')}
+              </AppText>
+            </SwapRise>
+          </FadeRise>
+        </LinearGradient>
+        <FadeRise index={1} style={styles.cardRow}>
+          <FloatingSummaryCard style={styles.card}>{form}</FloatingSummaryCard>
+        </FadeRise>
+        <View style={{ height: insets.bottom + theme.spacing.xxl }} />
       </View>
     </Screen>
   );
 }
 
 const useStyles = makeStyles((t) => ({
-  splitRow: { flexGrow: 1, flexDirection: 'row', minHeight: '100%', width: '100%' },
-  splitBrand: {
-    flex: 1,
+  // Phone and tablet: hero over the form card.
+  page: {
+    flexGrow: 1,
+    width: '100%',
+    backgroundColor: t.colors.bg,
+  },
+  hero: {
+    position: 'relative',
+    overflow: 'hidden',
+    width: '100%',
+    paddingHorizontal: t.layout.gutter,
+    paddingBottom: t.spacing.huge,
+  },
+  heroArt: {
+    position: 'absolute',
+    right: -t.layout.authArtBleed,
+    top: -t.spacing.sm,
+    width: t.layout.authHeroArtSize,
+    height: t.layout.authHeroArtSize,
+    zIndex: 1,
+  },
+  brandRow: {
+    position: 'relative',
+    zIndex: 3,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: t.spacing.xs,
+    justifyContent: 'space-between',
+    gap: t.spacing.md,
+  },
+  language: { width: t.layout.authLanguageWidth },
+  heroCopy: {
+    position: 'relative',
+    zIndex: 2,
+    maxWidth: t.layout.authHeroCopyWidth,
+    marginTop: t.spacing.xxl,
+    gap: t.spacing.sm,
+  },
+  lead: { maxWidth: t.layout.authPanelCopyWidth },
+  cardRow: {
+    width: '100%',
+    alignItems: 'center',
+    marginTop: -t.spacing.xxl,
+    paddingHorizontal: t.layout.gutter,
+    zIndex: 2,
+  },
+  card: {
+    width: '100%',
+    maxWidth: t.layout.authCardWidth,
+    gap: t.spacing.xl,
+    padding: t.spacing.xl,
+  },
+
+  // Desktop: 44/56 brand panel and form pane.
+  splitRow: {
+    flexGrow: 1,
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    minHeight: '100%',
+    width: '100%',
+  },
+  splitBrand: {
+    flex: t.layout.authBrandShare,
+    position: 'relative',
+    overflow: 'hidden',
     padding: t.spacing.xxxl,
   },
+  splitArt: {
+    position: 'absolute',
+    right: -t.layout.authArtBleed,
+    bottom: -t.spacing.huge,
+    width: t.layout.authPanelArtSize,
+    height: t.layout.authPanelArtSize,
+    zIndex: 1,
+  },
+  splitCopy: {
+    position: 'relative',
+    zIndex: 2,
+    maxWidth: t.layout.authPanelCopyWidth,
+    marginTop: 'auto',
+    marginBottom: 'auto',
+    gap: t.spacing.sm,
+  },
+  points: { marginTop: t.spacing.xxl, gap: t.spacing.md },
+  point: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
+  pointIcon: {
+    width: t.layout.chipHeight,
+    height: t.layout.chipHeight,
+    borderRadius: t.radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: t.colors.heroTile,
+  },
+  pointLabel: { flex: 1 },
   splitForm: {
-    flex: 1,
+    flex: t.layout.authFormShare,
     alignItems: 'center',
     justifyContent: 'center',
     padding: t.spacing.xxxl,
     backgroundColor: t.colors.bg,
   },
-  splitFormColumn: { width: '100%', maxWidth: t.layout.authFormWidth, gap: t.spacing.lg },
-  page: { flexGrow: 1, width: '100%', alignItems: 'center', backgroundColor: t.colors.bg },
-  column: { flexGrow: 1, width: '100%' },
-  top: {
-    width: '100%',
-    alignItems: 'center',
-    gap: t.spacing.xs,
-    paddingBottom: t.spacing.huge,
-    paddingHorizontal: t.layout.gutter,
-  },
-  badgeOuter: {
-    width: t.layout.authBadge,
-    height: t.layout.authBadge,
-    borderRadius: t.radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: t.colors.scrim,
-    marginBottom: t.spacing.sm,
-  },
-  badgeInner: {
-    width: t.layout.authBadge - t.spacing.md,
-    height: t.layout.authBadge - t.spacing.md,
-    borderRadius: t.radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: t.colors.onHero,
-  },
-  brand: { fontWeight: t.type.metricXl.fontWeight },
-  sheet: {
-    flexGrow: 1,
-    width: '100%',
-    marginTop: -t.spacing.xl,
-    padding: t.layout.gutter,
-    paddingTop: t.spacing.xxl,
-    paddingBottom: t.spacing.xxxl,
-    backgroundColor: t.colors.surface,
-    borderTopLeftRadius: t.radius.sheet,
-    borderTopRightRadius: t.radius.sheet,
-    alignItems: 'center',
-  },
-  sheetInner: {
-    width: '100%',
-    maxWidth: t.layout.maxAuthWidth,
-    gap: t.spacing.lg,
-  },
+  splitCard: { gap: t.spacing.xl, padding: t.spacing.xxl },
+
   heading: { gap: t.spacing.xs },
+  switcher: { width: '100%' },
+  body: { width: '100%' },
 }));

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, View, type TextInputInstance } from 'react-native';
 
-import { AppText, Button, Loading, TextField } from '@/components';
+import { AppText, Button, LabelInput, Loading } from '@/components';
 import { takeAuthHash } from '@/config/web';
 import { NEW_PASSWORD_MIN } from '@/features/settings/ChangePasswordSheet';
 import { supabase } from '@/lib/supabase';
@@ -103,25 +103,25 @@ export function ResetPasswordScreen() {
           </AppText>
         ) : (
           <>
-            <TextField
+            <LabelInput
               label={t('settings.newPassword')}
               value={password}
               onChangeText={setPassword}
               placeholder={t('settings.newPasswordPlaceholder')}
-              secureTextEntry
+              secure
               autoComplete="new-password"
               returnKeyType="next"
               onSubmitEditing={() => confirmRef.current?.focus()}
               helper={t('settings.passwordHint')}
               testID="reset-password"
             />
-            <TextField
+            <LabelInput
               ref={confirmRef}
               label={t('settings.confirmPassword')}
               value={confirm}
               onChangeText={setConfirm}
               placeholder={t('settings.confirmPasswordPlaceholder')}
-              secureTextEntry
+              secure
               autoComplete="new-password"
               returnKeyType="go"
               onSubmitEditing={() => void save()}

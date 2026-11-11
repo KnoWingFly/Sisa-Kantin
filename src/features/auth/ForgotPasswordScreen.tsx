@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { z } from 'zod';
 
-import { AppText, Button, TextField } from '@/components';
+import { AppText, Button, LabelInput } from '@/components';
 import { webRouteUrl } from '@/config/web';
 import { supabase } from '@/lib/supabase';
 import { makeStyles } from '@/theme';
@@ -61,9 +61,8 @@ export function ForgotPasswordScreen() {
           </AppText>
         ) : (
           <>
-            <TextField
+            <LabelInput
               label={t('auth.email')}
-              leftIcon="mail"
               value={email}
               onChangeText={setEmail}
               placeholder={t('auth.placeholders.email')}

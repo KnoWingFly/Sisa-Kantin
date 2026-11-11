@@ -9,22 +9,58 @@ describe('signUpSchema', () => {
       displayName: '  Budi ',
       email: ' budi@example.com ',
       password: 'longenough',
+      confirmPassword: 'longenough',
     });
     expect(parsed).toEqual({
       displayName: 'Budi',
       email: 'budi@example.com',
       password: 'longenough',
+      confirmPassword: 'longenough',
     });
   });
 
   it('returns i18n keys for each invalid field', () => {
-    const result = signUpSchema.safeParse({ displayName: ' ', email: 'nope', password: 'short' });
+    const result = signUpSchema.safeParse({
+      displayName: ' ',
+      email: 'nope',
+      password: 'short',
+      confirmPassword: '',
+    });
     expect(result.success).toBe(false);
     if (result.success) return;
     expect(authFieldErrors(result.error)).toEqual({
       displayName: 'auth.validation.displayNameRequired',
       email: 'auth.validation.emailInvalid',
       password: 'auth.validation.passwordMin',
+      confirmPassword: 'auth.validation.confirmPasswordRequired',
+    });
+  });
+
+  it('requires the password to be repeated', () => {
+    const result = signUpSchema.safeParse({
+      displayName: 'Budi',
+      email: 'a@b.co',
+      password: 'longenough',
+      confirmPassword: '',
+    });
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(authFieldErrors(result.error)).toEqual({
+      confirmPassword: 'auth.validation.confirmPasswordRequired',
+    });
+  });
+
+  it('rejects a confirmation that does not match the password', () => {
+    const result = signUpSchema.safeParse({
+      displayName: 'Budi',
+      email: 'a@b.co',
+      password: 'longenough',
+      confirmPassword: 'different',
+    });
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(authFieldErrors(result.error)).toEqual({
+      confirmPassword: 'auth.validation.passwordMismatch',
     });
   });
 
@@ -33,6 +69,7 @@ describe('signUpSchema', () => {
       displayName: 'x'.repeat(81),
       email: 'a@b.co',
       password: 'longenough',
+      confirmPassword: 'longenough',
     });
     expect(result.success).toBe(false);
     if (result.success) return;
