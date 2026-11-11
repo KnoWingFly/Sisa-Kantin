@@ -23,8 +23,6 @@ type HiddenDef = { name: string; title: string; parent: string };
 type AppTabsProps = {
   tabs: TabDef[];
   hidden?: HiddenDef[];
-  /** Route name rendered as the raised circular center button (canteen "Kode"). */
-  fab?: string;
   /** 'admin' swaps the bottom bar for a 240px sidebar from 1024px up; 'column' is always a bottom bar. */
   mode?: 'column' | 'admin';
 };
@@ -35,7 +33,7 @@ type AppTabsProps = {
  * from 1024px, bottom bar below. The web document title follows the
  * focused tab.
  */
-export function AppTabs({ tabs, hidden = [], fab, mode = 'column' }: AppTabsProps) {
+export function AppTabs({ tabs, hidden = [], mode = 'column' }: AppTabsProps) {
   const { t } = useTranslation();
   const theme = useTheme();
   const { breakpoint } = useBreakpoint();
@@ -56,7 +54,7 @@ export function AppTabs({ tabs, hidden = [], fab, mode = 'column' }: AppTabsProp
             footer={<AdminChip />}
           />
         ) : desktop ? null : (
-          <BottomBar {...props} icons={icons} parents={parents} fab={fab} />
+          <BottomBar {...props} icons={icons} parents={parents} />
         )
       }
       backBehavior="history"
@@ -64,7 +62,12 @@ export function AppTabs({ tabs, hidden = [], fab, mode = 'column' }: AppTabsProp
         tabBarPosition: sidebar ? 'left' : 'bottom',
         // Screens render their own header, so the navigator header is hidden.
         headerShown: false,
-        tabBarStyle: { backgroundColor: theme.colors.bg },
+        // The bottom dock floats on the screen background; no stock bar surface or top edge.
+        tabBarStyle: {
+          backgroundColor: theme.colors.bg,
+          borderTopWidth: 0,
+          elevation: 0,
+        },
         sceneStyle: { backgroundColor: theme.colors.bg },
       }}
       screenListeners={({ route }) => ({
@@ -88,4 +91,3 @@ export function AppTabs({ tabs, hidden = [], fab, mode = 'column' }: AppTabsProp
 
 /** Admin identity at the bottom of the sidebar. */
 const AdminChip = AccountChip;
-

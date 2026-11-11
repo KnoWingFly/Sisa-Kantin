@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Image } from 'expo-image';
 import { SplashScreen, Stack, ThemeProvider as NavThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -9,12 +10,17 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Button, EmptyState, ErrorState, Loading, OfflineBanner, Screen } from '@/components';
 import { getRouteAccess } from '@/features/auth/guards';
 import { SessionProvider, useSession } from '@/features/auth/SessionProvider';
+import { OnboardingProvider } from '@/features/onboarding/OnboardingProvider';
+import { loadOnboardingSeen } from '@/features/onboarding/storage';
+import { LaunchSplash } from '@/features/splash/LaunchSplash';
+import { SPLASH_MARK_SIZE, SPLASH_MARK_SOURCE } from '@/features/splash/mark';
 // Importing '@/i18n' also initialises i18next before any screen renders.
 import { loadStoredLanguage } from '@/i18n';
 // Web only: a visible keyboard focus ring for every control.
 import '@/lib/focusStyle';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import {
+  lightColors,
   loadThemePreference,
   makeStyles,
   ThemeProvider,
@@ -24,6 +30,15 @@ import {
 } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
+
+/** Painted while the native splash is still up, so web never shows a white first frame. */
+const bootStyle = {
+  flex: 1,
+  alignItems: 'center',
+  justifyContent: 'center',
+  backgroundColor: lightColors.splashBg,
+} as const;
+const bootMarkStyle = { width: SPLASH_MARK_SIZE, height: SPLASH_MARK_SIZE } as const;
 
 export default function RootLayout() {
   const [queryClient] = useState(
@@ -39,22 +54,37 @@ export default function RootLayout() {
   );
   const [languageReady, setLanguageReady] = useState(false);
   const [themePreference, setThemePreference] = useState<ThemePreference | null>(null);
+  const [onboardingSeen, setOnboardingSeen] = useState<boolean | null>(null);
   const [fontsDone, fontsLoaded] = useAppFonts();
 
   useEffect(() => {
     void loadStoredLanguage().finally(() => setLanguageReady(true));
     void loadThemePreference().then(setThemePreference);
+    void loadOnboardingSeen().then(setOnboardingSeen);
   }, []);
 
-  // The splash screen stays up until language, theme and fonts are known, so the first
-  // painted frame already has the right theme and font (no flash).
-  if (!languageReady || themePreference === null || !fontsDone) return null;
+  // The splash screen stays up until language, theme, fonts, the onboarding flag and the saved
+  // session are known, so the first painted frame already has the right theme and route (no flash).
+  if (!languageReady || themePreference === null || !fontsDone || onboardingSeen === null) {
+    return (
+      <View style={bootStyle}>
+        <Image
+          accessibilityIgnoresInvertColors
+          contentFit="contain"
+          source={SPLASH_MARK_SOURCE}
+          style={bootMarkStyle}
+        />
+      </View>
+    );
+  }
 
   return (
     <ThemeProvider initialPreference={themePreference} fontsLoaded={fontsLoaded}>
       <SafeAreaProvider>
         <ThemedStatusBar />
-        <AppContent queryClient={queryClient} />
+        <OnboardingProvider initialSeen={onboardingSeen}>
+          <AppContent queryClient={queryClient} />
+        </OnboardingProvider>
       </SafeAreaProvider>
     </ThemeProvider>
   );
@@ -121,20 +151,17 @@ function RootNavigator() {
   const { session, profile, isLoading, profileError, refetchProfile, signOut } = useSession();
   const theme = useTheme();
 
-  useEffect(() => {
-    if (!isLoading) SplashScreen.hide();
-  }, [isLoading]);
-
+  // The launch overlay is mounted for the whole boot, so the brand mark is already painted while
+  // the saved session and profile load; its motion starts once that work is done.
+  let content: ReactNode;
   if (isLoading) {
-    return (
+    content = (
       <Screen>
         <Loading />
       </Screen>
     );
-  }
-
-  if (session && !profile) {
-    return (
+  } else if (session && !profile) {
+    content = (
       <Screen>
         <ErrorState
           message={profileError ? t('profile.loadError') : undefined}
@@ -143,36 +170,47 @@ function RootNavigator() {
         <Button label={t('auth.signOut')} variant="link" onPress={() => void signOut()} />
       </Screen>
     );
+  } else {
+    const access = getRouteAccess(session !== null, profile?.role ?? null);
+
+    content = (
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          title: t('common.appName'),
+          contentStyle: { backgroundColor: theme.colors.bg },
+        }}
+      >
+        <Stack.Screen name="index" />
+        <Stack.Screen
+          name="onboarding"
+          options={{ title: t('onboarding.title'), animation: 'fade' }}
+        />
+        <Stack.Protected guard={access.auth}>
+          <Stack.Screen name="(auth)" />
+        </Stack.Protected>
+        <Stack.Protected guard={access.student}>
+          <Stack.Screen name="student" />
+        </Stack.Protected>
+        <Stack.Protected guard={access.canteen}>
+          <Stack.Screen name="canteen" />
+        </Stack.Protected>
+        <Stack.Protected guard={access.admin}>
+          <Stack.Screen name="admin" />
+        </Stack.Protected>
+        {/* Email link landing pages: reachable signed in or not. */}
+        <Stack.Screen name="reset-password" options={{ title: t('auth.reset.title') }} />
+        <Stack.Screen name="auth-confirmed" options={{ title: t('auth.confirmed.title') }} />
+        <Stack.Screen name="+not-found" options={{ title: t('notFound.title') }} />
+      </Stack>
+    );
   }
 
-  const access = getRouteAccess(session !== null, profile?.role ?? null);
-
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        title: t('common.appName'),
-        contentStyle: { backgroundColor: theme.colors.bg },
-      }}
-    >
-      <Stack.Screen name="index" />
-      <Stack.Protected guard={access.auth}>
-        <Stack.Screen name="(auth)" />
-      </Stack.Protected>
-      <Stack.Protected guard={access.student}>
-        <Stack.Screen name="student" />
-      </Stack.Protected>
-      <Stack.Protected guard={access.canteen}>
-        <Stack.Screen name="canteen" />
-      </Stack.Protected>
-      <Stack.Protected guard={access.admin}>
-        <Stack.Screen name="admin" />
-      </Stack.Protected>
-      {/* Email link landing pages: reachable signed in or not. */}
-      <Stack.Screen name="reset-password" options={{ title: t('auth.reset.title') }} />
-      <Stack.Screen name="auth-confirmed" options={{ title: t('auth.confirmed.title') }} />
-      <Stack.Screen name="+not-found" options={{ title: t('notFound.title') }} />
-    </Stack>
+    <>
+      {content}
+      <LaunchSplash ready={!isLoading} />
+    </>
   );
 }
 
