@@ -32,12 +32,23 @@ export function TicketCard({ top, bottom, accent = false, testID }: TicketCardPr
         />
       ) : null}
       <View style={styles.part}>{top}</View>
-      <View style={styles.tear} aria-hidden importantForAccessibility="no-hide-descendants">
-        <View style={[styles.notch, styles.notchLeft]} />
-        <View style={styles.dash} />
-        <View style={[styles.notch, styles.notchRight]} />
-      </View>
+      <TicketTear />
       <View style={styles.part}>{bottom}</View>
+    </View>
+  );
+}
+
+/**
+ * The dashed line and its two notches, on its own so the offer card can share the pickup
+ * ticket's tear. `soft` uses the quieter offer-card line instead of the input edge.
+ */
+export function TicketTear({ soft = false }: { soft?: boolean }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.tear} aria-hidden importantForAccessibility="no-hide-descendants">
+      <View style={[styles.notch, styles.notchLeft]} />
+      <View style={[styles.dash, soft ? styles.dashSoft : null]} />
+      <View style={[styles.notch, styles.notchRight]} />
     </View>
   );
 }
@@ -57,6 +68,10 @@ const useStyles = makeStyles((t) => ({
     borderTopWidth: t.layout.fieldBorder,
     borderStyle: 'dashed',
     borderColor: t.colors.borderInput,
+  },
+  dashSoft: {
+    borderTopWidth: t.layout.hairline,
+    borderColor: t.colors.tearLine,
   },
   notch: {
     position: 'absolute',

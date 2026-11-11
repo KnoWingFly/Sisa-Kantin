@@ -130,13 +130,17 @@ export function SegmentedControl<T extends string>({
               <Icon
                 name={option.icon}
                 size="md"
-                color={selected ? 'primaryText' : hero ? 'onHeroMuted' : 'textMuted'}
+                color={
+                  selected ? (hero ? 'navy' : 'primaryText') : hero ? 'onHeroMuted' : 'textMuted'
+                }
               />
             ) : null}
             {iconOnly ? null : (
               <AppText
                 variant="label"
-                color={selected ? 'primaryText' : hero ? 'onHeroMuted' : 'textMuted'}
+                color={
+                  selected ? (hero ? 'navy' : 'primaryText') : hero ? 'onHeroMuted' : 'textMuted'
+                }
                 numberOfLines={1}
                 style={selected ? styles.selectedText : null}
               >
@@ -178,6 +182,7 @@ const useStyles = makeStyles((t) => ({
   },
   optionHero: {
     borderRadius: t.radius.pill,
+    minHeight: t.layout.chipHeight,
   },
   // Selected: a lifted tinted fill plus bold text, visible in both themes (not color alone).
   selected: {
@@ -186,6 +191,7 @@ const useStyles = makeStyles((t) => ({
   },
   selectedHero: {
     borderRadius: t.radius.pill,
+    backgroundColor: t.colors.onHero,
   },
   selectedText: { fontWeight: t.type.bodyStrong.fontWeight },
 }));

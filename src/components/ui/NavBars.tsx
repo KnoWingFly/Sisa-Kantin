@@ -1,15 +1,17 @@
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import type { ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ScrollView, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { fabShadow, makeStyles, useTheme, webBlur } from '@/theme';
+import { makeStyles, useTheme, webBlur } from '@/theme';
 
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
 import { PopOnChange } from './PopOnChange';
 import { PressableScale } from './PressableScale';
 import { SelectionFill } from './SelectionFill';
+import { easeOut, useMotionEnabled } from './useMotion';
 import { Wordmark } from './Wordmark';
 
 export type NavIcons = Record<string, IconName>;
@@ -18,8 +20,6 @@ type NavProps = BottomTabBarProps & {
   icons: NavIcons;
   /** Hidden route name -> nav item that stays active while it is open. */
   parents?: Record<string, string>;
-  /** Route name shown as the raised circular center button (canteen "Kode"). */
-  fab?: string;
 };
 
 function useNavItems({
@@ -52,72 +52,96 @@ function useNavItems({
 }
 
 /**
- * Bottom bar: icon above label. Active item = soft pill behind the icon, bold primary label (never an
- * outline box). The `fab` route is a raised circle in the center. Translucent dock with blur on web.
+ * Floating bottom dock (Pasar Pagi): a translucent rounded bar inset from the screen edge with one
+ * primary capsule that slides behind the active item. Labels and tab semantics are unchanged.
  */
 export function BottomBar(props: NavProps) {
   const styles = useStyles();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const motionEnabled = useMotionEnabled();
   const items = useNavItems(props);
-  // Six equal tabs (canteen) need the compact label size and less side padding to fit at 360px.
+  // Six equal tabs (canteen) need the compact label size and a wider dock.
   const dense = items.length > 5;
+  const [dockWidth, setDockWidth] = useState(0);
+  const activeIndex = Math.max(
+    0,
+    items.findIndex((item) => item.focused),
+  );
+  const pad = theme.spacing.xs;
+  const step = dockWidth > 0 ? (dockWidth - pad * 2) / Math.max(1, items.length) : 0;
+  const capsuleWidth = Math.max(0, step - theme.spacing.sm);
+  const travel = useSharedValue(0);
+  const placed = useRef(false);
+
+  useEffect(() => {
+    if (step <= 0) return;
+    const target = pad + activeIndex * step + theme.spacing.xs;
+    // First placement and reduced motion snap; later tab changes slide.
+    if (!placed.current || !motionEnabled) {
+      travel.set(target);
+      placed.current = true;
+      return;
+    }
+    travel.set(withTiming(target, { duration: theme.motion.slow, easing: easeOut }));
+  }, [activeIndex, motionEnabled, pad, step, theme.motion.slow, theme.spacing.xs, travel]);
+
+  const capsule = useAnimatedStyle(() => ({ transform: [{ translateX: travel.get() }] }));
+
+  const onLayout = (event: LayoutChangeEvent) => setDockWidth(event.nativeEvent.layout.width);
+
   return (
-    <View style={styles.barContainer}>
+    <View
+      style={[
+        styles.container,
+        { paddingBottom: Math.max(insets.bottom, theme.spacing.xs) },
+      ]}
+    >
       <View
-        style={[
-          styles.bar,
-          dense ? styles.barDense : null,
-          { paddingBottom: Math.max(insets.bottom, theme.spacing.xs) },
-        ]}
+        style={[styles.dock, dense ? styles.dockDense : null]}
         role="tablist"
+        onLayout={onLayout}
       >
-        {items.map((item) => {
-          const isFab = item.name === props.fab;
-          return (
-            <PressableScale
-              key={item.key}
-              containerStyle={styles.itemWrap}
-              accessibilityRole="tab"
-              accessibilityLabel={item.label}
-              accessibilityState={{ selected: item.focused }}
-              onPress={item.onPress}
-              style={[styles.item, dense ? styles.itemDense : null]}
-              testID={`tab-${item.name}`}
+        {step > 0 ? (
+          <Animated.View
+            pointerEvents="none"
+            aria-hidden
+            style={[styles.capsule, { width: capsuleWidth }, capsule]}
+          />
+        ) : null}
+        {items.map((item) => (
+          <PressableScale
+            key={item.key}
+            containerStyle={styles.itemWrap}
+            accessibilityRole="tab"
+            accessibilityLabel={item.label}
+            accessibilityState={{ selected: item.focused }}
+            onPress={item.onPress}
+            style={styles.item}
+            testID={`tab-${item.name}`}
+          >
+            {/* The icon settles in when its tab becomes active (not on first render). */}
+            <PopOnChange
+              trigger={item.focused}
+              active={item.focused}
+              from={theme.motion.navSettleFrom}
             >
-              {isFab ? (
-                <View style={styles.fab}>
-                  <Icon
-                    name={props.icons[item.name] ?? 'circle-alert'}
-                    size="xl"
-                    color="onPrimary"
-                  />
-                </View>
-              ) : (
-                // The icon settles in when its tab becomes active (not on first render).
-                <PopOnChange
-                  trigger={item.focused}
-                  active={item.focused}
-                  from={theme.motion.navSettleFrom}
-                >
-                  <Icon
-                    name={props.icons[item.name] ?? 'circle-alert'}
-                    size="xl"
-                    color={item.focused ? 'primaryText' : 'textMuted'}
-                  />
-                </PopOnChange>
-              )}
-              <AppText
-                variant={dense ? 'captionXs' : 'labelSm'}
-                color={item.focused || isFab ? 'primaryText' : 'textMuted'}
-                numberOfLines={1}
-                style={[item.focused ? styles.activeLabel : null, isFab ? styles.fabLabel : null]}
-              >
-                {item.label}
-              </AppText>
-            </PressableScale>
-          );
-        })}
+              <Icon
+                name={props.icons[item.name] ?? 'circle-alert'}
+                size="xl"
+                color={item.focused ? 'onPrimary' : 'textMuted'}
+              />
+            </PopOnChange>
+            <AppText
+              variant={dense ? 'captionXs' : 'labelSm'}
+              color={item.focused ? 'onPrimary' : 'textMuted'}
+              numberOfLines={1}
+              style={item.focused ? styles.activeLabel : null}
+            >
+              {item.label}
+            </AppText>
+          </PressableScale>
+        ))}
       </View>
     </View>
   );
@@ -207,46 +231,45 @@ export function Sidebar({
 }
 
 const useStyles = makeStyles((t) => ({
-  barContainer: {
+  container: {
     backgroundColor: t.colors.bg,
+    paddingHorizontal: t.layout.gutter,
+    paddingTop: t.spacing.xs,
   },
-  bar: {
+  dock: {
+    width: '100%',
+    maxWidth: 520,
+    alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'flex-end',
+    padding: t.spacing.xs,
+    borderRadius: t.radius.xl,
+    borderWidth: t.layout.hairline,
+    borderColor: t.colors.dockBorder,
     backgroundColor: t.colors.dock,
-    borderTopWidth: t.layout.hairline,
-    borderTopColor: t.colors.dockBorder,
-    borderTopLeftRadius: t.radius.sheet,
-    borderTopRightRadius: t.radius.sheet,
-    paddingTop: t.spacing.xs,
-    paddingHorizontal: t.spacing.md,
-    ...t.barShadow,
+    ...t.dockShadow,
     ...webBlur('dock'),
   },
-  barDense: { paddingHorizontal: t.spacing.xs },
-  itemWrap: { flex: 1, minWidth: 0 },
-  itemDense: { marginHorizontal: 0 },
+  dockDense: { maxWidth: 560 },
+  capsule: {
+    position: 'absolute',
+    top: t.spacing.xs,
+    left: 0,
+    height: t.layout.minTouchTarget + t.spacing.sm,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.primary,
+  },
+  itemWrap: { flex: 1, minWidth: 0, zIndex: 1 },
   // Padding keeps the keyboard focus ring inside the bar so it is never clipped.
   item: {
-    alignItems: 'center',
-    gap: t.spacing.xs / 2,
-    paddingVertical: t.spacing.xs,
-    marginHorizontal: t.spacing.xs / 2,
-    minHeight: t.layout.minTouchTarget,
-    borderRadius: t.radius.button,
-  },
-  activeLabel: { fontWeight: t.type.bodyStrong.fontWeight },
-  fab: {
-    width: t.layout.fabSize,
-    height: t.layout.fabSize,
-    marginTop: -t.layout.fabRaise,
-    borderRadius: t.radius.pill,
+    height: t.layout.minTouchTarget + t.spacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: t.colors.primary,
-    boxShadow: fabShadow[t.scheme],
+    gap: t.spacing.xs / 2,
+    paddingHorizontal: t.spacing.xs / 2,
+    borderRadius: t.radius.lg,
   },
-  fabLabel: { marginTop: t.spacing.xs / 2, fontWeight: t.type.bodyStrong.fontWeight },
+  activeLabel: { fontWeight: t.type.bodyStrong.fontWeight },
   sidebar: {
     width: t.layout.sidebarWidth,
     backgroundColor: t.colors.surface,

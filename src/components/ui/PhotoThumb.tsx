@@ -16,8 +16,8 @@ type PhotoThumbProps = {
   /** Screen-reader name: the item name. */
   label: string;
   category?: string | null;
-  /** 'thumb' is a 56px square; 'card' 16:10; 'hero' 4:3 (16:10 when `wide`). */
-  variant?: 'thumb' | 'card' | 'hero';
+  /** 'thumb' is a 56px square; 'card' 16:10; 'hero' 4:3 (16:10 when `wide`); 'fill' covers its parent. */
+  variant?: 'thumb' | 'card' | 'hero' | 'fill';
   wide?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -36,7 +36,13 @@ function useFrame({ variant = 'card', wide = false, style }: PhotoThumbProps) {
   const styles = useStyles();
   return [
     styles.frame,
-    variant === 'thumb' ? styles.thumb : variant === 'hero' && !wide ? styles.hero : styles.card,
+    variant === 'fill'
+      ? styles.fill
+      : variant === 'thumb'
+        ? styles.thumb
+        : variant === 'hero' && !wide
+          ? styles.hero
+          : styles.card,
     style,
   ];
 }
@@ -123,6 +129,15 @@ function RemotePhoto(props: PhotoThumbProps & { path: string }) {
 const useStyles = makeStyles((t) => ({
   frame: { overflow: 'hidden', backgroundColor: t.colors.surfaceAlt },
   thumb: { width: t.layout.thumbSize, height: t.layout.thumbSize, borderRadius: t.radius.thumb },
+  // Expands to its positioned parent (featured offer on desktop).
+  fill: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: t.radius.lg,
+  },
   card: { width: '100%', aspectRatio: 16 / 10, borderRadius: t.radius.thumb },
   hero: { width: '100%', aspectRatio: 4 / 3, borderRadius: t.radius.lg },
   placeholder: { alignItems: 'center', justifyContent: 'center' },

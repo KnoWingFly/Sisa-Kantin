@@ -13,6 +13,8 @@ type PriceTagProps = {
   size?: 'normal' | 'large';
   /** Hide the "Hemat X%" badge (the photo or a SavingsCallout already shows the discount). */
   hideBadge?: boolean;
+  /** Price over the struck normal price, for the hanging detail tag (default: one row). */
+  stacked?: boolean;
 };
 
 /** Struck-through normal price and bold discount price (integer IDR, tabular numbers). */
@@ -21,13 +23,14 @@ export function PriceTag({
   discountPrice,
   size = 'normal',
   hideBadge = false,
+  stacked = false,
 }: PriceTagProps) {
   const { t } = useTranslation();
   const styles = useStyles();
   const percent = discountPercent(normalPrice, discountPrice);
   return (
     <View
-      style={styles.row}
+      style={[styles.row, stacked ? styles.stacked : null]}
       accessible
       accessibilityLabel={t('listings.priceA11y', {
         price: formatRupiah(discountPrice),
@@ -57,5 +60,6 @@ const useStyles = makeStyles((t) => ({
     rowGap: t.spacing.xs,
   },
   tabular: { fontVariant: ['tabular-nums'] },
+  stacked: { flexDirection: 'column', alignItems: 'flex-start', rowGap: 0, columnGap: 0 },
   strike: { textDecorationLine: 'line-through' },
 }));

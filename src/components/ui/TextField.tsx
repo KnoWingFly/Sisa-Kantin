@@ -1,4 +1,4 @@
-import { useId, useState, type Ref } from 'react';
+import { useId, useState, type ReactNode, type Ref } from 'react';
 import {
   Platform,
   TextInput,
@@ -25,6 +25,8 @@ type TextFieldProps = Omit<TextInputProps, 'style'> & {
   size?: 'normal' | 'large';
   /** Small text at the right end of the label row ("Wajib", "0/200"). */
   labelAccessory?: string;
+  /** Control at the right end of the label row ("Lupa kata sandi?"). */
+  labelAction?: ReactNode;
   /** Fixed text before the value, e.g. "Rp". */
   prefix?: string;
   /** Icon inside the field, before the value (Masuk: id card, lock). */
@@ -42,6 +44,7 @@ export function TextField({
   prefix,
   leftIcon,
   labelAccessory,
+  labelAction,
   testID,
   ref,
   onFocus,
@@ -66,6 +69,7 @@ export function TextField({
             {labelAccessory}
           </AppText>
         ) : null}
+        {labelAction}
       </View>
       <View>
         <TextInput
@@ -142,7 +146,12 @@ export function TextField({
 }
 
 const useStyles = makeStyles((t) => ({
-  labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.spacing.sm },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: t.spacing.sm,
+  },
   container: { gap: t.spacing.xs },
   input: {
     ...t.type.body,

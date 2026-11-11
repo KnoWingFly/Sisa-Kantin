@@ -21,6 +21,8 @@ type ButtonProps = {
   size?: 'regular' | 'compact';
   /** Stretch to the container width. */
   block?: boolean;
+  /** Fully rounded ends (auth submit, floating actions). */
+  pill?: boolean;
   /** Horizontal placement when not `block` (default start). */
   align?: 'start' | 'center';
   /** Defaults to the label. */
@@ -47,6 +49,7 @@ export function Button({
   disabled = false,
   size = 'regular',
   block = false,
+  pill = false,
   align = 'start',
   accessibilityLabel,
   accessibilityHint,
@@ -70,6 +73,7 @@ export function Button({
         styles.base,
         size === 'compact' ? styles.compact : null,
         styles[variant],
+        pill ? styles.pill : null,
         isDisabled && variant !== 'link' ? styles.disabledFill : null,
         pressed && !isDisabled ? pressedStyles(styles)[variant] : null,
       ]}
@@ -122,6 +126,7 @@ const useStyles = makeStyles((t) => ({
     justifyContent: 'center',
   },
   compact: { minHeight: t.layout.buttonHeightCompact },
+  pill: { borderRadius: t.radius.pill },
   content: {
     maxWidth: '100%',
     flexDirection: 'row',

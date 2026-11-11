@@ -16,6 +16,7 @@
 //  SegmentedControl  label, options [{value,label,shortLabel,icon}], value, onChange
 //  Stepper      label, value, onChange, min, max, valueLabel: tap the number to type
 //  TextField    label, error, helper, prefix ("Rp"), secureTextEntry (adds show/hide), size? (normal|large), ...TextInput props, ref
+//  LabelInput   floating label with a real top-edge notch; label, value, onChangeText, secure, error, helper, ...TextInput props, ref
 //  CodeInput    label, value (normalised A-Z0-9, max 8), onChange(normalised), onSubmit, error, autoFocus: 4+4 boxes; normalizeCode(raw)
 // SURFACES
 //  Card         padding (none|md|lg|xl), tone (surface|soft): flat, never nest
@@ -24,9 +25,11 @@
 //  MetricRow    metrics [{label,value,caption}], variant? (card|bare): several metrics in ONE card
 //  QuickAction  label, icon, onPress: rounded-square shortcut tile (use several in a flex row)
 //  ListingCard  title, canteenName, location, photoPath, category, normalPrice, discountPrice, deadline, available, onPress: presentational
-//  PriceTag     normalPrice, discountPrice, size? (normal|large), hideBadge
+//  PriceTag     normalPrice, discountPrice, size? (normal|large), hideBadge, stacked
 //  SavingsCallout  normalPrice, discountPrice, quantity?: "Hemat Rp X (Y%)"
+//  StockRing    available, total: portions-left ring with the number inside (no pips)
 //  CountdownPill   deadline (ISO), overlay: urgency styling under 30 minutes; countdownUrgency(left)
+//  DeadlineCountdown deadline (ISO): urgency chip, one large live unit, pickup time
 //  PhotoThumb   path, label, category, variant (thumb|card|hero), wide: signed-URL photo or category-icon tile
 //  CountUp, FadeRise(index), FadeSwap(swapKey), PressableScale, SelectionFill(active), CheckSuccess(size),
 //  PopOnChange(trigger): motion helpers (reduced motion respected; tokens in src/theme/motion.ts)
@@ -60,6 +63,7 @@ export { CheckSuccess } from './CheckSuccess';
 export { CountUp } from './CountUp';
 export { ConsumeByChip } from './ConsumeByChip';
 export { CountdownPill, countdownUrgency, type CountdownUrgency } from './CountdownPill';
+export { DeadlineCountdown } from './DeadlineCountdown';
 export { DataTable, type DataColumn } from './DataTable';
 export { Dialog } from './Dialog';
 export { FadeRise } from './FadeRise';
@@ -90,11 +94,13 @@ export { EmptyState, ErrorState, Loading, SLOW_AFTER_MS } from './StateViews';
 export { StatTile } from './StatTile';
 export { StatusChip, type StatusTone } from './StatusChip';
 export { StockMeter } from './StockMeter';
+export { StockRing } from './StockRing';
 export { Stepper } from './Stepper';
 export { Switch } from './Switch';
 export { TextField } from './TextField';
-export { TicketCard } from './TicketCard';
+export { LabelInput } from './LabelInput';
+export { TicketCard, TicketTear } from './TicketCard';
 export { Title } from './Title';
 export { Toast, type ToastTone } from './Toast';
-export { easeOut, useMotionEnabled, useReducedMotion } from './useMotion';
+export { easeInOut, easeOut, useMotionEnabled, useReducedMotion } from './useMotion';
 export { Wordmark } from './Wordmark';

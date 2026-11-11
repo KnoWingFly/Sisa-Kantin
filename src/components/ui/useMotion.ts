@@ -5,6 +5,9 @@ import { Easing, useReducedMotion as useReducedMotionAtStart } from 'react-nativ
 /** The one easing curve for every timed animation (DESIGN.md section 6: ease-out). */
 export const easeOut = Easing.out(Easing.cubic);
 
+/** Symmetric easing for a back-and-forth loop (onboarding image float). */
+export const easeInOut = Easing.inOut(Easing.cubic);
+
 /**
  * Live "reduce motion" setting shared by every animated component. Reanimated's own hook only
  * reads the setting once at start-up, so this store also listens to AccessibilityInfo, which
