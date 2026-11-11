@@ -17,6 +17,8 @@ export type ColorTokens = {
   border: string;
   /** Visible edge of inputs and outlined controls. */
   borderInput: string;
+  /** Dashed tear line on the offer card (softer than borderInput). */
+  tearLine: string;
   text: string;
   textMuted: string;
   placeholder: string;
@@ -28,6 +30,8 @@ export type ColorTokens = {
   primaryText: string;
   onPrimary: string;
   navy: string;
+  /** Launch splash background: brand-fixed in both themes so the native splash PNG blends. */
+  splashBg: string;
   /** Discounts, countdowns and low stock only. */
   urgency: string;
   urgencySoft: string;
@@ -55,6 +59,18 @@ export type ColorTokens = {
   /** Translucent tile on the gradient (icon box) and the live status dot on it. */
   heroTile: string;
   heroDot: string;
+  /** Soft warm aura and green aura behind the hero content. */
+  heroGlow: string;
+  heroDotGlow: string;
+  /** Muted bars of the 7-day sparkline on the hero. */
+  heroSpark: string;
+  /** Saved-portions chip on the hero gradient. */
+  heroSuccessSoft: string;
+  heroSuccessBorder: string;
+  onHeroSuccess: string;
+  /** Bottom scrim over a photo (featured offer) and its transparent top edge. */
+  photoScrim: string;
+  photoScrimEdge: string;
   /** Dims content behind a modal sheet (web adds a 12px blur). */
   scrim: string;
   /** Bottom dock and bar background (translucent; web adds a 12px blur) and its top hairline. */
@@ -85,6 +101,14 @@ const gradient = {
   onHeroMuted: '#DCE6FF',
   heroTile: 'rgba(255, 255, 255, 0.16)',
   heroDot: '#34D399',
+  heroGlow: 'rgba(255, 255, 255, 0.16)',
+  heroDotGlow: 'rgba(52, 211, 153, 0.16)',
+  heroSpark: 'rgba(255, 255, 255, 0.28)',
+  heroSuccessSoft: 'rgba(52, 211, 153, 0.16)',
+  heroSuccessBorder: 'rgba(52, 211, 153, 0.30)',
+  onHeroSuccess: '#B9F6DE',
+  photoScrim: 'rgba(6, 14, 34, 0.94)',
+  photoScrimEdge: 'rgba(6, 14, 34, 0)',
 } as const;
 
 export const lightColors: ColorTokens = {
@@ -94,6 +118,7 @@ export const lightColors: ColorTokens = {
   primarySoft: '#EEF2FF',
   border: 'rgba(13, 27, 54, 0.06)',
   borderInput: '#7A8BB0',
+  tearLine: 'rgba(13, 27, 54, 0.22)',
   text: '#0D1B36',
   textMuted: '#475779',
   placeholder: '#5B6B8C',
@@ -103,6 +128,7 @@ export const lightColors: ColorTokens = {
   primaryText: '#1F4FD8',
   onPrimary: '#FFFFFF',
   navy: '#0B1F5C',
+  splashBg: '#15479E',
   urgency: '#C2410C',
   urgencySoft: '#FFF0E5',
   urgencyBorder: 'rgba(194, 65, 12, 0.20)',
@@ -133,6 +159,7 @@ export const darkColors: ColorTokens = {
   primarySoft: 'rgba(67, 120, 255, 0.16)',
   border: '#2A2D35',
   borderInput: '#6B7280',
+  tearLine: '#34373F',
   text: '#E2E2E8',
   textMuted: '#9DA0AF',
   placeholder: '#9DA0AF',
@@ -142,6 +169,7 @@ export const darkColors: ColorTokens = {
   primaryText: '#B4C5FF',
   onPrimary: '#FFFFFF',
   navy: '#0B1F5C',
+  splashBg: '#15479E',
   urgency: '#FFB95F',
   urgencySoft: 'rgba(255, 185, 95, 0.15)',
   urgencyBorder: 'rgba(255, 185, 95, 0.30)',
@@ -164,6 +192,35 @@ export const darkColors: ColorTokens = {
   shimmer: 'rgba(255, 255, 255, 0.08)',
   shimmerEdge: 'rgba(255, 255, 255, 0)',
 };
+
+/**
+ * Onboarding stage palette. The stage is the fixed navy-to-blue brand gradient in both themes, so
+ * these are scheme-independent: the scene ink must read on that gradient, never on bg/surface.
+ */
+export const onboardingScene = {
+  line: 'rgba(255, 255, 255, 0.30)',
+  lineStrong: '#FFFFFF',
+  soft: 'rgba(255, 255, 255, 0.10)',
+  softStrong: 'rgba(255, 255, 255, 0.18)',
+  panel: 'rgba(255, 255, 255, 0.12)',
+  card: '#FFFFFF',
+  cardLine: 'rgba(13, 27, 54, 0.08)',
+  cardShadow: '0 10px 24px rgba(4, 12, 38, 0.18)',
+  shadow: 'rgba(4, 12, 38, 0.22)',
+  muted: '#7C8DB5',
+  faint: '#DDE4F5',
+  ink: '#0D1B36',
+  inkSoft: '#475779',
+  paper: '#F7F9FF',
+  amberSoft: '#FFF0E5',
+  amberInk: '#C2410C',
+  greenSoft: '#E3F6EE',
+  greenInk: '#0F7B55',
+  /** Drawn food on the Find plate: warm and appetising, but muted so it never reads as a CTA. */
+  food: '#E9B98A',
+  foodDeep: '#D1945F',
+  foodLight: '#F6D3AE',
+} as const;
 
 /** Spacing scale in px: 8px rhythm, 4px only inside badges and icon gaps (DESIGN.md section 4). */
 export const spacing = {
@@ -190,6 +247,8 @@ export const radius = {
   card: 20,
   xl: 24,
   sheet: 24,
+  /** Placeholder/illustration frames (onboarding). */
+  art: 28,
   pill: 999,
 } as const;
 
@@ -202,6 +261,45 @@ export const layout = {
   maxFormWidth: 720,
   /** Sign-in and sign-up column. */
   maxAuthWidth: 480,
+  /** Auth form card on desktop (both layouts cap the card at this width). */
+  authCardWidth: 440,
+  /** Brand illustration on the auth split panel. */
+  authArtSize: 240,
+  /** Plate illustration in the auth hero (phone) and brand panel (desktop). */
+  authHeroArtSize: 280,
+  authPanelArtSize: 420,
+  /** How far the hero art bleeds past the right edge. */
+  authArtBleed: 96,
+  /** Copy columns in the auth hero and desktop brand panel. */
+  authHeroCopyWidth: 280,
+  authPanelCopyWidth: 340,
+  /** Width of the ID/EN pill in the auth brand area. */
+  authLanguageWidth: 112,
+  /** Auth desktop split: brand share and form share of the page width. */
+  authBrandShare: 44,
+  authFormShare: 56,
+  /** Onboarding pager column and illustration (kept for older layouts). */
+  onboardingMaxWidth: 560,
+  onboardingArtSize: 200,
+  /** Onboarding split: stage share of the page on desktop and tablet. */
+  onboardingStageShare: 46,
+  onboardingStageTabletShare: 40,
+  /** Reading column inside the content pane. */
+  onboardingPaneMaxWidth: 600,
+  /** Tablet frame: page gutters around the split card and its corner radius. */
+  onboardingFrameInset: 24,
+  onboardingFrameRadius: 28,
+  /** Stage inner padding (wordmark and footer sit on this edge). */
+  onboardingStagePadding: 40,
+  /** Largest the drawn scene gets, regardless of how wide the stage is. */
+  onboardingSceneMax: 560,
+  /** Phone stack: stage share of the viewport height, clamped to these bounds. */
+  onboardingPhoneStageRatio: 0.36,
+  onboardingPhoneStageMin: 150,
+  onboardingPhoneStageMax: 380,
+  /** Step rail bar thickness and gap between segments. */
+  onboardingRailHeight: 6,
+  onboardingRailGap: 6,
   /** Width of bottom sheets on wide screens. */
   columnWidth: 480,
   /** Tablet starts here: content is centered with a capped width and the bottom bar stays. */
@@ -223,12 +321,32 @@ export const layout = {
   /** Screen side margin and card padding. */
   gutter: 20,
   cardPadding: 16,
+  /** Offer card: deadline strip height and the width under which the CTA drops below the price. */
+  offerStripHeight: 36,
+  offerCtaStackWidth: 380,
   gap: 12,
   minTouchTarget: 44,
   /** Primary buttons: 52 on mobile, 48 on admin desktop. */
   buttonHeight: 52,
   buttonHeightCompact: 48,
   inputHeight: 50,
+  /** Floating-label input: height, matching the reference field. */
+  labelInputHeight: 52,
+  /** The notch starts at max(this, radius + cornerPad). */
+  labelInputMinLabelX: 14,
+  labelInputCornerPad: 4,
+  /** Transparent padding on each side of the lifted label's gap. */
+  labelInputNotchPad: 5,
+  /** Password strength rail: the full-width line, its track, the travelling bead and the ticks. */
+  strengthRail: {
+    height: 16,
+    track: 4,
+    head: 13,
+    headBorder: 2.5,
+    tickWidth: 1.5,
+    tickHeight: 5,
+    halo: 21,
+  },
   chipHeight: 36,
   iconSize: 22,
   /** Icon scale (default 22 above). */
@@ -256,6 +374,9 @@ export const layout = {
   /** Weekly activity bars (Dampak): chart height and bar width. */
   weekBarsHeight: 120,
   weekBarWidth: 28,
+  /** Beranda hero 7-day sparkline: bar area height and bar width. */
+  heroSparkHeight: 40,
+  heroSparkBarWidth: 6,
   /** One box of the 8-character code input. */
   codeBox: { width: 34, height: 52 },
   /** Semicircle notches of the ticket card. */
@@ -264,12 +385,19 @@ export const layout = {
   cartButton: 40,
   /** Brand badge on the sign-in hero. */
   authBadge: 84,
-  /** Detail screen photo height. */
-  detailHero: 280,
+  /** Detail screen photo height (cinematic, photo-first). */
+  detailHero: 480,
   /** Detail photo height on desktop (photo beside the details). */
-  detailHeroWide: 420,
-  /** Stack the reserve controls when the available panel width is too narrow for a side-by-side row. */
-  reserveStackBreakpoint: 520,
+  detailHeroWide: 480,
+  /** How far the hanging price tag pulls up over the photo. */
+  detailTagOverlap: 36,
+  /** How far the board card tucks under the hanging price tag. */
+  detailTagTuck: 14,
+  /** Stock ring on the rescue board: diameter and stroke. */
+  stockRing: 96,
+  stockRingStroke: 8,
+  /** Width of the quantity column in the reserve dock. */
+  reserveStepperWidth: 150,
   /** Round overlay buttons on photos (back). */
   overlayButton: 40,
   stepperButton: 44,
@@ -319,6 +447,8 @@ export const layout = {
   badgeSize: 18,
   /** Admin sales bars: the track height. */
   salesBar: 8,
+  /** Onboarding placeholder/real image frame. */
+  onboardingImageMax: 320,
   /** Countdown pills turn to the urgency color below this many minutes. */
   urgentMinutes: 30,
   /** "Segera berakhir" filter: ends within this many minutes. */
@@ -451,6 +581,12 @@ export const barShadow = {
 export const fabShadow = {
   light: '0 8px 16px rgba(31, 79, 216, 0.35)',
   dark: '0 4px 20px -2px rgba(0, 0, 0, 0.45)',
+} as const;
+
+/** Floating navigation dock (rounded, inset from the screen edge). */
+export const dockShadow = {
+  light: { boxShadow: '0 14px 34px rgba(11, 31, 92, 0.14)' },
+  dark: { boxShadow: '0 12px 30px rgba(0, 0, 0, 0.45)' },
 } as const;
 
 /** Web-only blur for the dock, bars and the scrim (ignored where unsupported). */

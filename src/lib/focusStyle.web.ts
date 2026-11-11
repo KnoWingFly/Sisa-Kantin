@@ -6,7 +6,10 @@ const STYLE_ID = 'app-focus-style';
 if (typeof document !== 'undefined' && !document.getElementById(STYLE_ID)) {
   const style = document.createElement('style');
   style.id = STYLE_ID;
-  style.textContent = `:focus-visible { outline: 2px solid var(--focus-ring) !important; outline-offset: 2px; }`;
+  style.textContent = `:focus-visible { outline: 2px solid var(--focus-ring) !important; outline-offset: 2px; }
+/* Text inputs draw their own focus state (border or the floating-label ink); the native blue
+   ring would double it. */
+input:focus-visible, textarea:focus-visible { outline: none !important; }`;
   document.head.appendChild(style);
 }
 

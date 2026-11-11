@@ -7,6 +7,12 @@ export const motion = {
   fast: 120,
   base: 200,
   slow: 320,
+  /** In-app launch splash: mark entrance, wordmark rise, hold, exit (about 1s in total). */
+  splashMarkMs: 320,
+  splashWordMs: 280,
+  splashWordDelayMs: 100,
+  splashHoldMs: 420,
+  splashExitMs: 200,
   /** Pressables shrink to this while pressed. */
   pressScale: 0.98,
   /** Brief emphasis when a live number changes (stock). */
@@ -45,8 +51,76 @@ export const motion = {
   badgeScaleFrom: 0.5,
   /** A nav icon that becomes active settles from this scale. */
   navSettleFrom: 0.9,
+  /** Floating dock: the active capsule slides over `slow` with `easeOut`. */
+  /** Hero: the one-time sheen sweep across the gradient and the live dot pulse. */
+  heroSheenMs: 1200,
+  heroSheenDelayMs: 650,
+  heroLivePulseMs: 1600,
+  /** Hero 7-day sparkline: bars grow from the baseline once, staggered by day. */
+  sparkGrowMs: 620,
+  sparkStaggerMs: 60,
   /** Impact numbers count up once over this long (ms). */
   countUpMs: 900,
+  /** Detail photo: a very slow cinematic push-in (scale and one leg of the loop). */
+  detailPhotoZoom: 1.06,
+  detailPhotoZoomMs: 12000,
+  /** Countdown block pops when it moves into a new urgency tier. */
+  countdownPopScale: 1.06,
+  /** Pickup code pops in after the success check. */
+  successCodeFrom: 0.92,
   /** Reload / retry buttons keep their spinner at least this long so it is noticed. */
   minBusyMs: 700,
+  /** Floating-label input: the lifted label settles at this scale. */
+  labelScale: 0.78,
+  /** Focus hop that runs along the label's letters: travel, leg duration and per-letter delay. */
+  labelHopPx: 2,
+  labelHopMs: 110,
+  labelHopStaggerMs: 14,
+  /** Password strength: the level word fades in with this short rise when the score changes. */
+  strengthWordRise: 4,
+  /** Onboarding: one leg of the gentle image float, its travel, and the slower-than-swipe parallax. */
+  onboardingFloatMs: 3000,
+  onboardingFloatPx: 6,
+  onboardingParallax: 0.15,
+  /** Onboarding copy: rise distance, entrance duration and the body's delay after the title. */
+  onboardingCopyRise: 12,
+  onboardingCopyMs: 320,
+  onboardingCopyStaggerMs: 60,
+  /** Onboarding slide 3: soft spring entrance for the two buttons. */
+  onboardingCtaRise: 24,
+  onboardingCtaSpring: { damping: 18, stiffness: 180, mass: 1 },
+  /** Onboarding stage: first-load entrance for the drawn scenes. */
+  onboardingSceneEntranceMs: 480,
+  onboardingSceneRise: 16,
+  onboardingSceneScaleFrom: 0.94,
+  /** Onboarding stage: how far a scene drifts against the swipe. */
+  onboardingSceneParallax: 0.08,
+  /** Active-scene loops: floating listing cards, clock hand, QR scan line. */
+  onboardingCardFloatMs: 4200,
+  onboardingCardFloatPx: 7,
+  onboardingClockMs: 16000,
+  onboardingScanMs: 2400,
+  /** Auth plate art: one-time entrance and the slow, looping float. */
+  authArtEntranceMs: 640,
+  authArtScaleFrom: 0.94,
+  authArtFloatMs: 9000,
+  authArtFloatPx: 6,
+  /**
+   * Auth copy: language-change cascade (fade plus rise), its stagger between blocks and the
+   * ghost opacity it starts from so the card never looks empty mid-swap.
+   */
+  authCopyMs: 220,
+  authCopyRise: 6,
+  authCopyStaggerMs: 20,
+  authCopyMinOpacity: 0.22,
+  /** Auth mode switch: the sign-up-only fields unfold/collapse while the shared fields stay put. */
+  authFieldUnfoldMs: 260,
+  authFieldCollapseMs: 160,
+  authFieldRise: 6,
+  authFieldStaggerMs: 40,
+  /** Room above a revealed field for its lifted label, so the clip never cuts the label. */
+  authFieldClipPad: 16,
+  /** Auth plate art: one small sway when the language changes. */
+  authArtSwayMs: 420,
+  authArtSwayDeg: 2,
 } as const;

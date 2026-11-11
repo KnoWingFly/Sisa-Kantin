@@ -16,6 +16,7 @@ import {
   elevation,
   floating,
   barShadow,
+  dockShadow,
   layout,
   lightColors,
   motion,
@@ -42,6 +43,8 @@ export type Theme = {
   floating: (typeof floating)[ColorScheme];
   /** Upward shadow under the bottom bar. */
   barShadow: (typeof barShadow)[ColorScheme];
+  /** Shadow under the floating navigation dock. */
+  dockShadow: (typeof dockShadow)[ColorScheme];
 };
 
 const themeCache = new Map<string, Theme>();
@@ -63,6 +66,7 @@ export function getTheme(scheme: ColorScheme, fontsLoaded: boolean): Theme {
       elevation: elevation[scheme],
       floating: floating[scheme],
       barShadow: barShadow[scheme],
+      dockShadow: dockShadow[scheme],
     };
     themeCache.set(key, theme);
   }
