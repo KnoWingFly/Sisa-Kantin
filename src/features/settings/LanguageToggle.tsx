@@ -8,10 +8,17 @@ type LanguageToggleProps = {
   disabled?: boolean;
   /** Show "ID" / "EN" (narrow places such as the sidebar). */
   short?: boolean;
+  /** 'hero' sits on the gradient auth header: translucent track, white selected pill. */
+  tone?: 'default' | 'hero';
 };
 
 /** Segmented control for id/en. Each option is a radio button for screen readers. */
-export function LanguageToggle({ onChange, disabled = false, short = false }: LanguageToggleProps) {
+export function LanguageToggle({
+  onChange,
+  disabled = false,
+  short = false,
+  tone = 'default',
+}: LanguageToggleProps) {
   const { t, i18n } = useTranslation();
   const current = isAppLanguage(i18n.language) ? i18n.language : 'id';
   const labels: Record<AppLanguage, string> = {
@@ -34,6 +41,7 @@ export function LanguageToggle({ onChange, disabled = false, short = false }: La
         shortLabel: short ? shortLabels[language] : undefined,
         testID: `language-${language}`,
       }))}
+      tone={tone}
     />
   );
 }

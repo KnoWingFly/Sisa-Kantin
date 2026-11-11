@@ -58,11 +58,10 @@
     "signUpTitle": "Daftar",
     "email": "Email",
     "password": "Kata sandi",
+    "confirmPassword": "Konfirmasi kata sandi",
     "displayName": "Nama",
     "signInButton": "Masuk",
     "signUpButton": "Buat akun",
-    "toSignUp": "Belum punya akun? Daftar",
-    "toSignIn": "Sudah punya akun? Masuk",
     "signOut": "Keluar",
     "confirmEmailSent": "Akun berhasil dibuat. Cek email kamu untuk konfirmasi, lalu masuk.",
     "validation": {
@@ -71,6 +70,8 @@
       "passwordRequired": "Masukkan kata sandi.",
       "displayNameRequired": "Masukkan nama kamu.",
       "displayNameTooLong": "Nama maksimal {{max}} karakter.",
+      "confirmPasswordRequired": "Ulangi kata sandi kamu.",
+      "passwordMismatch": "Kata sandi tidak sama.",
       "loginInvalid": "Masukkan email atau ID login yang valid."
     },
     "errors": {
@@ -91,13 +92,24 @@
     },
     "tagline": "Selamatkan makanan, hemat uang.",
     "passwordHint": "Minimal {{min}} karakter.",
-    "login": "Email atau ID login",
-    "signInSubtitle": "Masuk untuk memesan makanan sisa kantin.",
-    "signUpSubtitle": "Buat akun mahasiswa untuk memesan makanan sisa.",
+    "strength": {
+      "label": "Kekuatan",
+      "weak": "Lemah",
+      "fair": "Cukup",
+      "good": "Bagus",
+      "strong": "Kuat"
+    },
+    "login": "Email atau ID kantin",
+    "modeLabel": "Pilih Masuk atau Daftar",
+    "modeSignIn": "Masuk",
+    "modeSignUp": "Daftar",
+    "loginHelper": "Mahasiswa pakai email. Staf kantin pakai ID.",
+    "signUpStudentNote": "Akun baru selalu untuk mahasiswa.",
     "toSignUpShort": "Daftar lagi",
     "placeholders": {
       "login": "nama@email.com atau kantin-a",
       "password": "Kata sandi kamu",
+      "confirmPassword": "Ketik ulang kata sandi kamu",
       "email": "nama@email.com",
       "displayName": "Contoh: Budi Santoso",
       "newPassword": "Minimal 10 karakter"
@@ -128,7 +140,49 @@
       "failedTitle": "Konfirmasi gagal",
       "failedSubtitle": "Tautan tidak bisa dipakai.",
       "failedMessage": "Tautan konfirmasi ini tidak valid atau sudah kedaluwarsa. Coba daftar lagi atau minta email konfirmasi baru."
-    }
+    },
+    "welcomeTitle": "Selamat datang kembali",
+    "welcomeSubtitle": "Masuk ke akunmu",
+    "registerTitle": "Buat akun",
+    "debugOnboarding": "Buka panduan (debug)",
+    "panelBody": "Makanan berlebih dari kantin kampus, dijual dengan harga lebih murah.",
+    "panelPointFind": "Temukan makanan sisa di sekitarmu",
+    "panelPointReserve": "Pesan dulu, ambil sebelum batas waktu",
+    "panelPointPickup": "Tunjukkan kode pesanan saat mengambil"
+  },
+  "onboarding": {
+    "title": "Panduan",
+    "viewGuide": "Lihat panduan",
+    "slideLabel": "Langkah {{current}} dari {{total}}",
+    "slides": {
+      "find": {
+        "title": "Temukan makanan sisa",
+        "body": "Makanan berlebih dari kantin kampus, dengan harga diskon."
+      },
+      "reserve": {
+        "title": "Reservasi sebelum batas ambil",
+        "body": "Pesan makananmu dulu, lalu ambil sebelum batas waktunya."
+      },
+      "pickup": {
+        "title": "Tunjukkan kode atau QR",
+        "body": "Tunjukkan kode pesananmu di kantin saat mengambil."
+      }
+    },
+    "steps": {
+      "find": "Temukan",
+      "reserve": "Reservasi",
+      "pickup": "Ambil"
+    },
+    "points": {
+      "price": "Harga lebih murah",
+      "portion": "Porsi terbatas",
+      "code": "Ambil dengan kode"
+    },
+    "tagline": "Selamatkan makanan, hemat uang.",
+    "imageLabel": "Gambar {{index}}",
+    "goToSlide": "Buka langkah {{index}}",
+    "next": "Lanjut",
+    "start": "Mulai"
   },
   "settings": {
     "language": "Bahasa",

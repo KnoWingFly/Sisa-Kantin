@@ -14,6 +14,7 @@ import {
   ErrorState,
   HeroCard,
   IconButton,
+  ListingCard,
   PhotoThumb,
   PriceTag,
   SegmentedControl,
@@ -137,6 +138,53 @@ function GalleryColumn({ scheme }: { scheme: ColorScheme }) {
         <Stepper label="Porsi" value={count} onChange={setCount} min={1} max={3} />
       </Section>
 
+      <Section title="Offer card (Tiket Pasar)">
+        <View style={styles.cardSample}>
+          <ListingCard
+            title="Ayam Geprek Sambal Bawang"
+            canteenName="Kantin Biru"
+            location="Gedung B"
+            photoPath={null}
+            category="Nasi"
+            normalPrice={15000}
+            discountPrice={9000}
+            deadline={IN_2_HOURS}
+            consumeBy={IN_2_HOURS}
+            available={3}
+            total={10}
+          />
+        </View>
+        <View style={styles.cardSample}>
+          <ListingCard
+            title="Mie Goreng Jawa"
+            canteenName="Kantin Merah"
+            location="Gedung A"
+            photoPath={null}
+            category="Mie"
+            normalPrice={12000}
+            discountPrice={8000}
+            deadline={IN_20_MIN}
+            consumeBy={IN_2_HOURS}
+            available={1}
+            total={8}
+          />
+        </View>
+        <View style={styles.cardSample}>
+          <ListingCard
+            title="Nasi Goreng Kampung"
+            canteenName="Kantin Hijau"
+            location="Gedung C"
+            photoPath={null}
+            category="Nasi"
+            normalPrice={11000}
+            discountPrice={7000}
+            deadline={IN_2_HOURS}
+            available={0}
+            total={10}
+          />
+        </View>
+      </Section>
+
       <Section title="Price, countdown, stats">
         <PriceTag normalPrice={16000} discountPrice={9000} />
         <PriceTag normalPrice={16000} discountPrice={9000} size="large" />
@@ -201,6 +249,7 @@ const useStyles = makeStyles((t) => ({
     padding: t.spacing.lg,
     backgroundColor: t.colors.bg,
   },
+  cardSample: { width: 358, maxWidth: '100%' },
   row: { flexDirection: 'row', gap: t.spacing.sm, alignItems: 'center' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
 }));

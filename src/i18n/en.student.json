@@ -12,7 +12,11 @@
     "seeAll": "See all",
     "filterEndingSoon": "Ending soon",
     "avatarA11y": "Account {{name}}",
-    "filterAvailable": "Still available"
+    "filterAvailable": "Still available",
+    "liveOffers_one": "{{count}} active offer",
+    "liveOffers_other": "{{count}} active offers",
+    "featuredKicker": "Ending first",
+    "impactLinkA11y": "View your rescue impact"
   },
   "listings": {
     "filterAll": "All canteens",
@@ -30,6 +34,7 @@
     "countdownSeconds": "{{seconds}} s left",
     "detailTitle": "Offer details",
     "discountBadge": "-{{percent}}%",
+    "cardA11y": "{{title}} from {{canteen}}.",
     "descriptionTitle": "About this dish",
     "minutesLeft_one": "{{count}} minute left",
     "minutesLeft_other": "{{count}} minutes left",
@@ -45,7 +50,20 @@
     "stockBadge_other": "{{count}} portions left",
     "filterAllShort": "All",
     "consumeBy": "Eat before {{time}}",
-    "consumeByA11y": "Eat before {{time}} WIB, the canteen's own limit"
+    "consumeByA11y": "Eat before {{time}} WIB, the canteen's own limit",
+    "stockLeftOf_one": "{{count}} of {{total}} left",
+    "stockLeftOf_other": "{{count}} of {{total}} left",
+    "deadlinePassed": "Pickup time passed",
+    "boardKicker": "Rescue board",
+    "stockRingTotal": "of {{total}}",
+    "stockRingA11y": "{{available}} of {{total}} portions left",
+    "countdownUnitHours": "h left",
+    "countdownUnitMinutes": "min left",
+    "countdownUnitSeconds": "s left",
+    "countdownStillAvailable": "Still available",
+    "countdownEndingSoon": "Ending soon",
+    "countdownPickupBefore": "Pick up before {{time}}",
+    "countdownPickupBeforeOtherDay": "Pick up before {{time}}, {{date}}"
   },
   "reserve": {
     "quantity": "Portions",
@@ -59,7 +77,10 @@
     "checkOrders": "The connection dropped, so your order may have gone through. Check \"My orders\" before trying again.",
     "now": "Reserve now",
     "ended": "Offer ended",
-    "soldOutButton": "Sold out"
+    "soldOutButton": "Sold out",
+    "showAtCashier": "Show this code to the canteen cashier.",
+    "nowWithTotal_one": "Reserve {{count}} portion · {{total}}",
+    "nowWithTotal_other": "Reserve {{count}} portions · {{total}}"
   },
   "orders": {
     "emptyTitle": "No orders yet",

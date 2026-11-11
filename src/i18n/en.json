@@ -58,11 +58,10 @@
     "signUpTitle": "Sign up",
     "email": "Email",
     "password": "Password",
+    "confirmPassword": "Confirm password",
     "displayName": "Name",
     "signInButton": "Sign in",
     "signUpButton": "Create account",
-    "toSignUp": "No account yet? Sign up",
-    "toSignIn": "Already have an account? Sign in",
     "signOut": "Sign out",
     "confirmEmailSent": "Account created. Check your email to confirm it, then sign in.",
     "validation": {
@@ -71,6 +70,8 @@
       "passwordRequired": "Enter your password.",
       "displayNameRequired": "Enter your name.",
       "displayNameTooLong": "Name can be at most {{max}} characters.",
+      "confirmPasswordRequired": "Repeat your password.",
+      "passwordMismatch": "The passwords do not match.",
       "loginInvalid": "Enter a valid email or login ID."
     },
     "errors": {
@@ -91,13 +92,24 @@
     },
     "tagline": "Rescue food, save money.",
     "passwordHint": "At least {{min}} characters.",
-    "login": "Email or login ID",
-    "signInSubtitle": "Sign in to reserve leftover canteen food.",
-    "signUpSubtitle": "Create a student account to reserve leftover food.",
+    "strength": {
+      "label": "Strength",
+      "weak": "Weak",
+      "fair": "Fair",
+      "good": "Good",
+      "strong": "Strong"
+    },
+    "login": "Email or canteen ID",
+    "modeLabel": "Choose sign in or sign up",
+    "modeSignIn": "Sign in",
+    "modeSignUp": "Sign up",
+    "loginHelper": "Students use email. Canteen staff use an ID.",
+    "signUpStudentNote": "New accounts are always for students.",
     "toSignUpShort": "Sign up again",
     "placeholders": {
       "login": "name@email.com or kantin-a",
       "password": "Your password",
+      "confirmPassword": "Re-type your password",
       "email": "name@email.com",
       "displayName": "Example: Budi Santoso",
       "newPassword": "At least 10 characters"
@@ -128,7 +140,49 @@
       "failedTitle": "Confirmation failed",
       "failedSubtitle": "The link cannot be used.",
       "failedMessage": "This confirmation link is invalid or has expired. Try signing up again or ask for a new confirmation email."
-    }
+    },
+    "welcomeTitle": "Welcome back",
+    "welcomeSubtitle": "Sign in to your account",
+    "registerTitle": "Create an account",
+    "debugOnboarding": "Open guide (debug)",
+    "panelBody": "Surplus food from campus canteens, sold at a lower price.",
+    "panelPointFind": "Find surplus food near you",
+    "panelPointReserve": "Reserve first, pick up before the deadline",
+    "panelPointPickup": "Show your order code at pickup"
+  },
+  "onboarding": {
+    "title": "Guide",
+    "viewGuide": "View guide",
+    "slideLabel": "Step {{current}} of {{total}}",
+    "slides": {
+      "find": {
+        "title": "Find discounted leftovers",
+        "body": "Surplus food from campus canteens, at a lower price."
+      },
+      "reserve": {
+        "title": "Reserve before the deadline",
+        "body": "Reserve your food, then pick it up before time runs out."
+      },
+      "pickup": {
+        "title": "Show your code or QR",
+        "body": "Show your order code at the canteen when you pick it up."
+      }
+    },
+    "steps": {
+      "find": "Find",
+      "reserve": "Reserve",
+      "pickup": "Pick up"
+    },
+    "points": {
+      "price": "Lower price",
+      "portion": "Limited portions",
+      "code": "Pick up with a code"
+    },
+    "tagline": "Save food, save money.",
+    "imageLabel": "Image {{index}}",
+    "goToSlide": "Go to step {{index}}",
+    "next": "Continue",
+    "start": "Get started"
   },
   "settings": {
     "language": "Language",

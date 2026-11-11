@@ -12,7 +12,11 @@
     "filterEndingSoon": "Segera berakhir",
     "avatarA11y": "Akun {{name}}",
     "savedChip_one": "{{count}} porsi diselamatkan",
-    "filterAvailable": "Masih tersedia"
+    "filterAvailable": "Masih tersedia",
+    "liveOffers_one": "{{count}} penawaran aktif",
+    "liveOffers_other": "{{count}} penawaran aktif",
+    "featuredKicker": "Paling cepat berakhir",
+    "impactLinkA11y": "Lihat dampak penyelamatanmu"
   },
   "listings": {
     "filterAll": "Semua kantin",
@@ -29,6 +33,7 @@
     "countdownSeconds": "{{seconds}} detik lagi",
     "detailTitle": "Detail penawaran",
     "discountBadge": "-{{percent}}%",
+    "cardA11y": "{{title}} dari {{canteen}}.",
     "descriptionTitle": "Tentang menu ini",
     "minutesLeft_other": "{{count}} menit lagi",
     "pickupToday": "Hari ini, maksimal {{time}} WIB",
@@ -45,7 +50,20 @@
     "consumeByA11y": "Habiskan sebelum pukul {{time}} WIB, batas dari kantin",
     "stockLeft_one": "Sisa {{count}} porsi",
     "minutesLeft_one": "{{count}} menit lagi",
-    "stockBadge_one": "Sisa {{count}} porsi"
+    "stockBadge_one": "Sisa {{count}} porsi",
+    "stockLeftOf_one": "Sisa {{count}} dari {{total}}",
+    "stockLeftOf_other": "Sisa {{count}} dari {{total}}",
+    "deadlinePassed": "Waktu ambil lewat",
+    "boardKicker": "Papan penyelamatan",
+    "stockRingTotal": "dari {{total}}",
+    "stockRingA11y": "Sisa {{available}} dari {{total}} porsi",
+    "countdownUnitHours": "jam lagi",
+    "countdownUnitMinutes": "menit lagi",
+    "countdownUnitSeconds": "detik lagi",
+    "countdownStillAvailable": "Masih tersedia",
+    "countdownEndingSoon": "Segera berakhir",
+    "countdownPickupBefore": "Ambil sebelum {{time}} WIB",
+    "countdownPickupBeforeOtherDay": "Ambil sebelum {{time}} WIB, {{date}}"
   },
   "reserve": {
     "quantity": "Jumlah porsi",
@@ -59,7 +77,10 @@
     "now": "Pesan sekarang",
     "ended": "Penawaran berakhir",
     "soldOutButton": "Habis",
-    "quantityValue_one": "{{count}} porsi"
+    "quantityValue_one": "{{count}} porsi",
+    "showAtCashier": "Tunjukkan kode ini ke kasir kantin.",
+    "nowWithTotal_one": "Pesan {{count}} porsi · {{total}}",
+    "nowWithTotal_other": "Pesan {{count}} porsi · {{total}}"
   },
   "orders": {
     "emptyTitle": "Belum ada pesanan",

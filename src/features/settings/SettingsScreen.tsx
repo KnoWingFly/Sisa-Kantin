@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -121,6 +122,17 @@ export function AccountPanel() {
             divider
             testID="row-theme"
           />
+          {profile?.role === 'student' ? (
+            <SettingsRow
+              icon="book-open"
+              label={t('onboarding.viewGuide')}
+              onPress={() =>
+                router.push({ pathname: '/onboarding', params: { from: 'account' } })
+              }
+              divider
+              testID="row-guide"
+            />
+          ) : null}
           <SettingsRow
             icon="lock"
             label={t('settings.changePassword')}
