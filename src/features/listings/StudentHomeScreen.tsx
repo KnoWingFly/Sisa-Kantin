@@ -6,21 +6,16 @@ import { router } from 'expo-router';
 
 import {
   AppText,
-  Avatar,
   Button,
   Card,
   Chip,
-  CountUp,
   EmptyState,
   ErrorState,
   FadeRise,
   FadeSwap,
-  FloatingSummaryCard,
-  Icon,
   PressableScale,
   Screen,
   SkeletonCard,
-  StatusChip,
   Skeleton,
 } from '@/components';
 import { categoryLabel } from '@/features/canteen/CategoryPicker';
@@ -34,19 +29,17 @@ import {
 } from '@/features/canteens/api';
 import { CanteenResultRow } from '@/features/canteens/CanteenResultRow';
 import { SearchField } from '@/features/canteens/SearchField';
-import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { useSession } from '@/features/auth/SessionProvider';
-import { StudentPageHeader } from '@/features/student/StudentPageHeader';
-import { fetchMyImpact, impactKeys } from '@/features/impact/api';
-import { campus } from '@/config/campus';
+import { fetchMyImpact, fetchMyWeeklyImpact, impactKeys } from '@/features/impact/api';
 import { useNow } from '@/hooks/useNow';
 import { useBreakpoint } from '@/lib/useBreakpoint';
-import { formatRupiah } from '@/lib/format';
 import { rpcErrorText } from '@/lib/rpcErrors';
 import { makeStyles, useTheme } from '@/theme';
 
 import { fetchActiveListings, listingKeys, type Listing } from './api';
+import { FeaturedListingCard } from './FeaturedListingCard';
 import { ListingCard } from './ListingCard';
+import { StudentHomeHero } from './StudentHomeHero';
 import { useListingRealtime } from './useListingRealtime';
 
 /** Columns for the offer grid at a given content width (phone 1, tablet 2, desktop 3). */
@@ -115,6 +108,7 @@ export function StudentHomeScreen() {
   };
 
   const impact = useQuery({ queryKey: impactKeys.mine, queryFn: fetchMyImpact });
+  const weekly = useQuery({ queryKey: impactKeys.weekly, queryFn: fetchMyWeeklyImpact });
   const listings = useQuery({
     queryKey: listingKeys.active(null),
     queryFn: () => fetchActiveListings(null),
@@ -131,6 +125,10 @@ export function StudentHomeScreen() {
   const shown = filtered
     .filter((l) => !availableOnly || l.quantity_available > 0)
     .sort((a, b) => Number(a.quantity_available === 0) - Number(b.quantity_available === 0));
+  // The soonest-ending available offer becomes the featured card; the rest stay in the grid.
+  const featured =
+    !searching && shown.length > 0 && (shown[0]?.quantity_available ?? 0) > 0 ? shown[0] : null;
+  const gridListings = featured ? shown.slice(1) : shown;
 
   const availableColumns = gridColumns(gridWidth, theme.layout.listingCardMin, theme.spacing.lg);
   const columns = shown.length > 0 ? Math.min(availableColumns, shown.length) : availableColumns;
@@ -152,67 +150,24 @@ export function StudentHomeScreen() {
       onRefresh={() => {
         void listings.refetch();
         void impact.refetch();
+        void weekly.refetch();
         void results.refetch();
       }}
       onEndReached={loadMoreCanteens}
     >
-      <StudentPageHeader
-        title={firstName ? t('student.greetingHello', { name: firstName }) : t('nav.home')}
-        documentTitle={t('nav.home')}
-        subtitle={t('student.campusLabel', { campus: campus.shortName })}
-        bottom={breakpoint === 'desktop' ? 'lg' : 'huge'}
-        action={
-          <View style={styles.headerActions}>
-            <NotificationBell tone={breakpoint === 'phone' ? 'hero' : 'neutral'} />
-            {profile ? (
-              <PressableScale
-                onPress={() => router.navigate('/student/settings')}
-                accessibilityRole="link"
-                accessibilityLabel={t('student.avatarA11y', { name: profile.display_name })}
-              >
-                <Avatar name={profile.display_name} onHero={breakpoint === 'phone'} />
-              </PressableScale>
-            ) : null}
-          </View>
+      <StudentHomeHero
+        firstName={firstName}
+        activeOffers={
+          listings.data?.filter((listing) => listing.quantity_available > 0).length ?? 0
         }
+        impact={impact.data}
+        impactPending={impact.isPending}
+        impactFailed={impact.isError}
+        weekly={weekly.data}
       />
 
       <View style={styles.body}>
-        <FloatingSummaryCard
-          style={[styles.summary, breakpoint !== 'phone' ? styles.summaryWide : null]}
-          testID="home-summary"
-        >
-          <View style={styles.summaryHead}>
-            <AppText variant="labelMd" color="textMuted" style={styles.flex}>
-              {t('student.savedTitle')}
-            </AppText>
-            <Icon name="trending-up" size="lg" color="success" />
-          </View>
-          {impact.isPending ? (
-            <Skeleton height={theme.spacing.xxl} width="60%" />
-          ) : impact.isError || impact.data.picked_up_orders === 0 ? (
-            <AppText variant="bodyMedium" color="textMuted">
-              {t('student.savedEmpty')}
-            </AppText>
-          ) : (
-            <View style={styles.amountRow}>
-              <CountUp
-                value={impact.data.rupiah_saved}
-                format={formatRupiah}
-                variant="metricLg"
-                color="success"
-                testID="home-saved"
-              />
-              <StatusChip
-                tone="success"
-                icon="leaf"
-                label={t('student.savedChip', { count: impact.data.portions_saved })}
-              />
-            </View>
-          )}
-        </FloatingSummaryCard>
-
-        <View style={styles.search}>
+        <View style={[styles.search, breakpoint === 'phone' ? styles.searchOverlap : null]}>
           <SearchField
             value={query}
             onChangeText={setQuery}
@@ -305,6 +260,8 @@ export function StudentHomeScreen() {
                 />
               </ScrollView>
 
+              {featured ? <FeaturedListingCard listing={featured} /> : null}
+
               <View onLayout={onGridLayout} style={styles.grid} testID="listing-grid">
                 {listings.isPending ? (
                   Array.from({ length: Math.max(columns, 2) }, (_, index) => (
@@ -332,7 +289,7 @@ export function StudentHomeScreen() {
                     />
                   </View>
                 ) : (
-                  shown.map((listing, index) => (
+                  gridListings.map((listing, index) => (
                     <FadeRise
                       key={listing.id}
                       index={index}
@@ -405,17 +362,6 @@ export function StudentHomeScreen() {
 const useStyles = makeStyles((t) => ({
   flex: { flex: 1 },
   body: { paddingHorizontal: t.layout.gutter, paddingBottom: t.spacing.xl, gap: t.spacing.lg },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.xs },
-  summary: { marginTop: -(t.spacing.xl + t.spacing.md), gap: t.spacing.sm },
-  summaryWide: { marginTop: 0 },
-  summaryHead: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
-  amountRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: t.spacing.sm,
-  },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   chipScroll: { marginHorizontal: -t.layout.gutter, flexGrow: 0 },
   chips: {
@@ -424,6 +370,8 @@ const useStyles = makeStyles((t) => ({
     paddingHorizontal: t.layout.gutter,
   },
   search: { gap: t.spacing.md },
+  // The search field sits over the hero's bottom edge on phones.
+  searchOverlap: { marginTop: -(t.spacing.xl + t.spacing.xs) },
   swap: { gap: t.spacing.lg },
   skeletons: { gap: t.spacing.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: t.spacing.lg },

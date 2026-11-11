@@ -4,15 +4,17 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
-import { AppText, Button } from '@/components';
+import { AppText, Button, IconButton } from '@/components';
 import { formatPickupCode } from '@/lib/format';
 import { makeStyles, useTheme } from '@/theme';
 
 /**
  * Pickup code as large text in two groups of four plus a QR whose payload is exactly the code
  * string. The QR sits on a white tile with a quiet zone in both themes, so it scans in dark mode.
+ * `compact` drops the QR for the reserve dock's inline success ticket: the code and one copy
+ * control (the full QR stays in Pesanan).
  */
-export function PickupCode({ code }: { code: string }) {
+export function PickupCode({ code, compact = false }: { code: string; compact?: boolean }) {
   const styles = useStyles();
   const theme = useTheme();
   const { t } = useTranslation();
@@ -25,6 +27,40 @@ export function PickupCode({ code }: { code: string }) {
     } catch {
       setCopied(false);
     }
+  }
+
+  if (compact) {
+    return (
+      <View style={styles.compactBox}>
+        <AppText variant="labelSm" color="textMuted">
+          {t('orders.showCodeLabel')}
+        </AppText>
+        <View style={styles.compactLine}>
+          <AppText
+            variant="titleLg"
+            selectable
+            accessibilityLabel={t('orders.pickupCodeA11y', { code: code.split('').join(' ') })}
+            style={styles.compactCode}
+            testID="pickup-code"
+          >
+            {formatPickupCode(code)}
+          </AppText>
+          <IconButton
+            icon={copied ? 'check' : 'copy'}
+            accessibilityLabel={copied ? t('orders.copied') : t('orders.copyCode')}
+            tone={copied ? 'primary' : 'neutral'}
+            onPress={() => void copy()}
+          />
+        </View>
+        <View accessibilityLiveRegion="polite">
+          {copied ? (
+            <AppText variant="captionXs" color="success" align="right">
+              {t('orders.copied')}
+            </AppText>
+          ) : null}
+        </View>
+      </View>
+    );
   }
 
   return (
@@ -89,4 +125,18 @@ const useStyles = makeStyles((t) => ({
     backgroundColor: t.colors.surfaceAlt,
   },
   copy: { alignSelf: 'stretch' },
+  compactBox: {
+    gap: t.spacing.xs / 2,
+    paddingHorizontal: t.spacing.md,
+    paddingVertical: t.spacing.sm,
+    borderRadius: t.radius.thumb,
+    backgroundColor: t.colors.surfaceAlt,
+  },
+  compactLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: t.spacing.sm,
+  },
+  compactCode: { flex: 1, letterSpacing: 2, fontVariant: ['tabular-nums'] },
 }));

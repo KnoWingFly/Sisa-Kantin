@@ -18,8 +18,10 @@ export function ListingCard({ listing }: { listing: Listing }) {
       deadline={listing.pickup_deadline}
       consumeBy={listing.consume_by ?? undefined}
       available={listing.quantity_available}
+      total={listing.quantity_total}
       onPress={() => router.push({ pathname: '/student/listing/[id]', params: { id: listing.id } })}
       testID={`listing-${listing.id}`}
+      stockTestID={`listing-stock-${listing.id}`}
     />
   );
 }

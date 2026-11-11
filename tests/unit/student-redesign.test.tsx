@@ -97,7 +97,7 @@ describe('ListingCard', () => {
     expect(screen.getByTestId('photo-placeholder')).toBeOnTheScreen();
     expect(screen.getByText('-40%')).toBeOnTheScreen();
     expect(screen.getByText('Rp 9.000')).toBeOnTheScreen();
-    expect(screen.getByTestId('listing-stock-l1')).toHaveTextContent('Sisa 3 porsi', {
+    expect(screen.getByTestId('listing-stock-l1')).toHaveTextContent('Sisa 3 dari 5', {
       exact: false,
     });
     expect(screen.getByRole('link')).toHaveAccessibleName(/Mie Ayam dari Kantin A/);
