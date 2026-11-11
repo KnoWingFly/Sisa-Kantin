@@ -13,6 +13,32 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 
 **Next:** Phase 7 (waiting for the user to commit Phase 6 and say "continue"). Feature freeze is in effect.
 
+## Reserve page: hybrid Dapur ke Meja × Papan Live (2026-11-10)
+
+- [x] Student reserve page rebuilt as the owner-approved hybrid: C's 480px cinematic photo and hanging
+  price tag, B's rescue board (kicker, heart, title, canteen, chips, stock ring, large countdown,
+  location/payment), and **no stock pips**. The record is `design/reserve-redesign/direction-approved.md`.
+- [x] New `StockRing` (number inside, "dari N", urgency tone at ≤20%, pulses on Realtime changes) and
+  `DeadlineCountdown` (urgency chip, one largest live unit, pickup time, tier-change pop). `PriceTag`
+  gained a `stacked` layout; `PickupCode` gained a compact QR-less mode for the dock's success ticket.
+- [x] `ReservePanel`: quantity + total on one line, full-width "Pesan N porsi · Rp ..." CTA, cashier
+  note, and a compact inline success ticket with the code, copy control, pickup deadline and
+  "Lihat pesanan saya". Test IDs and reserve logic unchanged.
+- [x] Desktop: back bar ("Detail penawaran" + canteen), photo/tag/description left, board + reserve card
+  right. Phones keep the sticky dock.
+- [x] Tokens: `detailHero`/`detailHeroWide` 480, `detailTagOverlap` 36, `detailTagTuck` 14, `stockRing`
+  96, `stockRingStroke` 8, `reserveStepperWidth` 150; motion `detailPhotoZoom`, `detailPhotoZoomMs`,
+  `countdownPopScale`, `successCodeFrom`. DESIGN.md §11-03 and DECISIONS.md updated.
+- [x] Verified: `npm run typecheck` PASS, `npm run web:build -- --max-workers 2` PASS,
+  `npm run test:backend` PASS (49 functions + 4 i18n parity + 39 integration), `npm run test:db`
+  PASS (491/491), `npm run test:integration` PASS (39/39). `npm run lint` passes on every changed file;
+  repo-wide lint still reports two **pre-existing** stale UI-test imports
+  (`tests/unit/menu-form.test.tsx` → `MenuFormSheet`, `tests/unit/theme-persistence.test.tsx` →
+  `ThemeToggle`). Those tests were not touched or run, per the owner's rule.
+- [x] Not run on purpose: UI, component, e2e, screenshot and theme tests. The owner reviews the screen
+  manually.
+
+
 ## Motion pass (2026-11-03)
 
 - [~] Motion only (no layout, copy, data, RLS or function changes). Tokens in `src/theme/motion.ts`; a live

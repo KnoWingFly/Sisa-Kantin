@@ -1023,3 +1023,276 @@ Decisions
 - **Not animated on purpose**: blur and boxShadow (cost and uneven support on web), widths and heights. The
   SegmentedControl pill gets its width from layout (state, recomputed on resize) and only its `translateX`
   animates, so a breakpoint change never leaves it mid-way.
+
+## First-run redesign (2026-11-05)
+
+- **shadcn registry skipped**: this repo has no NativeWind/Tailwind, `components.json`, `babel.config.*` or
+  `metro.config.*`; styling is React Native `StyleSheet` plus `src/theme`. The shadcn MCP configured in
+  `.mcp.json` also exposed no tools/resources in this session. Radix/DOM registry components are therefore not
+  compatible, and the equivalents (segmented switch, alerts, pager controls) were built from `src/components/ui`.
+- **Splash background and handoff**: the native splash now uses `#15479E` in both themes and the in-app
+  `LaunchSplash` reuses the same `splash-icon.png`, so the native image and the JS overlay are pixel-identical.
+  A `splashBg` token was added to both palettes (theme-independent on purpose) for the boot frame and overlay.
+  `LaunchSplash` now owns `SplashScreen.hideAsync()` and hides the native splash only after its first layout;
+  `RootNavigator` no longer hides it. Because the overlay is already pixel-identical, hiding it there is
+  seamless; the overlay itself then stays up (static mark, no spinner) until the saved session and profile
+  finish loading, and only then runs its motion. It is mounted once for the whole boot rather than per
+  route branch, so web never flashes a loading spinner between the boot frame and the splash. The overlay is
+  about one second (mark 320ms of subtle scale, wordmark 280ms after 100ms, hold, 200ms exit) and only
+  cross-fades with reduced motion.
+- **Onboarding flag**: stored with the existing AsyncStorage wrapper under `app.onboardingSeen` (localStorage on
+  web), read during the root boot before any route renders, so the first launch never flashes sign-in. Storage
+  errors fall back to "not seen". The route is `/onboarding`, unguarded for signed-out users; a signed-in user is
+  redirected home unless opened with `?from=account` from the student Akun. Finishing or Lewati on a first launch
+  uses `router.replace('/sign-in')`; from Akun it goes back. Android back steps to the previous slide, and on
+  slide 1 keeps the platform behaviour. Arrow keys and Previous/Next are web and native affordances; the pager
+  itself is swipe-only on native.
+- **Combined auth screen**: `/sign-in` and `/sign-up` still exist and still export `SignInScreen`/`SignUpScreen`
+  (tests import the former). Both render `AuthScreen` with the route's initial mode; Masuk/Daftar is local state
+  so switching does not push history. The split layout moved from 768 to 1024 (`breakpoint === 'desktop'`) and
+  the form is one card capped at 440px on both layouts. Forgot/reset reuse the same shell without a switcher.
+- **Auth rules untouched**: fields, Zod schemas, Supabase calls, error-code mapping, session handling and
+  post-login routing are unchanged. The Daftar tab stays visible before login because the role is unknown; the
+  form creates the existing student account and says so. The existing forgot-password link is kept (it is not a
+  new flow). The login label now says "Email atau ID kantin" with a helper line; the `@`/ID rule is unchanged.
+  Password show/hide was already in `TextField` with accessible labels and was reused as is.
+
+## First-run revision (2026-11-05)
+
+- **Real notch, no patch**: `LabelInput` draws the whole pill outline with `react-native-svg` and leaves the
+  straight top edge out of that path. Two short line Views then draw the top edge; on focus/value they retract
+  from the label's middle outward, so the gap is transparent and works over the auth gradient. A
+  background-coloured label patch was rejected because it would not match a gradient. `react-native-svg`
+  (15.16.0) and `react-native-reanimated` (4.7.1) were already installed, so nothing was added.
+- **Label geometry**: height 56, full pill radius; the label starts at `max(14, radius + 4)`, lifts with a
+  single translate + scale to 0.78 and is measured with `onLayout`; the notch is the measured label width plus
+  5px each side, clamped inside the straight edge. A per-letter hop was skipped: it would add one worklet per
+  glyph for a motion the brief allows replacing with the smooth lift.
+- **Input states**: fill `surface`; resting outline `borderInput`, focus `primaryBright`, error `danger`;
+  label placeholder `placeholder`, filled `textMuted`, focused `primaryText`, error `danger`. The eye toggle
+  reuses `IconButton` with the existing `eye` / `eye-off` icons, `common.showPassword` / `hidePassword`, and
+  calls the input's `focus()` after toggling so pressing it never takes focus away from the field.
+- **Auth layout replaced**: `AuthScreen` no longer uses `AuthShell`, the wordmark/logo, the brand panel or any
+  illustration. It is one centred 440px column on a vertical gradient (`bg → primarySoft` in light,
+  `bg → surface` in dark), with a `SafeAreaView` + `KeyboardAvoidingView` + `ScrollView` so a focused field is
+  reachable at 320px and during the native keyboard. `AuthShell` stays for forgot/reset/confirmed screens.
+- **Mode switch and state**: a new `AuthModeSwitch` is a full-width tablist with one primary-filled pill; it
+  slides with `motion.base` (200ms) and jumps with reduced motion. The identifier and display name live in
+  `AuthScreen`, so an email/ID survives switching; each form keeps its own password, errors and submit state,
+  so unmounting on a mode switch clears the password and its errors. The route wrappers still pass
+  `initialMode`, so `/sign-in` and `/sign-up` remain the mode carriers. Test IDs are unchanged.
+- **Auth choices**: the forgot-password link was removed from this screen as requested; the
+  `/forgot-password` route, reset flow and email-confirmation screen are untouched. The existing ID/email
+  rule, schemas, Supabase calls, error mapping and post-login routing are unchanged. The signed-out language
+  toggle was kept, compact, below the mode footer: without it an English-speaking first-time user would have
+  no way to change the default language.
+- **Button**: `Button` gained `pill?: boolean`; only the auth submit uses it, so onboarding and other buttons
+  keep the default 14px radius.
+- **Onboarding config**: `src/features/onboarding/slides.ts` is the single array
+  `{ key, titleKey, bodyKey, image: null }`. `image: null` renders a 28px-radius dashed frame in
+  `primarySoft` with the `image` icon and `onboarding.imageLabel`. The old SVG illustrations were deleted;
+  `expo-image` renders real files and only the config changes when `image` becomes `require(...)`.
+- **Onboarding controls**: no Skip or Next. Native swipes use a horizontal paged `Animated.ScrollView`; web
+  gets clickable dots (tab semantics, 44px hit areas) and left/right arrow keys. The active dot animates its
+  width. Slide 3 raises primary Daftar and secondary Masuk, which call `markSeen()` and then
+  `router.replace('/sign-up' | '/sign-in')`; from Akun (`?from=account`) those CTAs are hidden and a back
+  control returns to the account screen. Android back still steps one slide and then leaves the route.
+- **Onboarding motion**: the image/placeholder floats 6px over 3s, the image moves at 15% of the swipe
+  distance, copy fades/rises 12px with a 60ms body delay on activation, the slide-3 buttons use a soft spring
+  and every pressable keeps the existing 0.98 press scale. Reduced motion disables the float and parallax and
+  makes the copy, dots, CTA and pager changes instant.
+- **Onboarding copy and strings**: each slide has one headline and one short polite "kamu" line in Indonesian
+  and English. Unused `onboarding.skip` / `next` / `start` / `previous` and the old auth subtitles were removed
+  from both locale files; new keys are at parity. `docs/ONBOARDING_IMAGES.md` holds the 1200×1200 transparent
+  artwork specs and the exact asset paths.
+
+## First-run revision, round 2 (2026-11-05)
+
+- **Guide shows again**: the storage key moved to `app.onboardingSeen.v2`, so the revised guide is shown once
+  more to anyone who had already finished the old one. The old key stays in storage but is never read.
+  `OnboardingProvider` gained `resetSeen()`, backed by `clearOnboardingSeen()`.
+- **Debug entry**: the auth screen shows a link button only when `__DEV__` is true. It resets the seen flag and
+  opens `/onboarding?from=auth`; that variant shows the back control but keeps the slide-3 Daftar/Masuk
+  actions, so it can be previewed without permanently marking the guide as seen until it is finished.
+- **Thinner borders**: the floating-label outline and the mode-switch track now use `layout.hairline` (1px)
+  instead of `layout.fieldBorder` (1.5px). The switch cells are 48px tall, so the selected pill fills the whole
+  cell with the existing 4px track padding; nothing is drawn only around the label text.
+- **No duplicate account copy**: the "Belum punya akun / Sudah punya akun" footer link and the register
+  subtitle were removed, along with `auth.toSignUp` / `auth.toSignIn` / `auth.registerSubtitle*`. The tablist
+  is now the only way to switch modes. Test IDs for the form and mode tabs are unchanged.
+- **Full-height form**: the heading, switch and form are top-aligned rather than vertically centred. The gap
+  from the heading to the switch is 32px, the form follows by 24px, and the language/debug footer uses
+  `marginTop: auto` so a phone layout reaches the bottom of the screen instead of stopping in the middle.
+- **Responsive desktop**: from 1024px the page is a two-pane row. The left pane carries the existing tagline,
+  a short body line and three value rows (search / clock / ticket); the right pane centres the 480px form.
+  Still no logo, wordmark or app name. Under 1024px it is the single 440px column. All new strings are in both
+  locales at parity.
+- **Unchanged**: schemas, Supabase calls, error-code mapping, session handling, post-login routing, field
+  test IDs and the floating-label behaviour. No new packages.
+
+## First-run revision, round 3 (2026-11-05)
+
+- **Onboarding is responsive**: at 1024px and wider the page widens to `tabletContentWidth` (1120) and each
+  slide becomes a row: the artwork on the left (up to 520px, scaled by the window height and width) and the
+  copy on the right, left-aligned at the metric title size. Under 1024px it keeps the centred 320px image and
+  title/body stack. The pager still measures its own width, so resizing re-aligns without a jump.
+- **One start action**: the two slide-3 buttons were replaced by one primary `Mulai` / `Get started` pill below
+  the dots. It is visible on every slide and always ends the guide by calling `markSeen()` and
+  `router.replace('/sign-up')`, because a first-time user is always registering. From Akun (`?from=account`)
+  the button is hidden along with the old auth actions; the debug `?from=auth` preview keeps it.
+- **Auth switch**: the Masuk/Daftar track no longer has a border. The surface-coloured track is the only
+  background, and the primary pill fills its whole cell with the existing 4px padding, so the blue reaches
+  the track's inner edge instead of leaving a border ring.
+- **Mode-change animation**: the form is wrapped in `FadeSwap` (opacity, `motion.base`) and an
+  `Animated.View` with `LinearTransition.duration(motion.base)`, so adding or removing the name/email fields
+  fades the new form in and animates the height instead of snapping. Both are skipped with reduced motion.
+  The identifier/name still live in `AuthScreen`; passwords and errors still clear through unmounting.
+- **New string**: `onboarding.start` in both locales. No auth schemas, Supabase calls, error mapping or test
+  IDs changed.
+
+
+
+## Auth redesign: Sepiring (2026-11-06)
+
+- **One frame again**: `AuthScreen` uses `AuthShell` again, so sign-in, sign-up, forgot-password,
+  reset-password and email-confirmed share one frame. This reverses the earlier "Auth layout replaced"
+  decision.
+- **Phone and tablet**: a navy→blue hero with the leaf wordmark, ID/EN pill, tagline, one body line and
+  the plate/leaf `AuthArt`; one floating form card overlaps the hero by 32px. The hero art scales in once
+  and floats 6px over 9s; reduced motion shows the final frame with no movement.
+- **Desktop**: a 44/56 split. The brand panel carries the wordmark, language pill, tagline, body, the three
+  existing value rows and the plate art; the form pane centres the 440px card (32px padding).
+- **Form**: inputs move from the floating-label `LabelInput` to the system `TextField` (50px, 14px radius,
+  label above, left icon, example placeholder). The CTA keeps the 14px button radius. The selected
+  Masuk/Daftar pill keeps its shape; only the track changes to `surfaceAlt` so it reads in light mode.
+  (Superseded: the next section returns auth to the reference floating-label field.)
+- **Forgot link restored**: "Lupa kata sandi?" sits at the right of the password label row and opens the
+  existing `/forgot-password` route. `TextField` gained a `labelAction` slot for it.
+- **Language control**: the ID/EN pill moved from the form footer to the top right of the auth brand area
+  on every auth screen. `LanguageToggle` gained `tone="hero"`; `SegmentedControl`'s hero tone uses a
+  translucent track, a white selected pill, navy text and the 36px chip height.
+- **Content and logic unchanged**: only existing `auth.*` strings are used, with no new copy, stats, SSO,
+  KTM or photos. Schemas, Supabase calls, error mapping, session handling and field test IDs are untouched.
+- **Design record**: the three direction previews and the approved choice live in
+  `design/login-redesign/`; `DESIGN.md` section 11 describes the implemented frame.
+
+## Auth inputs: reference floating label and password strength (2026-11-06)
+
+- **Reference field**: `src/components/ui/LabelInput.tsx` now follows
+  `docs/reference/LabelInput.reference.tsx`: a 52px field whose label rests as the placeholder, then
+  lifts onto the top edge at 0.78 scale. On focus the letters hop in sequence
+  (`motion.labelHopPx`, `labelHopMs`, `labelHopStaggerMs`), the outline ink darkens in place and the
+  top edge opens from the label's middle outward. The notch is measured from the rendered label, so
+  it fits every locale. Reduced motion settles the label, ink and gap instantly.
+- **Ink without colour animation**: the lifted outline colour is a second path whose opacity follows
+  the lift, over the resting path; the two top-edge halves use the same overlay. Only opacity and
+  transform animate, and the colour survives on web (an animated SVG `stroke` did not repaint).
+- **Where**: sign-in, sign-up, forgot-password and reset-password use `LabelInput` with the existing
+  `auth.placeholders.*` / settings placeholders. The eye toggle, `secure`, error and helper slots are
+  unchanged, as are all field test IDs. The sign-in "Lupa kata sandi?" link moved below the password
+  field (the old `TextField` label slot is gone).
+- **Strength meter** (superseded 2026-11-09 by the Tuner rail below): `PasswordStrength` showed only
+  while a sign-up password was typed. Four ascending bars (8/12/16/20px) filled left to right like a
+  signal gauge, coloured by score: danger, urgency, primaryBright, success. A shield icon and the
+  level word sat beside them; the shield and bars popped when the score changed. The score is local
+  and presentational (length 8+/12+ plus two/three character kinds), so submission rules are
+  untouched. Strings are `auth.strength.*` in both locales; the empty field still shows
+  `auth.passwordHint`.
+- **Doc alignment**: `layout.labelInputHeight` is 52. The old gauge geometry and pop tokens
+  (`layout.strengthBar`, `motion.strengthPopFrom`) were replaced by `layout.strengthRail` and
+  `motion.strengthWordRise` on 2026-11-09. `TextField` remains the system field for the rest of the
+  app.
+
+## Password strength: the Tuner rail (2026-11-09)
+
+- **Chosen direction**: after three live, full-width previews (Tuner, Verdict, Arc) the user chose
+  **Tuner**. The record and reference shots live in `design/password-strength/`
+  (`direction-approved.md`, `design-demos/dir-1.html`, `shots/compare-{light,dark}.png`).
+- **The meter**: one full-width rail replaces the four ascending bars and the shield. A 4px track
+  carries a coloured fill and a 13px bead with a 21px low-opacity halo; three 1.5×5px ticks sit at
+  25/50/75%, quiet enough to read as a scale rather than four segments. "Kekuatan" sits above on the
+  left and the level word on the right, so the indicator uses the input's whole width.
+- **Motion**: the fill (`scaleX` from a left origin) and the bead (`translateX` to the score) share
+  one 320ms ease-out move. When the level changes, the word fades in with a 4px rise instead of
+  popping. Reduced motion settles fill, bead and word instantly.
+- **Unchanged**: the 1–4 score (1 base point, +1 for length ≥8 and ≥12, +1 for two and three
+  character kinds, capped), the danger / urgency / primaryBright / success tone mapping, the
+  `auth.strength.*` strings, the progressbar role with live region, and the rule that nothing renders
+  until a password is typed. No schema, submission or auth logic changed.
+- **Tokens**: `layout.strengthRail` (`height` 16, `track` 4, `head` 13, `headBorder` 2.5,
+  `tickWidth` 1.5, `tickHeight` 5, `halo` 21) and `motion.strengthWordRise` (4) replace
+  `layout.strengthBar` and `motion.strengthPopFrom`.
+
+## Beranda and navigation: Pasar Pagi (2026-11-10)
+
+- **Chosen direction**: after three live previews (Pasar Pagi, Live Kantin, Bento Rescue) the owner chose
+  **Pasar Pagi**. The record and reference shots live in `design/home-redesign/`
+  (`direction-approved.md`, `pasar-pagi.*`, `nav-bars.*`, `shots/`). Only the student Beranda and the
+  bottom navigation are rebuilt; every existing feature stays.
+- **Hero**: `StudentHomeHero` replaces the old page header plus the separate savings summary card on
+  Beranda. One gradient panel carries the greeting, campus, notification bell, avatar, live offer count,
+  the savings count-up (`get_my_impact`), the rescued-portions chip, a Dampak link and a real 7-bar
+  sparkline from `get_my_weekly_impact`. Phones get the edge-to-edge gradient with the status-bar inset;
+  tablet and desktop get the same panel as a radius-24 inset card. Two soft auras, one sheen sweep, a
+  pulsing live dot and staggered bar growth run once; reduced motion renders the final frame. No preview
+  numbers or names are hardcoded; the bars use real rows.
+- **Search and offers**: the search field overlaps the hero's bottom edge on phones. The soonest-ending
+  available listing becomes `FeaturedListingCard` (photo, discount, countdown, kicker, stock, title,
+  canteen, price pair, reserve affordance; split photo/info from desktop) and the rest stay in the
+  existing responsive `ListingCard` grid. Search, Favorit/category chips, Semua / Segera berakhir /
+  Masih tersedia, realtime stock, infinite canteens, pull-to-refresh and all empty/error states are
+  unchanged. The 7-day weekly query is refetched with the rest on pull-to-refresh.
+- **Dock**: one floating translucent bar for both roles. A measured primary capsule slides behind the
+  active item over `motion.slow` with `easeOut`; it snaps on first placement and with reduced motion. The
+  student dock has four tabs, the canteen dock six with compact labels and Kode as the 56px raised center
+  button (`fab="confirm"`). Tab roles, labels, selected state and `tab-*` test IDs are unchanged. The
+  navigator bar is now background-only (no stock border/shadow) so the dock reads as floating.
+- **Tokens**: `dockShadow` (light 0 14px 34px rgba(11,31,92,0.14), dark 0 12px 30px rgba(0,0,0,0.45)),
+  hero colors (`heroGlow`, `heroDotGlow`, `heroSpark`, `heroSuccessSoft`, `heroSuccessBorder`,
+  `onHeroSuccess`), photo scrim tokens, `layout.heroSparkHeight/BarWidth` and motion tokens
+  (`heroSheenMs`, `heroSheenDelayMs`, `heroLivePulseMs`, `sparkGrowMs`, `sparkStaggerMs`). No raw colors
+  in screens. The old `FloatingSummaryCard` savings block is no longer used on Beranda.
+- **Card a11y/test hook**: `ListingCard` now accepts `stockTestID`, and the data wrapper passes
+  `listing-stock-{id}`; the accessible name uses `listings.cardA11y` ("{title} dari {canteen}") so the
+  existing student redesign tests keep their stable handles.
+
+## Live password confirmation (2026-11-09)
+
+- **Behaviour**: `AuthForm` now compares "Kata sandi" and "Konfirmasi kata sandi" while the user
+  types. A mismatch reports `auth.validation.passwordMismatch` as soon as the confirmation loses
+  focus or reaches the password's length, so the first few characters do not flash red. Correcting
+  the field clears the message without a submit; editing either password re-checks. Pressing Create
+  account still runs the schema, but no longer has to be the first time a mismatch is revealed.
+- **Reset**: the confirmation's touched flag clears with the mode-scoped password and confirmation
+  state when switching Masuk/Daftar, so returning to Daftar starts quiet. No new strings, schema
+  rules, submission flow or tokens changed.
+
+## Reserve page: hybrid Dapur ke Meja × Papan Live (2026-11-10)
+
+- **Chosen direction**: after three live previews (A · Tiket Penyelamatan, B · Papan Live, C · Dapur
+  ke Meja) the owner chose a **hybrid**: C's cinematic photo and hanging price tag, B's detail board,
+  and no stock pips. The record and reference shots live in `design/reserve-redesign/`
+  (`direction-approved.md`, `index.html`, `shots/`). Only the student reserve page is rebuilt.
+- **Photo and price**: the detail photo is 480px on phones and desktop, full-bleed with the round back
+  button, a solid discount stamp at the bottom left, and a very slow push-in (`detailPhotoZoom` 1.06
+  over 12s, alternating). The floating price tag (large discount price over the struck normal price)
+  pulls up over the photo's bottom edge and tucks under the board card. Reduced motion leaves the
+  photo still.
+- **Board card**: the one floating card on the page. It carries the "Papan penyelamatan" kicker, the
+  heart, title, canteen + location, simulated / "Habiskan sebelum" chips, the `StockRing` (number
+  inside, "dari N"; urgency-colored at ≤20% and pulsing on Realtime changes) and
+  `DeadlineCountdown` (urgency chip, one largest live unit, "Ambil sebelum HH.mm WIB"). Location and
+  payment rows follow under a hairline. The B-style "Sisa 5 dari 10" pip row is gone.
+- **Dock and success**: quantity + total on one line, a full-width CTA that names the quantity and
+  total ("Pesan N porsi · Rp ..."), and the cashier note. Success becomes a compact inline pickup
+  ticket: check, "Tunjukkan kode ini ke kasir kantin", the code with one copy control
+  (`PickupCode compact`), "Ambil sebelum ...", and "Lihat pesanan saya". The QR stays in Pesanan.
+- **Desktop**: back bar with "Detail penawaran" and the canteen, photo + hanging price tag +
+  description on the left, board + reserve card on the right. Phones keep the sticky dock.
+- **Unchanged**: reserve RPC, stock/deadline enforcement, 3-portion cap, realtime stock, test IDs
+  (`reserve-submit`, `reserve-quantity`, `reserve-success`, `reserve-error`, `pickup-code`), copy
+  "Bayar di kasir kantin saat mengambil makanan", and all existing i18n parity rules.
+- **Tokens**: `layout.detailHero` / `detailHeroWide` (480), `detailTagOverlap` (36), `detailTagTuck`
+  (14), `stockRing` (96), `stockRingStroke` (8), `reserveStepperWidth` (150); motion
+  `detailPhotoZoom` (1.06), `detailPhotoZoomMs` (12000), `countdownPopScale` (1.06),
+  `successCodeFrom` (0.92). No raw colors in screens.
