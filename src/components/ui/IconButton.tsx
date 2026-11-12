@@ -11,6 +11,8 @@ type IconButtonProps = {
   /** 'hero' for icons on the gradient header. */
   tone?: 'neutral' | 'primary' | 'danger' | 'hero';
   disabled?: boolean;
+  /** Extra touch area around the 44px button. */
+  hitSlop?: number;
   testID?: string;
 };
 
@@ -27,6 +29,7 @@ export function IconButton({
   onPress,
   tone = 'neutral',
   disabled = false,
+  hitSlop,
   testID,
 }: IconButtonProps) {
   const styles = useStyles();
@@ -36,6 +39,7 @@ export function IconButton({
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
       disabled={disabled}
+      hitSlop={hitSlop}
       onPress={onPress}
       testID={testID}
       style={({ pressed }) => [styles.base, pressed && styles.pressed, disabled && styles.disabled]}

@@ -49,7 +49,11 @@ export function NotificationBell({ tone = 'neutral' }: { tone?: 'neutral' | 'her
         pointerEvents="none"
       >
         {count > 0 ? (
-          <View style={styles.badge} aria-hidden>
+          <View
+            style={[styles.badge, tone === 'hero' ? styles.badgeHero : styles.badgeNeutral]}
+            aria-hidden
+            testID="notification-badge"
+          >
             <AppText variant="captionXs" color="onDanger" style={styles.badgeText}>
               {count > 9 ? '9+' : String(count)}
             </AppText>
@@ -61,15 +65,18 @@ export function NotificationBell({ tone = 'neutral' }: { tone?: 'neutral' | 'her
 }
 
 const useStyles = makeStyles((t) => ({
-  badgeAnchor: { position: 'absolute', top: 0, right: 0 },
+  // The badge clears the 22px bell glyph: it starts at the glyph's right edge and sits above it.
+  badgeAnchor: { position: 'absolute', top: -2, right: -7 },
   badge: {
     minWidth: t.layout.badgeSize,
     height: t.layout.badgeSize,
-    paddingHorizontal: t.spacing.xs,
+    borderWidth: 2,
     borderRadius: t.radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: t.colors.dangerSolid,
   },
+  badgeHero: { borderColor: t.colors.heroFrom },
+  badgeNeutral: { borderColor: t.colors.bg },
   badgeText: { fontVariant: ['tabular-nums'] },
 }));

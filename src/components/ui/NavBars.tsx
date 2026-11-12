@@ -91,12 +91,7 @@ export function BottomBar(props: NavProps) {
   const onLayout = (event: LayoutChangeEvent) => setDockWidth(event.nativeEvent.layout.width);
 
   return (
-    <View
-      style={[
-        styles.container,
-        { paddingBottom: Math.max(insets.bottom, theme.spacing.xs) },
-      ]}
-    >
+    <View style={[styles.container, { paddingBottom: Math.max(insets.bottom, theme.spacing.xs) }]}>
       <View
         style={[styles.dock, dense ? styles.dockDense : null]}
         role="tablist"
@@ -182,34 +177,44 @@ export function SidebarView({
       </View>
       <ScrollView contentContainerStyle={styles.sideList} role="tablist">
         {items.map((item) => (
-          <PressableScale
-            key={item.key}
-            accessibilityRole="tab"
-            accessibilityLabel={item.label}
-            accessibilityState={{ selected: item.focused }}
-            onPress={item.onPress}
-            style={({ pressed }) => [
-              styles.sideItem,
-              !item.focused && pressed ? styles.sideItemPressed : null,
-            ]}
-            testID={item.testID}
-          >
-            {/* The active soft pill fades between items instead of jumping. */}
-            <SelectionFill active={item.focused} style={styles.sideItemActive} />
-            <Icon name={item.icon} color={item.focused ? 'primaryText' : 'textMuted'} />
-            <AppText
-              variant="bodyMedium"
-              color={item.focused ? 'primaryText' : 'text'}
-              style={item.focused ? styles.activeLabel : null}
-              numberOfLines={1}
-            >
-              {item.label}
-            </AppText>
-          </PressableScale>
+          <SidebarNavItem key={item.key} item={item} />
         ))}
       </ScrollView>
       {footer ? <View style={styles.sideFooter}>{footer}</View> : null}
     </View>
+  );
+}
+
+/** One sidebar row: the active soft pill, plus a hover tint on web for the other rows. */
+function SidebarNavItem({ item }: { item: SideItem }) {
+  const styles = useStyles();
+  const [hovered, setHovered] = useState(false);
+  return (
+    <PressableScale
+      accessibilityRole="tab"
+      accessibilityLabel={item.label}
+      accessibilityState={{ selected: item.focused }}
+      onPress={item.onPress}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
+      style={({ pressed }) => [
+        styles.sideItem,
+        !item.focused && (pressed || hovered) ? styles.sideItemPressed : null,
+      ]}
+      testID={item.testID}
+    >
+      {/* The active soft pill fades between items instead of jumping. */}
+      <SelectionFill active={item.focused} style={styles.sideItemActive} />
+      <Icon name={item.icon} color={item.focused ? 'primaryText' : 'textMuted'} />
+      <AppText
+        variant="bodyMedium"
+        color={item.focused ? 'primaryText' : 'text'}
+        style={item.focused ? styles.activeLabel : null}
+        numberOfLines={1}
+      >
+        {item.label}
+      </AppText>
+    </PressableScale>
   );
 }
 

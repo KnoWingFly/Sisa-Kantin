@@ -27,7 +27,13 @@ const colors: Record<
 };
 
 /** Pill status tag. Always text (plus an optional icon): color is never the only signal. */
-export function StatusChip({ label, tone = 'neutral', icon, accessibilityLabel, testID }: StatusChipProps) {
+export function StatusChip({
+  label,
+  tone = 'neutral',
+  icon,
+  accessibilityLabel,
+  testID,
+}: StatusChipProps) {
   const styles = useStyles();
   const c = colors[tone];
   return (
@@ -38,7 +44,7 @@ export function StatusChip({ label, tone = 'neutral', icon, accessibilityLabel, 
       testID={testID}
     >
       {icon ? <Icon name={icon} size="xs" color={c.fg} /> : null}
-      <AppText variant="captionXs" color={c.fg} numberOfLines={1}>
+      <AppText variant="labelSm" color={c.fg} numberOfLines={1}>
         {label}
       </AppText>
     </View>

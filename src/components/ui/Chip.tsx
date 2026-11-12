@@ -20,8 +20,8 @@ type ChipProps = {
 };
 
 /**
- * Filter chip (pill, 36 high). Selected = primary fill, which fades in and out instead of snapping;
- * the label stays readable in both themes.
+ * Filter chip (pill, 40 high with a 44px touch target). Selected = primary fill, which fades in and
+ * out instead of snapping; the label stays readable in both themes. A selected heart is filled.
  */
 export function Chip({
   label,
@@ -43,6 +43,7 @@ export function Chip({
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={state}
       disabled={disabled}
+      hitSlop={2}
       onPress={onPress}
       testID={testID}
       style={({ pressed }) => [
@@ -56,6 +57,7 @@ export function Chip({
         <Icon
           name={icon}
           size="sm"
+          filled={selected && icon === 'heart'}
           color={selected ? 'onPrimary' : tone === 'urgency' ? 'urgency' : 'textMuted'}
         />
       ) : null}
@@ -76,7 +78,7 @@ const useStyles = makeStyles((t) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: t.spacing.xs,
-    height: t.layout.chipHeight,
+    minHeight: t.spacing.xxxl,
     paddingHorizontal: t.spacing.lg,
     borderRadius: t.radius.pill,
     backgroundColor: t.colors.surfaceAlt,
