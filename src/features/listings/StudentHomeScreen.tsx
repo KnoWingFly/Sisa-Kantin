@@ -1,4 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View, type LayoutChangeEvent } from 'react-native';
@@ -13,7 +14,8 @@ import {
   ErrorState,
   FadeRise,
   FadeSwap,
-  PressableScale,
+  Icon,
+  ResponsiveGrid,
   Screen,
   SkeletonCard,
   Skeleton,
@@ -28,10 +30,10 @@ import {
   type SearchFilters,
 } from '@/features/canteens/api';
 import { CanteenResultRow } from '@/features/canteens/CanteenResultRow';
+import { displayCanteenName, sortCanteens } from '@/features/canteens/display';
 import { SearchField } from '@/features/canteens/SearchField';
 import { useSession } from '@/features/auth/SessionProvider';
 import { fetchMyImpact, fetchMyWeeklyImpact, impactKeys } from '@/features/impact/api';
-import { useNow } from '@/hooks/useNow';
 import { useBreakpoint } from '@/lib/useBreakpoint';
 import { rpcErrorText } from '@/lib/rpcErrors';
 import { makeStyles, useTheme } from '@/theme';
@@ -48,13 +50,17 @@ export function gridColumns(width: number, minCardWidth: number, gap = 0): numbe
   return Math.max(1, Math.min(3, Math.floor((width + gap) / (minCardWidth + gap))));
 }
 
-/** Listings that end within `minutes` from `nowMs` (the "Segera berakhir" chip). */
-export function endingSoon(listings: Listing[], nowMs: number, minutes: number): Listing[] {
-  const limit = nowMs + minutes * 60_000;
-  return listings.filter((l) => new Date(l.pickup_deadline).getTime() <= limit);
+/** Canteens with an active offer, alphabetical, for the offer filter chips. */
+export function canteenOptions(listings: Listing[]): { id: string; name: string }[] {
+  const byId = new Map<string, string>();
+  for (const listing of listings) {
+    if (listing.canteen_id && listing.canteen_name)
+      byId.set(listing.canteen_id, listing.canteen_name);
+  }
+  return [...byId]
+    .map(([id, name]) => ({ id, name: displayCanteenName(name) }))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
 }
-
-type Filter = 'all' | 'soon';
 
 /** Wait this long after the last keystroke before searching. */
 const SEARCH_DEBOUNCE_MS = 300;
@@ -64,15 +70,16 @@ export function StudentHomeScreen() {
   const styles = useStyles();
   const theme = useTheme();
   const { breakpoint } = useBreakpoint();
+  const desktop = breakpoint === 'desktop';
+  const phone = breakpoint === 'phone';
   const { profile } = useSession();
-  const [filter, setFilter] = useState<Filter>('all');
   // Canteen search (Beranda stays mounted under pushed screens, so these survive going back).
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [canteenId, setCanteenId] = useState<string | null>(null);
   const [gridWidth, setGridWidth] = useState(0);
-  const now = useNow(30_000);
   useListingRealtime();
 
   useEffect(() => {
@@ -102,7 +109,11 @@ export function StudentHomeScreen() {
       last.length < SEARCH_PAGE ? undefined : pages.length * SEARCH_PAGE,
     placeholderData: keepPreviousData,
   });
-  const canteenRows = results.data?.pages.flat() ?? [];
+  const canteenRows = sortCanteens(results.data?.pages.flat() ?? []);
+  const allWithoutOffers =
+    canteenRows.length > 0 &&
+    !results.hasNextPage &&
+    canteenRows.every((canteen) => canteen.openCount === 0);
   const loadMoreCanteens = () => {
     if (results.hasNextPage && !results.isFetchingNextPage) void results.fetchNextPage();
   };
@@ -116,14 +127,9 @@ export function StudentHomeScreen() {
     refetchInterval: 60_000,
   });
 
-  const [availableOnly, setAvailableOnly] = useState(false);
-  const filtered =
-    filter === 'soon' && listings.data
-      ? endingSoon(listings.data, now, theme.layout.endingSoonMinutes)
-      : (listings.data ?? []);
-  // Sold-out offers stay visible (greyed) but sink to the end; "Masih tersedia" hides them.
-  const shown = filtered
-    .filter((l) => !availableOnly || l.quantity_available > 0)
+  const canteens = canteenOptions(listings.data ?? []);
+  const shown = (listings.data ?? [])
+    .filter((l) => canteenId === null || l.canteen_id === canteenId)
     .sort((a, b) => Number(a.quantity_available === 0) - Number(b.quantity_available === 0));
   // The soonest-ending available offer becomes the featured card; the rest stay in the grid.
   const featured =
@@ -164,100 +170,108 @@ export function StudentHomeScreen() {
         impactPending={impact.isPending}
         impactFailed={impact.isError}
         weekly={weekly.data}
-      />
+      >
+        <SearchField
+          value={query}
+          onChangeText={setQuery}
+          onClear={() => {
+            setQuery('');
+            setDebounced('');
+          }}
+          fullWidth={desktop}
+          testID="home-search"
+        />
+      </StudentHomeHero>
 
-      <View style={styles.body}>
-        <View style={[styles.search, breakpoint === 'phone' ? styles.searchOverlap : null]}>
-          <SearchField
-            value={query}
-            onChangeText={setQuery}
-            onClear={() => {
-              setQuery('');
-              setDebounced('');
-            }}
-            testID="home-search"
-          />
+      <View style={[styles.body, phone ? styles.bodyPhone : null]}>
+        <View style={styles.chipScrollWrap}>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            style={styles.chipScroll}
-            contentContainerStyle={styles.chips}
+            style={[styles.chipScroll, phone ? styles.chipScrollPhone : null]}
+            contentContainerStyle={[styles.groupChips, phone ? styles.groupChipsPhone : null]}
             accessibilityLabel={t('search.filterLabel')}
           >
-            <Chip
-              label={t('search.favorites')}
-              icon="heart"
-              role="checkbox"
-              selected={favoritesOnly}
-              onPress={() => setFavoritesOnly((v) => !v)}
-              testID="filter-favorites"
-            />
-            {(categories.data ?? []).map((c) => (
+            <View style={styles.chipGroup}>
+              <AppText variant="labelSm" color="text">
+                {t('search.favoritesTitle')}
+              </AppText>
               <Chip
-                key={c.id}
-                label={categoryLabel(t, c)}
-                role="checkbox"
-                selected={categoryId === c.id}
-                onPress={() => setCategoryId((current) => (current === c.id ? null : c.id))}
-                testID={`filter-category-${c.slug ?? c.id}`}
+                label={t('search.favorites')}
+                icon="heart"
+                role="button"
+                selected={favoritesOnly}
+                onPress={() => setFavoritesOnly((v) => !v)}
+                testID="filter-favorites"
               />
-            ))}
+            </View>
+            {(categories.data ?? []).length > 0 ? (
+              <View style={styles.chipGroup}>
+                <AppText variant="labelSm" color="text">
+                  {t('search.categoriesTitle')}
+                </AppText>
+                <View style={styles.chipRow}>
+                  {(categories.data ?? []).map((c) => (
+                    <Chip
+                      key={c.id}
+                      label={categoryLabel(t, c)}
+                      role="button"
+                      selected={categoryId === c.id}
+                      onPress={() => setCategoryId((current) => (current === c.id ? null : c.id))}
+                      testID={`filter-category-${c.slug ?? c.id}`}
+                    />
+                  ))}
+                </View>
+              </View>
+            ) : null}
           </ScrollView>
+          {/* Right-edge fade: the chip row continues past the visible area. */}
+          <LinearGradient
+            pointerEvents="none"
+            colors={[theme.colors.fadeEdge, theme.colors.bg]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={styles.chipFade}
+            aria-hidden
+          />
         </View>
 
         {/* Search vs offers: the swapped-in content fades in rather than popping. */}
         <FadeSwap swapKey={searching} style={styles.swap}>
-          {searching ? null : (
+          {searching || (!listings.isPending && !listings.isError && shown.length === 0) ? null : (
             <>
               <View style={styles.sectionHead}>
                 <AppText variant="titleMd" role="heading" aria-level={2} style={styles.flex}>
                   {t('student.availableTitle')}
                 </AppText>
-                {
-                  <PressableScale
-                    onPress={() => setFilter('all')}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('student.seeAll')}
-                  >
-                    <AppText variant="labelMd" color="primaryText">
-                      {t('student.seeAll')}
-                    </AppText>
-                  </PressableScale>
-                }
               </View>
 
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                style={styles.chipScroll}
-                contentContainerStyle={styles.chips}
-                accessibilityRole="radiogroup"
+                style={[styles.chipScroll, phone ? styles.chipScrollPhone : null]}
+                contentContainerStyle={[styles.chips, phone ? styles.chipsPhone : null]}
                 accessibilityLabel={t('listings.filterLabel')}
               >
                 <Chip
                   label={t('listings.filterAllShort')}
-                  role="radio"
-                  selected={filter === 'all'}
-                  onPress={() => setFilter('all')}
+                  role="button"
+                  selected={canteenId === null}
+                  onPress={() => setCanteenId(null)}
                   testID="filter-all"
                 />
-                <Chip
-                  label={t('student.filterEndingSoon')}
-                  icon="timer"
-                  tone="urgency"
-                  role="radio"
-                  selected={filter === 'soon'}
-                  onPress={() => setFilter('soon')}
-                  testID="filter-soon"
-                />
-                <Chip
-                  label={t('student.filterAvailable')}
-                  icon="circle-check"
-                  role="checkbox"
-                  selected={availableOnly}
-                  onPress={() => setAvailableOnly((v) => !v)}
-                  testID="filter-available"
-                />
+                {canteens.map((canteen) => (
+                  <Chip
+                    key={canteen.id}
+                    label={canteen.name}
+                    role="button"
+                    selected={canteenId === canteen.id}
+                    onPress={() =>
+                      setCanteenId((current) => (current === canteen.id ? null : canteen.id))
+                    }
+                    testID={`filter-canteen-${canteen.id}`}
+                  />
+                ))}
               </ScrollView>
 
               {featured ? <FeaturedListingCard listing={featured} /> : null}
@@ -332,18 +346,52 @@ export function StudentHomeScreen() {
               }
             />
           ) : (
-            <Card padding="none" testID="canteen-results">
-              {canteenRows.map((c, index) => (
-                <CanteenResultRow
-                  key={c.id}
-                  canteen={c}
-                  divider={index < canteenRows.length - 1}
-                  onPress={() =>
-                    router.push({ pathname: '/student/canteen/[id]', params: { id: c.id } })
-                  }
-                />
-              ))}
-            </Card>
+            <>
+              {allWithoutOffers ? (
+                <Card tone="soft" testID="canteens-no-offers">
+                  <View style={styles.noticeRow}>
+                    <View style={styles.noticeIcon}>
+                      <Icon name="bell-ring" size="lg" color="primaryText" />
+                    </View>
+                    <View style={styles.noticeText}>
+                      <AppText variant="titleMd" role="heading" aria-level={3}>
+                        {t('search.noOffersTitle')}
+                      </AppText>
+                      <AppText variant="labelSm" color="textMuted">
+                        {t('search.noOffersMessage')}
+                      </AppText>
+                    </View>
+                  </View>
+                </Card>
+              ) : null}
+              {phone ? (
+                <Card padding="none" testID="canteen-results">
+                  {canteenRows.map((c, index) => (
+                    <CanteenResultRow
+                      key={c.id}
+                      canteen={c}
+                      divider={index < canteenRows.length - 1}
+                      onPress={() =>
+                        router.push({ pathname: '/student/canteen/[id]', params: { id: c.id } })
+                      }
+                    />
+                  ))}
+                </Card>
+              ) : (
+                <ResponsiveGrid minItemWidth={320} maxColumns={3} gap="lg" testID="canteen-results">
+                  {canteenRows.map((c) => (
+                    <CanteenResultRow
+                      key={c.id}
+                      canteen={c}
+                      variant="card"
+                      onPress={() =>
+                        router.push({ pathname: '/student/canteen/[id]', params: { id: c.id } })
+                      }
+                    />
+                  ))}
+                </ResponsiveGrid>
+              )}
+            </>
           )}
         </FadeSwap>
         {results.hasNextPage ? (
@@ -362,19 +410,42 @@ export function StudentHomeScreen() {
 const useStyles = makeStyles((t) => ({
   flex: { flex: 1 },
   body: { paddingHorizontal: t.layout.gutter, paddingBottom: t.spacing.xl, gap: t.spacing.lg },
+  // Phones: one 16px rhythm for the hero, the chips and the canteen list.
+  bodyPhone: { paddingHorizontal: t.spacing.lg },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
+  chipScrollWrap: { position: 'relative' },
   chipScroll: { marginHorizontal: -t.layout.gutter, flexGrow: 0 },
+  chipScrollPhone: { marginHorizontal: -t.spacing.lg },
+  chipFade: { position: 'absolute', top: 0, right: 0, bottom: 0, width: t.spacing.xxl },
   chips: {
     gap: t.spacing.sm,
     paddingVertical: t.spacing.xs,
     paddingHorizontal: t.layout.gutter,
   },
-  search: { gap: t.spacing.md },
-  // The search field sits over the hero's bottom edge on phones.
-  searchOverlap: { marginTop: -(t.spacing.xl + t.spacing.xs) },
+  chipsPhone: { paddingHorizontal: t.spacing.lg, paddingRight: t.spacing.xxxl },
+  // Favorit and jenis makanan are two labelled groups in one carousel.
+  groupChips: {
+    alignItems: 'flex-start',
+    gap: t.spacing.lg,
+    paddingVertical: t.spacing.xs,
+    paddingHorizontal: t.layout.gutter,
+  },
+  groupChipsPhone: { paddingHorizontal: t.spacing.lg, paddingRight: t.spacing.xxxl },
+  chipGroup: { gap: t.spacing.sm },
+  chipRow: { flexDirection: 'row', gap: t.spacing.sm },
   swap: { gap: t.spacing.lg },
   skeletons: { gap: t.spacing.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: t.spacing.lg },
   cell: { width: '100%' },
   full: { width: '100%' },
+  noticeRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
+  noticeIcon: {
+    width: t.layout.iconTileLg,
+    height: t.layout.iconTileLg,
+    borderRadius: t.radius.thumb,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: t.colors.surface,
+  },
+  noticeText: { flex: 1, minWidth: 0, gap: t.spacing.xs },
 }));

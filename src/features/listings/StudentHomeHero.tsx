@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -39,12 +39,14 @@ type StudentHomeHeroProps = {
   impactPending: boolean;
   impactFailed: boolean;
   weekly: WeeklyImpactDay[] | undefined;
+  /** Rendered at the bottom of the panel, on the gradient (the Beranda search field). */
+  children?: ReactNode;
 };
 
 /**
  * Pasar Pagi hero: one gradient panel that carries the greeting, live offer count, savings amount,
  * rescued-portions chip and a real 7-day sparkline. Edge to edge on phones; an inset rounded card
- * from tablet up. The search field below overlaps its bottom edge on phones.
+ * from tablet up. The search field sits inside the panel's bottom edge, on the blue.
  */
 export function StudentHomeHero({
   firstName,
@@ -53,6 +55,7 @@ export function StudentHomeHero({
   impactPending,
   impactFailed,
   weekly,
+  children,
 }: StudentHomeHeroProps) {
   const { t } = useTranslation();
   const styles = useStyles();
@@ -64,6 +67,18 @@ export function StudentHomeHero({
   const desktop = breakpoint === 'desktop';
   const saved =
     !impactPending && !impactFailed && impact !== undefined && impact.picked_up_orders > 0;
+  const weeklyTotal = (weekly ?? []).reduce((total, day) => total + day.portions, 0);
+  const sparkLabel =
+    weeklyTotal > 0
+      ? t('student.impactSparkA11y', { count: weeklyTotal })
+      : t('student.impactSparkEmpty');
+  const impactLabel =
+    saved && impact
+      ? t('student.impactBlockA11y', {
+          amount: formatRupiah(impact.rupiah_saved),
+          count: impact.portions_saved,
+        })
+      : t('student.impactBlockA11yEmpty');
 
   return (
     <LinearGradient
@@ -75,7 +90,7 @@ export function StudentHomeHero({
         wide ? styles.heroCard : styles.heroPhone,
         {
           paddingTop: (wide ? 0 : insets.top) + theme.spacing.lg,
-          paddingBottom: wide ? theme.spacing.xxl : theme.spacing.xxxl,
+          paddingBottom: wide ? theme.spacing.xl : theme.spacing.lg,
         },
       ]}
       testID="home-hero"
@@ -149,33 +164,35 @@ export function StudentHomeHero({
           )}
           {saved && impact ? (
             <View style={styles.savedChip}>
-              <Icon name="leaf" size="xs" color="heroDot" />
-              <AppText variant="captionXs" color="onHeroSuccess" numberOfLines={1}>
+              <Icon name="leaf" size="xs" color="onHeroSuccess" />
+              <AppText variant="labelSm" color="onHeroSuccess" numberOfLines={1}>
                 {t('student.savedChip', { count: impact.portions_saved })}
               </AppText>
             </View>
           ) : null}
         </View>
 
-        <View style={styles.side}>
-          <PressableScale
-            onPress={() => router.navigate('/student/impact')}
-            accessibilityRole="link"
-            accessibilityLabel={t('student.impactLinkA11y')}
-          >
-            <View style={styles.impactLink}>
-              <AppText variant="labelMd" color="onHero">
-                {t('nav.impact')}
-              </AppText>
-              <Icon name="arrow-up-right" size="xs" color="onHero" />
-            </View>
-          </PressableScale>
-          <WeeklySpark days={weekly} />
-          <AppText variant="captionXs" color="onHeroMuted">
+        <PressableScale
+          onPress={() => router.navigate('/student/impact')}
+          accessibilityRole="button"
+          accessibilityLabel={impactLabel}
+          style={[styles.side, desktop ? styles.sideBlock : null]}
+          testID="home-impact-block"
+        >
+          <View style={styles.impactLink}>
+            <AppText variant="labelMd" color="onHero">
+              {t('nav.impact')}
+            </AppText>
+            <Icon name="arrow-up-right" size="xs" color="onHero" />
+          </View>
+          <WeeklySpark days={weekly} label={sparkLabel} wide={desktop} />
+          <AppText variant="labelSm" color="onHeroMuted">
             {t('impact.last7Days')}
           </AppText>
-        </View>
+        </PressableScale>
       </View>
+
+      {children ? <View style={styles.searchSlot}>{children}</View> : null}
     </LinearGradient>
   );
 }
@@ -209,38 +226,60 @@ function LiveDot() {
 }
 
 /** The 7 bars are always drawn; real portions set their height, today is highlighted. */
-function WeeklySpark({ days }: { days: WeeklyImpactDay[] | undefined }) {
+function WeeklySpark({
+  days,
+  label,
+  wide = false,
+}: {
+  days: WeeklyImpactDay[] | undefined;
+  label: string;
+  /** Desktop tile: wider bars so the sparkline fills the stat card instead of hugging one corner. */
+  wide?: boolean;
+}) {
   const styles = useStyles();
   const theme = useTheme();
   const slots = normalizeWeek(days);
   const max = Math.max(0, ...slots.map((slot) => slot.portions));
+  const empty = max === 0;
   return (
     <View
-      style={styles.spark}
-      aria-hidden
-      importantForAccessibility="no-hide-descendants"
+      style={[styles.spark, wide ? styles.sparkWide : null]}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={label}
       testID="home-weekly-spark"
     >
       {slots.map((slot, index) => (
         <SparkBar
           key={slot.day}
           height={
-            max === 0
-              ? theme.spacing.xs
+            empty
+              ? theme.spacing.sm
               : Math.max(
                   theme.spacing.xs,
                   Math.round((slot.portions / max) * theme.layout.heroSparkHeight),
                 )
           }
-          today={index === slots.length - 1}
+          today={!empty && index === slots.length - 1}
           index={index}
+          wide={wide}
         />
       ))}
     </View>
   );
 }
 
-function SparkBar({ height, today, index }: { height: number; today: boolean; index: number }) {
+function SparkBar({
+  height,
+  today,
+  index,
+  wide,
+}: {
+  height: number;
+  today: boolean;
+  index: number;
+  wide: boolean;
+}) {
   const styles = useStyles();
   const theme = useTheme();
   const motionEnabled = useMotionEnabled();
@@ -270,7 +309,13 @@ function SparkBar({ height, today, index }: { height: number; today: boolean; in
 
   return (
     <Animated.View
-      style={[styles.sparkBar, { height }, today ? styles.sparkBarToday : null, animated]}
+      style={[
+        styles.sparkBar,
+        wide ? styles.sparkBarWide : null,
+        { height },
+        today ? styles.sparkBarToday : null,
+        animated,
+      ]}
     />
   );
 }
@@ -336,7 +381,7 @@ const useStyles = makeStyles((t) => ({
     paddingHorizontal: t.layout.gutter,
     gap: t.spacing.md,
   },
-  heroPhone: {},
+  heroPhone: { paddingHorizontal: t.spacing.lg },
   heroCard: {
     marginHorizontal: t.layout.gutter,
     marginTop: t.spacing.lg,
@@ -377,7 +422,7 @@ const useStyles = makeStyles((t) => ({
   },
   identity: { flex: 1, minWidth: 0, gap: t.spacing.xs / 2 },
   campusRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.xs },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.xs },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   livePill: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
@@ -422,6 +467,17 @@ const useStyles = makeStyles((t) => ({
     backgroundColor: t.colors.heroSuccessSoft,
   },
   side: { flexShrink: 0, alignItems: 'flex-end', gap: t.spacing.xs },
+  // Desktop: a labelled stat tile that hugs its content, so the sparkline and the caption fill it
+  // instead of leaving a wide empty right side on the hero.
+  sideBlock: {
+    alignItems: 'flex-start',
+    paddingVertical: t.spacing.md,
+    paddingHorizontal: t.spacing.lg,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.heroTile,
+    gap: t.spacing.sm,
+  },
+  searchSlot: { marginTop: t.spacing.xs },
   impactLink: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.xs / 2 },
   spark: {
     flexDirection: 'row',
@@ -429,10 +485,13 @@ const useStyles = makeStyles((t) => ({
     height: t.layout.heroSparkHeight,
     gap: t.spacing.xs,
   },
+  // Desktop tile: wider bars and a larger gap so the seven bars read as a chart and fill the card.
+  sparkWide: { gap: t.spacing.sm },
   sparkBar: {
     width: t.layout.heroSparkBarWidth,
     borderRadius: t.radius.pill,
     backgroundColor: t.colors.heroSpark,
   },
+  sparkBarWide: { width: t.layout.heroSparkBarWidth + t.spacing.xs / 2 },
   sparkBarToday: { backgroundColor: t.colors.heroDot },
 }));
