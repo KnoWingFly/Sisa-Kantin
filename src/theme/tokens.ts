@@ -17,6 +17,8 @@ export type ColorTokens = {
   border: string;
   /** Visible edge of inputs and outlined controls. */
   borderInput: string;
+  /** Unfilled portion of the stock bar. */
+  stockTrack: string;
   /** Dashed tear line on the offer card (softer than borderInput). */
   tearLine: string;
   text: string;
@@ -76,6 +78,8 @@ export type ColorTokens = {
   /** Bottom dock and bar background (translucent; web adds a 12px blur) and its top hairline. */
   dock: string;
   dockBorder: string;
+  /** Fully transparent end of a horizontal scroll fade; matches bg so the edge disappears. */
+  fadeEdge: string;
   /** Skeleton shimmer highlight. */
   shimmer: string;
   /** The shimmer highlight at zero opacity (gradient edges; avoids grey fringes on iOS). */
@@ -106,7 +110,7 @@ const gradient = {
   heroSpark: 'rgba(255, 255, 255, 0.28)',
   heroSuccessSoft: 'rgba(52, 211, 153, 0.16)',
   heroSuccessBorder: 'rgba(52, 211, 153, 0.30)',
-  onHeroSuccess: '#B9F6DE',
+  onHeroSuccess: '#DDFBEE',
   photoScrim: 'rgba(6, 14, 34, 0.94)',
   photoScrimEdge: 'rgba(6, 14, 34, 0)',
 } as const;
@@ -118,6 +122,7 @@ export const lightColors: ColorTokens = {
   primarySoft: '#EEF2FF',
   border: 'rgba(13, 27, 54, 0.06)',
   borderInput: '#7A8BB0',
+  stockTrack: '#D8E0F2',
   tearLine: 'rgba(13, 27, 54, 0.22)',
   text: '#0D1B36',
   textMuted: '#475779',
@@ -148,6 +153,7 @@ export const lightColors: ColorTokens = {
   scrim: 'rgba(13, 27, 54, 0.5)',
   dock: 'rgba(244, 247, 254, 0.92)',
   dockBorder: 'rgba(13, 27, 54, 0.04)',
+  fadeEdge: 'rgba(244, 247, 254, 0)',
   shimmer: 'rgba(255, 255, 255, 0.65)',
   shimmerEdge: 'rgba(255, 255, 255, 0)',
 };
@@ -159,6 +165,7 @@ export const darkColors: ColorTokens = {
   primarySoft: 'rgba(67, 120, 255, 0.16)',
   border: '#2A2D35',
   borderInput: '#6B7280',
+  stockTrack: '#34373F',
   tearLine: '#34373F',
   text: '#E2E2E8',
   textMuted: '#9DA0AF',
@@ -189,6 +196,7 @@ export const darkColors: ColorTokens = {
   scrim: 'rgba(17, 19, 23, 0.75)',
   dock: 'rgba(17, 19, 23, 0.92)',
   dockBorder: '#2A2D35',
+  fadeEdge: 'rgba(17, 19, 23, 0)',
   shimmer: 'rgba(255, 255, 255, 0.08)',
   shimmerEdge: 'rgba(255, 255, 255, 0)',
 };
@@ -393,6 +401,8 @@ export const layout = {
   detailTagOverlap: 36,
   /** How far the board card tucks under the hanging price tag. */
   detailTagTuck: 14,
+  /** Detail screen: wide two-column cap. */
+  detailMaxWidth: 1100,
   /** Stock ring on the rescue board: diameter and stroke. */
   stockRing: 96,
   stockRingStroke: 8,
@@ -424,6 +434,10 @@ export const layout = {
   statTileMin: 150,
   /** Smallest cell of two-up grids (order tickets, menu rows, prediction cards, impact cards). */
   gridCellMin: 420,
+  /** Pesanan desktop: right rail beside the tickets or the history ledger. */
+  ordersRailWidth: 360,
+  /** Width from which the Pesanan rail appears (below it the single column fills the page). */
+  ordersRailBreakpoint: 1200,
   /** Offer cards: the grid adds a column for every this many px of width. */
   listingCardMin: 300,
   /** Avoid oversized cards when the home feed has only one or two offers. */
