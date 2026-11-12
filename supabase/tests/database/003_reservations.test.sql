@@ -1,7 +1,7 @@
 -- Reservation RPCs, order status machine and expiry.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(55);
+select plan(56);
 
 -- Fixtures ------------------------------------------------------------------
 insert into public.canteens (id, name) values
@@ -80,6 +80,13 @@ select is(
   (select unit_normal_price || '/' || unit_discount_price from public.get_my_orders() where listing_id = 'f2000000-0000-4000-8000-000000000001'),
   '20000/12000',
   'order snapshots normal and discount prices'
+);
+select ok(
+  (select bool_and(
+     canteen_id is not null and canteen_location is not null and category is not null
+     and listing_status is not null and quantity_available is not null
+   ) from public.get_my_orders()),
+  'orders carry the history context (canteen, category, listing status, stock)'
 );
 reset role;
 

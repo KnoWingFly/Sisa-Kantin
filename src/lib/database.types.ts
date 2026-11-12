@@ -348,7 +348,7 @@ isOneToOne: false
                            },
 "get_my_orders":
 { Args: Record<PropertyKey, never>; Returns: {
-              "canteen_name": string,"consume_by": string,"created_at": string,"id": string,"listing_id": string,"listing_title": string,"picked_up_at": string,"pickup_code": string,"pickup_deadline": string,"quantity": number,"status": Database["public"]['Enums']["order_status"],"unit_discount_price": number,"unit_normal_price": number
+              "canteen_active": boolean,"canteen_id": string,"canteen_location": string,"canteen_name": string,"category": string,"consume_by": string,"created_at": string,"id": string,"listing_id": string,"listing_status": Database["public"]['Enums']["listing_status"],"listing_title": string,"photo_path": string,"picked_up_at": string,"pickup_code": string,"pickup_deadline": string,"quantity": number,"quantity_available": number,"status": Database["public"]['Enums']["order_status"],"unit_discount_price": number,"unit_normal_price": number
             }[]
                            },
 "get_my_weekly_impact":

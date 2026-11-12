@@ -1,12 +1,13 @@
 -- Privilege hardening, storage read isolation, pickup-code secrecy, price and name invariants.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(39);
+select plan(41);
 
 -- Fixtures
 insert into public.canteens (id, name) values
   ('c1000000-0000-4000-8000-0000000000a1', 'Priv Canteen A'),
-  ('c1000000-0000-4000-8000-0000000000b1', 'Priv Canteen B');
+  ('c1000000-0000-4000-8000-0000000000b1', 'Priv Canteen B'),
+  ('c1000000-0000-4000-8000-0000000000c1', 'Priv Canteen C');
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('d1000000-0000-4000-8000-000000000001', 'stu@priv.test', jsonb_build_object('display_name', E'\t‮evilName  ')),
@@ -21,7 +22,8 @@ update public.profiles set role = 'admin' where id = 'd1000000-0000-4000-8000-00
 
 insert into public.menu_items (id, canteen_id, name, normal_price) values
   ('e1000000-0000-4000-8000-0000000000a1', 'c1000000-0000-4000-8000-0000000000a1', 'Item A', 20000),
-  ('e1000000-0000-4000-8000-0000000000b1', 'c1000000-0000-4000-8000-0000000000b1', 'Item B', 20000);
+  ('e1000000-0000-4000-8000-0000000000b1', 'c1000000-0000-4000-8000-0000000000b1', 'Item B', 20000),
+  ('e1000000-0000-4000-8000-0000000000c1', 'c1000000-0000-4000-8000-0000000000c1', 'Item C', 20000);
 
 insert into public.daily_logs (menu_item_id, log_date, produced, sold) values
   ('e1000000-0000-4000-8000-0000000000a1', '2026-02-02', 10, 5);
@@ -29,14 +31,19 @@ insert into public.daily_logs (menu_item_id, log_date, produced, sold) values
 insert into storage.objects (bucket_id, name) values
   ('listing-photos', 'c1000000-0000-4000-8000-0000000000a1/active.jpg'),
   ('listing-photos', 'c1000000-0000-4000-8000-0000000000a1/draft.jpg'),
-  ('listing-photos', 'c1000000-0000-4000-8000-0000000000a1/unlisted.jpg');
+  ('listing-photos', 'c1000000-0000-4000-8000-0000000000a1/unlisted.jpg'),
+  ('listing-photos', 'c1000000-0000-4000-8000-0000000000c1/ordered.jpg'),
+  ('listing-photos', 'c1000000-0000-4000-8000-0000000000c1/unordered.jpg');
 
 insert into public.listings (id, menu_item_id, canteen_id, title, quantity_total, quantity_available, discount_price, pickup_deadline, status, photo_path) values
   ('f1000000-0000-4000-8000-0000000000a1', 'e1000000-0000-4000-8000-0000000000a1', 'c1000000-0000-4000-8000-0000000000a1', 'Active A', 3, 3, 12000, now() + interval '1 hour', 'active', 'c1000000-0000-4000-8000-0000000000a1/active.jpg'),
-  ('f1000000-0000-4000-8000-0000000000a2', 'e1000000-0000-4000-8000-0000000000a1', 'c1000000-0000-4000-8000-0000000000a1', 'Draft A', 3, 3, 12000, now() + interval '1 hour', 'draft', 'c1000000-0000-4000-8000-0000000000a1/draft.jpg');
+  ('f1000000-0000-4000-8000-0000000000a2', 'e1000000-0000-4000-8000-0000000000a1', 'c1000000-0000-4000-8000-0000000000a1', 'Draft A', 3, 3, 12000, now() + interval '1 hour', 'draft', 'c1000000-0000-4000-8000-0000000000a1/draft.jpg'),
+  ('f1000000-0000-4000-8000-0000000000c1', 'e1000000-0000-4000-8000-0000000000c1', 'c1000000-0000-4000-8000-0000000000c1', 'Closed ordered', 2, 2, 12000, now() + interval '1 hour', 'closed', 'c1000000-0000-4000-8000-0000000000c1/ordered.jpg'),
+  ('f1000000-0000-4000-8000-0000000000c2', 'e1000000-0000-4000-8000-0000000000c1', 'c1000000-0000-4000-8000-0000000000c1', 'Closed unordered', 2, 2, 12000, now() + interval '1 hour', 'closed', 'c1000000-0000-4000-8000-0000000000c1/unordered.jpg');
 
 insert into public.orders (listing_id, student_id, quantity, unit_normal_price, unit_discount_price, pickup_code) values
-  ('f1000000-0000-4000-8000-0000000000a1', 'd1000000-0000-4000-8000-000000000001', 1, 20000, 12000, 'PRVC2345');
+  ('f1000000-0000-4000-8000-0000000000a1', 'd1000000-0000-4000-8000-000000000001', 1, 20000, 12000, 'PRVC2345'),
+  ('f1000000-0000-4000-8000-0000000000c1', 'd1000000-0000-4000-8000-000000000001', 1, 20000, 12000, 'PRVC3456');
 
 -- ---------------------------------------------------------------------------
 -- Privileges (as owner)
@@ -122,6 +129,14 @@ select throws_ok('select pickup_code from public.orders', '42501', null, 'pickup
 select ok(
   (select count(*) from storage.objects where name = 'c1000000-0000-4000-8000-0000000000a1/active.jpg') = 1,
   'a student can read the photo of an active listing'
+);
+select ok(
+  (select count(*) from storage.objects where name = 'c1000000-0000-4000-8000-0000000000c1/ordered.jpg') = 1,
+  'a student reads the photo of a listing they ordered after it closes'
+);
+select is_empty(
+  $$select 1 from storage.objects where name = 'c1000000-0000-4000-8000-0000000000c1/unordered.jpg'$$,
+  'a closed listing the student did not order stays private'
 );
 select is_empty(
   $$select 1 from storage.objects where name in ('c1000000-0000-4000-8000-0000000000a1/draft.jpg', 'c1000000-0000-4000-8000-0000000000a1/unlisted.jpg')$$,
