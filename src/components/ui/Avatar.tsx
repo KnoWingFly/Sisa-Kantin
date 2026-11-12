@@ -12,13 +12,18 @@ type AvatarProps = {
   testID?: string;
 };
 
-/** Up to two initials of a display name on a soft circle. Decorative: the name is shown next to it. */
+/**
+ * Up to two initials of a display name on a soft circle. Text in parentheses is a note, not a name
+ * ("Budi (Demo)" -> "B", never "B("); empty names fall back to "?".
+ */
 export function initialsOf(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const letters = [words[0], words.length > 1 ? words[words.length - 1] : undefined]
-    .map((w) => (w ? Array.from(w)[0] : ''))
+  const withoutNotes = name.replace(/[（(][^)）]*[)）]/g, ' ');
+  const words = withoutNotes.trim().split(/\s+/).filter(Boolean);
+  const letters = words
+    .slice(0, 2)
+    .map((word) => Array.from(word)[0] ?? '')
     .join('');
-  return letters.toUpperCase();
+  return letters.toUpperCase() || '?';
 }
 
 export function Avatar({ name, size = 'md', onHero = false, testID }: AvatarProps) {

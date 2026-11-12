@@ -12,6 +12,8 @@ type SearchFieldProps = {
   value: string;
   onChangeText: (value: string) => void;
   onClear: () => void;
+  /** Desktop: stretch across the whole hero content area instead of the 640px reading cap. */
+  fullWidth?: boolean;
   testID?: string;
 };
 
@@ -19,14 +21,23 @@ type SearchFieldProps = {
  * Beranda search: search icon, the input (max 60 characters) and a clear button while typed; the
  * clear button fades in and out (opacity only, fixed slot at the end, so nothing shifts).
  */
-export function SearchField({ value, onChangeText, onClear, testID }: SearchFieldProps) {
+export function SearchField({
+  value,
+  onChangeText,
+  onClear,
+  fullWidth = false,
+  testID,
+}: SearchFieldProps) {
   const { t } = useTranslation();
   const styles = useStyles();
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
   const motionEnabled = useMotionEnabled();
   return (
-    <View style={[styles.field, focused ? styles.focused : null]} testID={testID}>
+    <View
+      style={[styles.field, fullWidth ? styles.fullWidth : null, focused ? styles.focused : null]}
+      testID={testID}
+    >
       <Icon name="search" size="lg" color="textMuted" />
       <TextInput
         value={value}
@@ -72,6 +83,7 @@ const useStyles = makeStyles((t) => ({
     backgroundColor: t.scheme === 'dark' ? t.colors.surfaceAlt : t.colors.surface,
   },
   focused: { borderColor: t.colors.primary },
+  fullWidth: { maxWidth: '100%' },
   input: {
     ...t.type.body,
     flex: 1,
