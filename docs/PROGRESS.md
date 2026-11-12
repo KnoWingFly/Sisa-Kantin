@@ -13,6 +13,57 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 
 **Next:** Phase 7 (waiting for the user to commit Phase 6 and say "continue"). Feature freeze is in effect.
 
+## Pesanan: tiket + lini masa (2026-11-12)
+
+- [x] Active tab: tickets sorted by nearest pickup deadline; "Riwayat terakhir" always follows them
+  (3 compact rows + "Lihat riwayat"); with no active order, a composed card ("Tidak ada pesanan
+  aktif", "Lihat penawaran", "Lihat riwayat (n)") replaces the blank page.
+- [x] Deadline-triggered refetch: one timer at the nearest active deadline moves the ticket to history
+  on time instead of waiting for the 30s poll. Cancel keeps its dialog and adds a success toast.
+- [x] Riwayat tab: soft green summary (portions + hemat from picked_up orders, link to Dampak),
+  status filter chips with counts, Jakarta-day groups (Hari ini / Kemarin / date), two-line compact
+  rows with icon + text status, and a composed filter-empty state ("Tampilkan semua").
+- [x] History context: `get_my_orders` now returns `photo_path`, `category`, `canteen_id`,
+  `canteen_location`, `canteen_active`, `listing_status` and `quantity_available`
+  (`20261112000100_orders_history_context.sql`); `listing_photos_select` also lets a student read the
+  photo of a listing they ordered after it closes (`20261112000200_order_photo_access.sql`).
+  `fetchOrderExtras` stays for Dampak. `MyOrder` widens `photo_path` / `category` to nullable.
+- [x] UI: ticket shows the snapshot thumbnail, canteen + location and a two-line urgency strip; history
+  rows show thumbnail, title + amount, then portions · canteen · time + status.
+- [x] Responsive canvas: desktop pairs the main column with a 360px rail
+  (`layout.ordersRailWidth`) — "Riwayat terakhir" + impact card on Aktif, status filters (vertical
+  radio rows with the same counts) + impact summary on Riwayat; the composed empty card turns into a
+  horizontal row. Tablet keeps one column and drops the reading-column cap, so rows reach both edges.
+- [x] Tokens/i18n: one layout token; new `orders.*` keys in id and en (no raw colors, parity kept).
+- [x] Docs: DESIGN.md §11-04, DECISIONS.md and this entry.
+- [x] Verified: `npm run typecheck` PASS; `npm run lint` PASS on every changed file (repo-wide lint still
+  reports the two pre-existing stale UI-test imports); `npm run web:build -- --max-workers 2` PASS;
+  `npm run test:backend` PASS (49 functions + 4 i18n parity + 39 integration); `supabase test db` PASS
+  (494/494, including the new RPC-context and order-photo assertions).
+- [x] Not run on purpose (owner's rule): UI, component, e2e, screenshot and theme tests. The owner
+  reviews the screen manually.
+
+## Beranda: desktop and tablet canvas (2026-11-12)
+
+- [x] Dropped `cap={layout.homeContentWidth}` (1200) from `StudentHomeScreen`; Beranda now uses the
+  shared 1440 desktop / 1120 tablet content width, so its edges line up with Pesanan and the rest of
+  the app. The `homeContentWidth` token is deleted.
+- [x] Canteen results: phones keep the single flat card of rows; from tablet up the same row becomes
+  its own card in a `ResponsiveGrid` (2-up tablet, 3-up desktop, 3 max). The card text grows so the
+  chevron sits at the card's end, and the card stretches to the row height.
+- [x] Offers keep their 1–3 column grid and the featured split card; no new sections, no invented
+  content.
+- [x] Hero impact tile: dropped the 200px `minWidth` on the desktop "Dampak" stat tile so it hugs its
+  content (link, sparkline, caption) instead of leaving a wide empty right side; the desktop bars are
+  slightly wider with a larger gap so they fill the card. Phone/tablet keep the thin floating
+  sparkline.
+- [x] Docs: DESIGN.md §11-02 and the responsive notes, DECISIONS.md and this entry.
+- [x] Verified: `npx tsc --noEmit` PASS; `npx eslint` PASS on `StudentHomeScreen.tsx`,
+  `CanteenResultRow.tsx`, `tokens.ts`; `prettier --check` PASS; `npm run web:build -- --max-workers 2`
+  PASS.
+- [x] Not run on purpose (owner's rule): UI, component, e2e, screenshot and theme tests.
+
+
 ## Reserve page: hybrid Dapur ke Meja × Papan Live (2026-11-10)
 
 - [x] Student reserve page rebuilt as the owner-approved hybrid: C's 480px cinematic photo and hanging

@@ -1296,3 +1296,91 @@ Decisions
   (14), `stockRing` (96), `stockRingStroke` (8), `reserveStepperWidth` (150); motion
   `detailPhotoZoom` (1.06), `detailPhotoZoomMs` (12000), `countdownPopScale` (1.06),
   `successCodeFrom` (0.92). No raw colors in screens.
+
+## Beranda: search in the hero and canteen offer filters (2026-11-11)
+
+- **Search on the blue**: the Beranda search field now renders as the last child of `StudentHomeHero`, on
+  the gradient, instead of overlapping its bottom edge from the white body. The hero keeps its text and
+  padding tokens; the field keeps its surface fill and existing test ID. Search, Favorit/category chips,
+  debounce and result behaviour are unchanged.
+- **Favorit and food types labelled**: the single carousel now holds two labelled groups. A muted
+  "Favorit" title sits above the "Hanya favorit" heart toggle, and "Jenis makanan" sits above the
+  category chips; the groups are spaced apart, so the saved-items toggle reads as its own filter.
+- **Offers, not rescues**: "Penyelamatan tersedia" becomes "Penawaran tersedia" (id/en) and the "Lihat
+  semua" action is removed. The whole offer section (heading, canteen filters, empty state) is hidden
+  once the listings load with no active offers; the loading skeleton and error state still render.
+  The old status filters (Segera berakhir / Masih tersedia) are replaced by
+  canteen-name chips: Semua plus one per canteen that has an active offer, alphabetical from the loaded
+  listings. The chosen chip filters the featured card and the grid; sold-out offers stay visible and sink
+  to the end, and the featured card still requires stock. No schema, RPC or query changes.
+
+## Pesanan: tiket + lini masa (2026-11-12)
+
+- **The active tab is never a dead end.** The screen used to render "Riwayat terakhir" only when an
+  active ticket existed, so a student with 0 active and 13 finished orders saw a blank page. Recent
+  history (3 compact rows + "Lihat riwayat") now always follows the active content, and an empty active
+  list gets a composed card: "Tidak ada pesanan aktif", "Lihat penawaran", "Lihat riwayat (n)".
+- **Active tickets sort by pickup deadline in the UI**, not by `created_at`. The RPC still returns live
+  orders first (a code can never scroll out of the 100-row cap); the nearest deadline is what the
+  student needs at the counter, so it is on top. The screen also schedules one refetch at the exact
+  nearest deadline, so a ticket moves to history at the deadline instead of waiting for the 30s poll.
+  Rejected: sorting in SQL (the same rows feed Dampak, which sorts by pickup time itself).
+- **History is a ledger, not a repeated list.** Rows group by Jakarta calendar day (Hari ini, Kemarin,
+  then "Rabu, 28 Oktober"), with status filters (Semua / Selesai / Dibatalkan / Kedaluwarsa) and real
+  counts. A zero-count chip is honest and leads to a composed "Tidak ada pesanan dengan status ini" +
+  "Tampilkan semua" state. Each row is two lines: title + amount, then portions · canteen · time +
+  status (icon and text, never color alone).
+- **The summary counts picked_up only**, exactly like Dampak: portions and rupiah saved from real
+  picked-up orders, with a link to Dampak. No invented numbers and no second definition of impact.
+- **History context comes from `get_my_orders`, not from `listings` RLS.** The old extras query read
+  `listings` as the student, which hides closed/expired listings, so history lost its photo, category
+  icon and canteen location. `get_my_orders` (SECURITY DEFINER, scoped to `auth.uid()`) now also
+  returns `photo_path`, `category`, `canteen_id`, `canteen_location`, `canteen_active`,
+  `listing_status` and `quantity_available`. A second migration lets a student read the photo of a
+  listing they ordered after it closes (the signed-URL request still needs storage SELECT).
+  `fetchOrderExtras` stays because Dampak still uses it.
+- **Recent history is a preview; the Riwayat tab is the full ledger.** No detail sheet, no reorder and
+  no new route in v1: the scope was UI/UX + order context, and `listing_status` / `quantity_available`
+  are returned for a later "order again" path without another RPC change.
+- **Desktop gets a rail, tablet gets the full width.** The first pass capped history at a 720px reading
+  column, which on a 1440px canvas left half the page empty (the owner's screenshot). From 1200px, desktop pairs
+  the main column with a 360px rail (`layout.ordersRailWidth`): Aktif puts "Riwayat terakhir" and the
+  impact card there, Riwayat puts the status filters (vertical radio rows, same counts as the phone
+  chips) and the impact summary there, so filters and context sit beside the ledger instead of above
+  it. Tablet keeps one column but drops the 720px cap, so rows reach both edges. Rejected: a two-column
+  day timeline (reading order breaks), and a wider ledger with a capped rail (leaves a gap at the right
+  edge).
+- **Feedback**: cancel keeps the confirm dialog and adds one success toast per cancellation; the
+  ticket disappears, the history count updates and the new empty/active states take over.
+- **Unchanged**: reserve/cancel RPCs and their guards, `splitOrders`, test IDs (`order-*`, `cancel-*`,
+  `pickup-code`, `pickup-qr`), the QR tile and its policy, and every canteen/admin/Impact screen.
+
+## Beranda: the desktop and tablet canvas (2026-11-12)
+
+- **The page uses the whole canvas instead of a 1200px island.** Beranda passed
+  `cap={layout.homeContentWidth}` (1200), so on a 1440 content column the hero, offers and canteen
+  list sat in a narrow centered strip with large empty margins (the owner's screenshot). The cap is
+  gone: Beranda now uses the same 1440 desktop / 1120 tablet content width as Pesanan and the other
+  screens, so its left and right edges line up with the rest of the app. `homeContentWidth` is
+  deleted rather than left as a second, smaller content token.
+- **Canteens become cards from tablet up.** The phone keeps the single flat card of rows (fast to
+  scan, one surface). From 768px the same row becomes its own card in a `ResponsiveGrid`:
+  2-up on tablet, 3-up on desktop, matching the offer grid above. In a card the text grows
+  (`flexGrow`) so the chevron sits at the card's end instead of hugging the copy, and the card
+  grows to the row height so a canteen with a location or matched menus does not leave ragged
+  bottoms.
+- **Offers keep their 1–3 columns and the featured card stays full width.** The featured offer is
+  already a split photo/details card from desktop; with the wider column it reads as the page's
+  hero instead of a small tile. No new sections, no invented content: the same offers, filters,
+  canteen list and states, only composed for the wider canvas.
+- **Tablet is one full-width column.** No reading-column cap and no rail: the hero, chips, featured
+  offer, offer grid (2-up) and canteen cards (2-up) reach both edges, so a 768–1023 viewport no
+  longer looks like a stretched phone.
+- **The hero impact tile hugs its content.** The desktop "Dampak" tile had a 200px `minWidth` while
+  its content (link, 7-bar sparkline, caption) was ~100px, so the bars clustered in the left third
+  with a wide empty right side (the owner's screenshot). The floor is gone and the tile is padded by
+  its content; on desktop the seven bars are a little wider with a larger gap so they fill the card
+  as a chart. Phone and tablet keep the original thin 6px bars, where the sparkline floats beside the
+  savings amount without a surface.
+
+
