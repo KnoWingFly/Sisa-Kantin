@@ -78,6 +78,7 @@ describe('ReservePanel', () => {
     );
     await user.press(screen.getByRole('button', { name: 'Tambah porsi' }));
     await user.press(screen.getByTestId('reserve-submit'));
+    await user.press(screen.getByTestId('reserve-confirm'));
 
     expect(reserve).toHaveBeenCalledWith('l1', 2);
     expect(await screen.findByText('Pesanan berhasil dibuat!')).toBeOnTheScreen();
@@ -102,6 +103,7 @@ describe('ReservePanel', () => {
       />,
     );
     await user.press(screen.getByTestId('reserve-submit'));
+    await user.press(screen.getByTestId('reserve-confirm'));
     expect(await screen.findByTestId('reserve-error')).toHaveTextContent(
       'Stok tidak cukup. Coba kurangi jumlah porsi.',
     );
@@ -121,6 +123,7 @@ describe('ReservePanel', () => {
       />,
     );
     await user.press(screen.getByTestId('reserve-submit'));
+    await user.press(screen.getByTestId('reserve-confirm'));
     expect(await screen.findByTestId('reserve-error')).toHaveTextContent(
       'The pickup deadline has passed.',
     );
@@ -141,6 +144,7 @@ describe('ReservePanel', () => {
       />,
     );
     await user.press(screen.getByTestId('reserve-submit'));
+    await user.press(screen.getByTestId('reserve-confirm'));
     expect(await screen.findByTestId('reserve-error')).toHaveTextContent(
       'Kamu sudah punya 3 pesanan aktif. Ambil atau batalkan salah satu dulu, ya.',
     );
@@ -159,6 +163,7 @@ describe('ReservePanel', () => {
       />,
     );
     await user.press(screen.getByTestId('reserve-submit'));
+    await user.press(screen.getByTestId('reserve-confirm'));
     const submit = screen.getByTestId('reserve-submit');
     expect(submit).toBeBusy();
     expect(submit).toBeDisabled();
@@ -175,7 +180,7 @@ describe('ReservePanel', () => {
         reserve={reserve}
       />,
     );
-    expect(screen.getByRole('button', { name: 'Tidak bisa dipesan' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Habis' })).toBeDisabled();
   });
 
   it('sends only one request on a double tap', async () => {
@@ -196,9 +201,10 @@ describe('ReservePanel', () => {
         reserve={reserve}
       />,
     );
-    const submit = screen.getByTestId('reserve-submit');
-    await user.press(submit);
-    await user.press(submit);
+    await user.press(screen.getByTestId('reserve-submit'));
+    const confirm = screen.getByTestId('reserve-confirm');
+    await user.press(confirm);
+    await user.press(confirm);
     expect(reserve).toHaveBeenCalledTimes(1);
     resolve(ok);
     expect(await screen.findByTestId('pickup-code')).toBeOnTheScreen();

@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { AppText, Button, CheckSuccess, Icon, PopOnChange, Stepper } from '@/components';
+import { AppText, Button, CheckSuccess, Dialog, Icon, PopOnChange, Stepper } from '@/components';
 import { formatRupiah } from '@/lib/format';
 import { rpcErrorKey, rpcErrorText } from '@/lib/rpcErrors';
 import { makeStyles, useTheme } from '@/theme';
@@ -14,11 +14,21 @@ import { PickupCode } from './PickupCode';
 
 type ReservePanelProps = {
   listingId: string;
+  /** Item name in the confirmation dialog. */
+  title?: string;
+  /** Canteen and location line in the confirmation dialog. */
+  pickupPlace?: string;
+  /** The deadline as HH.mm, used for the "held until" success line. */
+  pickupTime?: string;
   available: number;
   discountPrice: number;
   /** True when the listing is closed or past its deadline. */
   unavailable: boolean;
-  /** Preformatted "Ambil sebelum 18.30 WIB" for the success ticket. */
+  /** True when the deadline itself has passed (drives the expired CTA label). */
+  expired?: boolean;
+  /** Under five minutes: show the "arrive on time" warning beside the CTA. */
+  urgent?: boolean;
+  /** Preformatted "Ambil sebelum 18.30 WIB" for the confirmation and success ticket. */
   pickupLabel?: string;
   /** Injected for tests; defaults to the real RPC. */
   reserve?: (listingId: string, quantity: number) => Promise<ReserveResult>;
@@ -32,9 +42,14 @@ type ReservePanelProps = {
  */
 export function ReservePanel({
   listingId,
+  title = '',
+  pickupPlace = '',
+  pickupTime,
   available,
   discountPrice,
   unavailable,
+  expired = false,
+  urgent = false,
   pickupLabel,
   reserve = reserveListing,
 }: ReservePanelProps) {
@@ -44,6 +59,7 @@ export function ReservePanel({
   const queryClient = useQueryClient();
   const maxQuantity = Math.max(0, Math.min(MAX_PORTIONS_PER_ORDER, available));
   const [quantity, setQuantity] = useState(1);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const effectiveQuantity = Math.min(Math.max(quantity, 1), Math.max(maxQuantity, 1));
 
   // A ref, not state: two taps in the same frame must still send one request.
@@ -83,6 +99,11 @@ export function ReservePanel({
         >
           <PickupCode code={mutation.data.pickup_code} compact />
         </PopOnChange>
+        {pickupTime ? (
+          <AppText variant="labelSm" color="textMuted" testID="reserve-held">
+            {t('reserve.heldUntil', { time: pickupTime })}
+          </AppText>
+        ) : null}
         {pickupLabel ? (
           <View style={styles.deadline}>
             <Icon name="clock" size="xs" color="textMuted" />
@@ -104,6 +125,28 @@ export function ReservePanel({
   const soldOut = !unavailable && maxQuantity === 0;
   const disabled = unavailable || maxQuantity === 0;
   const total = discountPrice * effectiveQuantity;
+  const atMax = maxQuantity > 0 && effectiveQuantity >= maxQuantity;
+  const ctaLabel = soldOut
+    ? t('reserve.soldOutButton')
+    : expired
+      ? t('reserve.expired')
+      : unavailable
+        ? t('reserve.ended')
+        : t('reserve.nowWithTotal', {
+            count: effectiveQuantity,
+            total: formatRupiah(total),
+          });
+
+  function confirmReserve() {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    mutation.mutate(undefined, {
+      onSettled: () => {
+        inFlight.current = false;
+        setConfirmOpen(false);
+      },
+    });
+  }
 
   return (
     <View style={styles.bar}>
@@ -131,6 +174,11 @@ export function ReservePanel({
             valueLabel={t('reserve.quantityValue', { count: effectiveQuantity })}
             valueTestID="reserve-quantity"
           />
+          {atMax ? (
+            <AppText variant="labelSm" color="textMuted" testID="reserve-max">
+              {t('reserve.maxQuantity', { n: maxQuantity })}
+            </AppText>
+          ) : null}
         </View>
         <View
           style={styles.totalCol}
@@ -145,36 +193,76 @@ export function ReservePanel({
           </AppText>
         </View>
       </View>
+      {urgent && !disabled ? (
+        <AppText variant="labelSm" color="urgency" role="alert">
+          {t('listings.pickupWarning')}
+        </AppText>
+      ) : null}
       <Button
-        label={
-          soldOut
-            ? t('reserve.soldOutButton')
-            : unavailable
-              ? t('reserve.ended')
-              : t('reserve.nowWithTotal', {
-                  count: effectiveQuantity,
-                  total: formatRupiah(total),
-                })
-        }
+        label={ctaLabel}
         icon={disabled ? undefined : 'arrow-right'}
         iconEnd
         onPress={() => {
-          if (inFlight.current) return;
-          inFlight.current = true;
-          mutation.mutate(undefined, {
-            onSettled: () => {
-              inFlight.current = false;
-            },
-          });
+          if (disabled) return;
+          setConfirmOpen(true);
         }}
         loading={mutation.isPending}
         disabled={disabled}
         block
         testID="reserve-submit"
       />
-      <AppText variant="labelSm" color="textMuted" align="center">
-        {t('reserve.payAtCashier')}
+
+      <Dialog
+        visible={confirmOpen}
+        title={t('reserve.confirmTitle')}
+        onClose={() => setConfirmOpen(false)}
+        dismissable={!mutation.isPending}
+        footer={
+          <View style={styles.dialogFooter}>
+            <Button
+              variant="ghost"
+              label={t('common.cancel')}
+              onPress={() => setConfirmOpen(false)}
+              disabled={mutation.isPending}
+            />
+            <Button
+              label={t('reserve.confirm')}
+              onPress={confirmReserve}
+              loading={mutation.isPending}
+              testID="reserve-confirm"
+            />
+          </View>
+        }
+        testID="reserve-confirm-dialog"
+      >
+        {title ? <AppText variant="titleMd">{title}</AppText> : null}
+        <View style={styles.confirmRows}>
+          <ConfirmRow
+            label={t('reserve.quantity')}
+            value={t('reserve.quantityValue', { count: effectiveQuantity })}
+          />
+          <ConfirmRow label={t('listings.totalBill')} value={formatRupiah(total)} />
+          {pickupPlace ? (
+            <ConfirmRow label={t('listings.locationLabel')} value={pickupPlace} />
+          ) : null}
+          {pickupLabel ? (
+            <ConfirmRow label={t('listings.pickupLabel')} value={pickupLabel} />
+          ) : null}
+          <ConfirmRow label={t('listings.paymentLabel')} value={t('listings.paymentValue')} />
+        </View>
+      </Dialog>
+    </View>
+  );
+}
+
+function ConfirmRow({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.confirmRow}>
+      <AppText variant="labelSm" color="textMuted">
+        {label}
       </AppText>
+      <AppText variant="bodyMedium">{value}</AppText>
     </View>
   );
 }
@@ -193,4 +281,7 @@ const useStyles = makeStyles((t) => ({
   success: { gap: t.spacing.md },
   successHead: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   deadline: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.xs },
+  confirmRows: { gap: t.spacing.md },
+  confirmRow: { gap: t.spacing.xs / 2 },
+  dialogFooter: { flexDirection: 'row', justifyContent: 'flex-end', gap: t.spacing.sm },
 }));

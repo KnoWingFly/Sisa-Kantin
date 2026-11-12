@@ -90,6 +90,7 @@ test('rescue flow: log, menu photo, offer, reserve, confirm code, impact rises',
   await expect(student.getByTestId('detail-photo-placeholder')).toHaveCount(0);
   await student.getByLabel('Tambah porsi').click();
   await student.getByTestId('reserve-submit').click();
+  await student.getByTestId('reserve-confirm').click();
   await expect(student.getByTestId('reserve-success')).toBeVisible();
   await student.goto('/student/orders');
   const code = (await student.getByTestId('pickup-code').first().innerText()).trim();
