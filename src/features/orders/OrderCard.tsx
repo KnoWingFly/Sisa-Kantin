@@ -13,6 +13,7 @@ import {
   PhotoThumb,
   StatusChip,
   TicketCard,
+  type IconName,
   type StatusTone,
 } from '@/components';
 import { timeLeftText } from '@/features/listings/timeLeft';
@@ -21,7 +22,8 @@ import { formatDateTime, formatRupiah, formatTime } from '@/lib/format';
 import { rpcErrorText } from '@/lib/rpcErrors';
 import { makeStyles } from '@/theme';
 
-import { cancelOrder, orderKeys, type MyOrder, type OrderExtra, type OrderStatus } from './api';
+import { cancelOrder, orderKeys, type MyOrder, type OrderStatus } from './api';
+import { historyTime } from './grouping';
 import { PickupCode } from './PickupCode';
 
 const historyTone: Record<Exclude<OrderStatus, 'reserved'>, StatusTone> = {
@@ -30,17 +32,29 @@ const historyTone: Record<Exclude<OrderStatus, 'reserved'>, StatusTone> = {
   cancelled: 'danger',
 };
 
+const historyIcon: Record<Exclude<OrderStatus, 'reserved'>, IconName> = {
+  picked_up: 'circle-check',
+  expired: 'alarm-clock',
+  cancelled: 'circle-x',
+};
+
+type OrderCardProps = {
+  order: MyOrder;
+  /** Called after a successful cancel so the screen can confirm it once, not per ticket. */
+  onCancelled?: () => void;
+};
+
 /** Active order = pickup ticket; anything else = a history row. */
-export function OrderCard({ order, extra }: { order: MyOrder; extra?: OrderExtra }) {
+export function OrderCard({ order, onCancelled }: OrderCardProps) {
   return order.status === 'reserved' ? (
-    <OrderTicket order={order} extra={extra} />
+    <OrderTicket order={order} onCancelled={onCancelled} />
   ) : (
-    <OrderHistoryRow order={order} extra={extra} />
+    <OrderHistoryRow order={order} />
   );
 }
 
 /** The TicketCard of an order waiting for pickup: item, deadline strip, code, copy and cancel. */
-export function OrderTicket({ order, extra }: { order: MyOrder; extra?: OrderExtra }) {
+export function OrderTicket({ order, onCancelled }: OrderCardProps) {
   const styles = useStyles();
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
@@ -48,13 +62,17 @@ export function OrderTicket({ order, extra }: { order: MyOrder; extra?: OrderExt
   const [confirming, setConfirming] = useState(false);
   const cancel = useMutation({
     mutationFn: () => cancelOrder(order.id),
+    onSuccess: () => onCancelled?.(),
     onSettled: () => {
       setConfirming(false);
       void queryClient.invalidateQueries({ queryKey: orderKeys.mine });
       void queryClient.invalidateQueries({ queryKey: ['listings'] });
     },
   });
-  const where = extra?.location ? `${order.canteen_name} · ${extra.location}` : order.canteen_name;
+  const where = order.canteen_location
+    ? `${order.canteen_name} · ${order.canteen_location}`
+    : order.canteen_name;
+  const time = formatTime(order.pickup_deadline, i18n.language);
 
   return (
     <>
@@ -74,9 +92,9 @@ export function OrderTicket({ order, extra }: { order: MyOrder; extra?: OrderExt
             </View>
             <View style={styles.item}>
               <PhotoThumb
-                path={extra?.photo_path}
+                path={order.photo_path}
                 label={order.listing_title}
-                category={extra?.category}
+                category={order.category}
                 variant="thumb"
               />
               <View style={styles.flex}>
@@ -92,12 +110,14 @@ export function OrderTicket({ order, extra }: { order: MyOrder; extra?: OrderExt
             </View>
             <View style={styles.strip} accessibilityRole="text">
               <Icon name="alarm-clock" size="md" color="urgency" />
-              <AppText variant="labelMd" color="urgency" style={styles.flex}>
-                {t('orders.urgencyStrip', {
-                  time: formatTime(order.pickup_deadline, i18n.language),
-                  left: timeLeftText(t, order.pickup_deadline, now),
-                })}
-              </AppText>
+              <View style={styles.flex}>
+                <AppText variant="labelSm" color="urgency">
+                  {t('orders.urgencyPickup', { time })}
+                </AppText>
+                <AppText variant="bodyStrong" color="urgency">
+                  {timeLeftText(t, order.pickup_deadline, now)}
+                </AppText>
+              </View>
             </View>
             {order.consume_by ? <ConsumeByChip iso={order.consume_by} /> : null}
           </>
@@ -152,34 +172,57 @@ export function OrderTicket({ order, extra }: { order: MyOrder; extra?: OrderExt
   );
 }
 
-/** History row: thumbnail, title, canteen, total, date and a status chip. */
-export function OrderHistoryRow({ order, extra }: { order: MyOrder; extra?: OrderExtra }) {
+/**
+ * History row: thumbnail, title and amount on the first line, then portions · canteen · time and the
+ * status chip. Flat rows (no shadow) keep a long history calm and scannable. `showDate` adds the day
+ * for the recent-history preview, where rows are not grouped by day.
+ */
+export function OrderHistoryRow({
+  order,
+  showDate = false,
+}: {
+  order: MyOrder;
+  showDate?: boolean;
+}) {
   const styles = useStyles();
   const { t, i18n } = useTranslation();
-  const status = order.status === 'reserved' ? 'expired' : order.status;
-  const date = formatDateTime(order.picked_up_at ?? order.created_at, i18n.language);
+  const status: Exclude<OrderStatus, 'reserved'> =
+    order.status === 'reserved' ? 'expired' : order.status;
+  const when = showDate
+    ? formatDateTime(historyTime(order), i18n.language)
+    : formatTime(historyTime(order), i18n.language);
   return (
     <View style={styles.row} testID={`order-${order.id}`}>
       <PhotoThumb
-        path={extra?.photo_path}
+        path={order.photo_path}
         label={order.listing_title}
-        category={extra?.category}
+        category={order.category}
         variant="thumb"
         style={styles.rowThumb}
       />
       <View style={styles.flex}>
-        <AppText variant="bodyMedium" numberOfLines={1} style={styles.rowTitle}>
-          {order.listing_title}
-        </AppText>
-        <AppText variant="labelSm" color="textMuted" numberOfLines={1}>
-          {`${order.canteen_name} · ${formatRupiah(order.unit_discount_price * order.quantity)}`}
-        </AppText>
-      </View>
-      <View style={styles.rowEnd}>
-        <StatusChip tone={historyTone[status]} label={t(`orders.historyStatus.${status}`)} />
-        <AppText variant="captionXs" color="textMuted">
-          {date}
-        </AppText>
+        <View style={styles.rowLine}>
+          <AppText variant="bodyMedium" numberOfLines={1} style={[styles.flex, styles.rowTitle]}>
+            {order.listing_title}
+          </AppText>
+          <AppText variant="labelMd" style={styles.rowAmount}>
+            {formatRupiah(order.unit_discount_price * order.quantity)}
+          </AppText>
+        </View>
+        <View style={styles.rowLine}>
+          <AppText variant="labelSm" color="textMuted" numberOfLines={1} style={styles.flex}>
+            {t('orders.historyMeta', {
+              count: order.quantity,
+              canteen: order.canteen_name,
+              time: when,
+            })}
+          </AppText>
+          <StatusChip
+            tone={historyTone[status]}
+            icon={historyIcon[status]}
+            label={t(`orders.historyStatus.${status}`)}
+          />
+        </View>
       </View>
     </View>
   );
@@ -195,9 +238,10 @@ const useStyles = makeStyles((t) => ({
     justifyContent: 'center',
     paddingHorizontal: t.spacing.lg,
   },
-  rowThumb: { width: t.layout.avatar.md, height: t.layout.avatar.md },
+  rowThumb: { width: t.layout.avatarRow, height: t.layout.avatarRow },
   rowTitle: { fontWeight: t.type.bodyStrong.fontWeight },
-  rowEnd: { alignItems: 'flex-end', gap: t.spacing.xs },
+  rowAmount: { flexShrink: 0, fontVariant: ['tabular-nums'] },
+  rowLine: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   item: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
   strip: {
     flexDirection: 'row',

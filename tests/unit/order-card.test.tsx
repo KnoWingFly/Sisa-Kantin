@@ -26,6 +26,9 @@ const base: MyOrder = {
   listing_id: 'l1',
   listing_title: 'Mie Ayam',
   canteen_name: 'Kantin A',
+  canteen_id: 'c1',
+  canteen_location: 'Gedung A',
+  canteen_active: true,
   pickup_deadline: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
   consume_by: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
   quantity: 2,
@@ -35,6 +38,10 @@ const base: MyOrder = {
   status: 'reserved',
   created_at: new Date().toISOString(),
   picked_up_at: null,
+  photo_path: null,
+  category: 'Mie',
+  listing_status: 'closed',
+  quantity_available: 0,
 };
 
 describe('OrderCard', () => {

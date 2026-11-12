@@ -2,8 +2,15 @@ import type { Database } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
 
 type MyOrderRow = Database['public']['Functions']['get_my_orders']['Returns'][number];
-/** Generated RPC row types mark every column non-null; picked_up_at is null until pickup. */
-export type MyOrder = Omit<MyOrderRow, 'picked_up_at'> & { picked_up_at: string | null };
+/**
+ * Generated RPC row types mark every column non-null. `picked_up_at` is null until pickup;
+ * `photo_path` and `category` are nullable on the listing and menu item they snapshot.
+ */
+export type MyOrder = Omit<MyOrderRow, 'picked_up_at' | 'photo_path' | 'category'> & {
+  picked_up_at: string | null;
+  photo_path: string | null;
+  category: string | null;
+};
 export type OrderStatus = Database['public']['Enums']['order_status'];
 export type ReserveResult = Database['public']['Functions']['reserve_listing']['Returns'][number];
 
