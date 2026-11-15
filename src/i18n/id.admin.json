@@ -208,7 +208,7 @@
     },
     "account": {
       "title": "Pengaturan akun",
-      "subtitle": "Bahasa, tema, dan kata sandi akun admin.",
+      "subtitle": "Profil, tampilan, dan keamanan akun admin.",
       "since": "Terdaftar sejak",
       "appearance": "Tampilan dan aksesibilitas",
       "appearanceSub": "Bahasa dan tema dasbor",

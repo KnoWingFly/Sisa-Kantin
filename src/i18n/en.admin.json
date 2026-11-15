@@ -210,7 +210,7 @@
     },
     "account": {
       "title": "Account settings",
-      "subtitle": "Language, theme and the admin account password.",
+      "subtitle": "Profile, appearance and security for the admin account.",
       "since": "Registered since",
       "appearance": "Display and accessibility",
       "appearanceSub": "Dashboard language and theme",
