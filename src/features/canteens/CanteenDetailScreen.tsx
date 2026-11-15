@@ -8,9 +8,9 @@ import { z } from 'zod';
 import {
   Button,
   Card,
-  Chip,
   EmptyState,
   ErrorState,
+  JellyRadio,
   ResponsiveGrid,
   Screen,
   SegmentedControl,
@@ -89,6 +89,7 @@ export function CanteenDetailScreen() {
     <StudentPageHeader
       title={canteen.data?.name ?? t('canteenDetail.title')}
       subtitle={canteen.data?.location || undefined}
+      subtitleIcon="map-pin"
       back
     >
       {found ? (
@@ -134,10 +135,7 @@ export function CanteenDetailScreen() {
         <SkeletonCard />
       </ResponsiveGrid>
     ) : listings.isError ? (
-      <ErrorState
-        message={rpcErrorText(t, listings.error)}
-        onRetry={() => listings.refetch()}
-      />
+      <ErrorState message={rpcErrorText(t, listings.error)} onRetry={() => listings.refetch()} />
     ) : listings.data.length === 0 ? (
       <EmptyState
         icon="utensils"
@@ -160,24 +158,19 @@ export function CanteenDetailScreen() {
           showsHorizontalScrollIndicator={false}
           style={styles.chipScroll}
           contentContainerStyle={styles.chips}
-          accessibilityRole="radiogroup"
-          accessibilityLabel={t('canteenDetail.categoryLabel')}
         >
-          <Chip
-            label={t('canteenDetail.categoryAll')}
-            role="radio"
-            selected={categoryId === null}
-            onPress={() => setCategoryId(null)}
+          <JellyRadio
+            label={t('canteenDetail.categoryLabel')}
+            options={[
+              { value: 'all', label: t('canteenDetail.categoryAll') },
+              ...(categories.data ?? []).map((c) => ({
+                value: c.id,
+                label: categoryLabel(t, c),
+              })),
+            ]}
+            value={categoryId ?? 'all'}
+            onChange={(next) => setCategoryId(next === 'all' ? null : next)}
           />
-          {(categories.data ?? []).map((c) => (
-            <Chip
-              key={c.id}
-              label={categoryLabel(t, c)}
-              role="radio"
-              selected={categoryId === c.id}
-              onPress={() => setCategoryId(c.id)}
-            />
-          ))}
         </ScrollView>
 
         {menu.isPending ? (

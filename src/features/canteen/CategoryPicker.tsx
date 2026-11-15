@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { AppText, Button, Chip, ErrorState, IconButton, Skeleton, TextField } from '@/components';
+import { AppText, Button, Chip, ErrorState, IconButton, JellyRadio, Skeleton, TextField } from '@/components';
 import { rpcErrorText } from '@/lib/rpcErrors';
 import { makeStyles } from '@/theme';
 
@@ -85,27 +85,28 @@ export function CategoryPicker({
       ) : loadError ? (
         <ErrorState message={loadError} onRetry={onRetry} />
       ) : (
-        <View style={styles.chips} role="radiogroup" aria-label={t('menu.category')}>
-          {categories.map((c) => (
+        <JellyRadio
+          label={t('menu.category')}
+          wrap
+          options={categories.map((c) => ({
+            value: c.id,
+            label: categoryLabel(t, c),
+            disabled,
+            testID: `menu-category-${c.slug ?? c.id}`,
+          }))}
+          value={selectedId === '' ? null : selectedId}
+          onChange={onSelect}
+          trailing={
             <Chip
-              key={c.id}
-              role="radio"
-              label={categoryLabel(t, c)}
-              selected={selectedId === c.id}
-              onPress={() => onSelect(c.id)}
+              icon="plus"
+              label={t('menu.addCategory')}
+              selected={adding}
+              onPress={() => setAdding((v) => !v)}
               disabled={disabled}
-              testID={`menu-category-${c.slug ?? c.id}`}
+              testID="menu-category-add"
             />
-          ))}
-          <Chip
-            icon="plus"
-            label={t('menu.addCategory')}
-            selected={adding}
-            onPress={() => setAdding((v) => !v)}
-            disabled={disabled}
-            testID="menu-category-add"
-          />
-        </View>
+          }
+        />
       )}
       {error ? (
         <AppText variant="labelSm" color="danger" role="alert">
@@ -175,7 +176,6 @@ export function CategoryPicker({
 
 const useStyles = makeStyles((t) => ({
   group: { gap: t.spacing.sm },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
   addRow: { flexDirection: 'row', alignItems: 'flex-end', gap: t.spacing.sm },
   addField: { flex: 1, minWidth: 0 },
   manage: {

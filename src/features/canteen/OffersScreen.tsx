@@ -8,13 +8,13 @@ import {
   AppText,
   Button,
   Card,
-  Chip,
   ConsumeByChip,
   Dialog,
   EmptyState,
   ErrorState,
   FadeRise,
   Icon,
+  JellyRadio,
   PhotoThumb,
   PriceTag,
   ResponsiveGrid,
@@ -138,23 +138,22 @@ export function OffersScreen() {
           {addButton}
         </View>
         {filter === 'active' ? (
-          <View style={styles.chips} role="radiogroup" aria-label={t('offers.availabilityLabel')}>
-            {(['all', 'available', 'soldOut'] as const).map((value) => (
-              <Chip
-                key={value}
-                role="radio"
-                label={t(`offers.availability.${value}`, {
-                  count:
-                    value === 'all'
-                      ? all.length
-                      : all.filter((l) => (value === 'soldOut') === isSoldOut(l)).length,
-                })}
-                selected={availability === value}
-                onPress={() => setAvailability(value)}
-                testID={`offers-availability-${value}`}
-              />
-            ))}
-          </View>
+          <JellyRadio
+            label={t('offers.availabilityLabel')}
+            wrap
+            options={(['all', 'available', 'soldOut'] as const).map((value) => ({
+              value,
+              label: t(`offers.availability.${value}`, {
+                count:
+                  value === 'all'
+                    ? all.length
+                    : all.filter((l) => (value === 'soldOut') === isSoldOut(l)).length,
+              }),
+              testID: `offers-availability-${value}`,
+            }))}
+            value={availability}
+            onChange={setAvailability}
+          />
         ) : null}
         {notice ? (
           <AppText variant="labelMd" color="success" role="status" testID="offers-notice">
@@ -395,7 +394,6 @@ const useStyles = makeStyles((t) => ({
   flex: { flex: 1, minWidth: 0 },
   list: { gap: t.spacing.sm },
   card: { gap: t.spacing.md },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
   // Sold out: muted card, the "Habis" chip still says why.
   soldOut: { opacity: t.opacity.disabled, backgroundColor: t.colors.surfaceAlt },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing.md },

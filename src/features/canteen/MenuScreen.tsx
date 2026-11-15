@@ -8,10 +8,10 @@ import {
   AppText,
   Button,
   Card,
-  Chip,
   Dialog,
   Icon,
   IconButton,
+  JellyRadio,
   categoryIcon,
   EmptyState,
   ErrorState,
@@ -135,22 +135,18 @@ export function MenuScreen() {
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            accessibilityLabel={t('menu.filterLabel')}
+            style={styles.chipScroll}
             contentContainerStyle={styles.chips}
           >
-            <Chip
-              label={t('menu.filterAll', { count: items.length })}
-              selected={category === null}
-              onPress={() => setCategory(null)}
+            <JellyRadio
+              label={t('menu.filterLabel')}
+              options={[
+                { value: 'all', label: t('menu.filterAll', { count: items.length }) },
+                ...categories.map((c) => ({ value: c, label: categoryLabel(t, c) })),
+              ]}
+              value={category ?? 'all'}
+              onChange={(next) => setCategory(next === 'all' ? null : next)}
             />
-            {categories.map((c) => (
-              <Chip
-                key={c}
-                label={categoryLabel(t, c)}
-                selected={category === c}
-                onPress={() => setCategory(c)}
-              />
-            ))}
           </ScrollView>
         ) : null}
         {items.length > 0 ? (
@@ -336,7 +332,10 @@ const useStyles = makeStyles((t) => ({
   },
   search: { flex: 1, minWidth: 0, color: t.colors.text, ...t.type.body },
   body: { paddingHorizontal: t.layout.gutter, paddingVertical: t.spacing.lg, gap: t.spacing.md },
-  chips: { gap: t.spacing.sm, paddingRight: t.layout.gutter },
+  // Full-bleed scroller with the gutter as content padding, so a swollen first chip grows into the
+  // padding instead of being clipped at the scroll edge.
+  chipScroll: { marginHorizontal: -t.layout.gutter, flexGrow: 0 },
+  chips: { paddingHorizontal: t.layout.gutter },
   strip: {
     flexDirection: 'row',
     alignItems: 'center',

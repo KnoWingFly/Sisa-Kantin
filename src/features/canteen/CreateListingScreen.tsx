@@ -9,11 +9,11 @@ import {
   Badge,
   Button,
   Card,
-  Chip,
   ConsumeByChip,
   EmptyState,
   ErrorState,
   Icon,
+  JellyRadio,
   ListingCard,
   PhotoThumb,
   PressableScale,
@@ -154,6 +154,9 @@ export function CreateListingScreen() {
   const priceText = priceInput ?? linkedPrice;
   const price = /^\d{1,8}$/.test(priceText) ? Number(priceText) : null;
   const normal = selected?.normal_price ?? 0;
+  const selectedPercent = CHIP_PERCENTS.find(
+    (percent) => price !== null && price === priceForDiscount(normal, percent),
+  );
   const savingsPercent = price !== null && selected ? discountPercent(normal, price) : 0;
   const cookedAt = cookedText === null ? new Date(openedAt) : cookedFromClock(cookedText, openedAt);
   const consumeBy =
@@ -392,28 +395,27 @@ export function CreateListingScreen() {
           <Section number={3} title={t('createListing.step3')}>
             {selected ? (
               <>
-                <View style={styles.chips}>
-                  {CHIP_PERCENTS.map((percent) => {
+                <JellyRadio
+                  label={t('createListing.step3')}
+                  wrap
+                  options={CHIP_PERCENTS.map((percent) => {
                     const chipPrice = priceForDiscount(normal, percent);
-                    return (
-                      <Chip
-                        key={percent}
-                        role="radio"
-                        label={t('createListing.chipPercent', { percent })}
-                        accessibilityLabel={t('createListing.chipA11y', {
-                          percent,
-                          price: formatRupiah(chipPrice),
-                        })}
-                        selected={price === chipPrice}
-                        onPress={() => {
-                          setPriceInput(String(chipPrice));
-                          setErrors({});
-                        }}
-                        testID={`listing-chip-${percent}`}
-                      />
-                    );
+                    return {
+                      value: String(percent),
+                      label: t('createListing.chipPercent', { percent }),
+                      accessibilityLabel: t('createListing.chipA11y', {
+                        percent,
+                        price: formatRupiah(chipPrice),
+                      }),
+                      testID: `listing-chip-${percent}`,
+                    };
                   })}
-                </View>
+                  value={selectedPercent === undefined ? null : String(selectedPercent)}
+                  onChange={(next) => {
+                    setPriceInput(String(priceForDiscount(normal, Number(next))));
+                    setErrors({});
+                  }}
+                />
                 {recommendedPercent !== undefined ? (
                   <Badge
                     label={t('createListing.recommendedPercent', { percent: recommendedPercent })}
@@ -490,28 +492,31 @@ export function CreateListingScreen() {
                 {t('createListing.consumeByHelper', { count: selected.shelf_life_hours })}
               </AppText>
             ) : null}
-            <View style={styles.chips}>
-              {QUICK_DEADLINES.map(({ minutes, key }) => (
-                <Chip
-                  key={minutes}
-                  role="radio"
-                  label={t(key)}
-                  selected={mode === minutes}
-                  onPress={() => pickQuick(minutes)}
-                  testID={`listing-deadline-${minutes}`}
-                />
-              ))}
-              <Chip
-                role="radio"
-                label={t('createListing.deadlineCustom')}
-                selected={mode === 'custom'}
-                onPress={() => {
+            <JellyRadio
+              label={t('createListing.step4')}
+              wrap
+              options={[
+                ...QUICK_DEADLINES.map(({ minutes, key }) => ({
+                  value: String(minutes),
+                  label: t(key),
+                  testID: `listing-deadline-${minutes}`,
+                })),
+                {
+                  value: 'custom',
+                  label: t('createListing.deadlineCustom'),
+                  testID: 'listing-deadline-custom',
+                },
+              ]}
+              value={mode === null ? null : String(mode)}
+              onChange={(next) => {
+                if (next === 'custom') {
                   setMode('custom');
                   setDeadline(deadlineFromClock(clock, currentTime()));
-                }}
-                testID="listing-deadline-custom"
-              />
-            </View>
+                  return;
+                }
+                pickQuick(Number(next));
+              }}
+            />
             {mode === 'custom' ? (
               <TextField
                 label={t('createListing.clock')}
@@ -661,7 +666,6 @@ const useStyles = makeStyles((t) => ({
     borderRadius: t.radius.badge,
     backgroundColor: t.colors.scrim,
   },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
   timesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.md },
   timeField: { flex: 1, minWidth: t.layout.gridCellMin / 2, gap: t.spacing.sm },
   preview: {

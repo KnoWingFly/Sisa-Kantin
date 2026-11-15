@@ -315,6 +315,11 @@ export const layout = {
   /** Shared tablet page cap; focused forms and account screens keep their own narrower widths. */
   tabletContentWidth: 1120,
   accountMaxWidth: 640,
+  /** Akun control center: page cap and the left section index. */
+  accountWideWidth: 1040,
+  accountIndexWidth: 240,
+  /** Smallest width of one identity detail before the row wraps. */
+  accountDetailWidth: 200,
   /** Two-column forms on desktop (photo | fields, form | preview). */
   formWideWidth: 960,
   narrowMaxWidth: 560,
@@ -356,6 +361,8 @@ export const layout = {
     halo: 21,
   },
   chipHeight: 36,
+  /** Small jelly chip (28); medium is `chipHeight`, large is `minTouchTarget`. */
+  chipHeightSm: 28,
   iconSize: 22,
   /** Icon scale (default 22 above). */
   icon: { xs: 14, sm: 16, md: 18, lg: 20, xl: 28 },
@@ -379,9 +386,26 @@ export const layout = {
   progressHeight: 8,
   fabRaise: 18,
   avatar: { sm: 32, md: 44, lg: 64 },
-  /** Weekly activity bars (Dampak): chart height and bar width. */
+  /** Impact: two-column rail width and the width where the rail appears. */
+  impactRailWidth: 360,
+  impactRailBreakpoint: 1180,
+  /** Dampak garden: sprout sizes (phone and tablet/desktop). */
+  impactSproutWidth: 78,
+  impactSproutHeight: 108,
+  impactSproutWideWidth: 96,
+  impactSproutWideHeight: 134,
+  /** Dampak garden: seven stems, the vine timeline and the two rails. */
+  impactStemWidth: 8,
+  impactStemStub: 4,
+  impactVineWidth: 2,
+  impactVineDot: 9,
+  impactVineInset: 24,
+  impactVineLeft: 4,
+  impactGoalRailHeight: 12,
+  impactCanteenBarHeight: 6,
+  impactRecentThumb: 44,
+  /** Weekly activity bars (Dampak): chart height. */
   weekBarsHeight: 120,
-  weekBarWidth: 28,
   /** Beranda hero 7-day sparkline: bar area height and bar width. */
   heroSparkHeight: 40,
   heroSparkBarWidth: 6,

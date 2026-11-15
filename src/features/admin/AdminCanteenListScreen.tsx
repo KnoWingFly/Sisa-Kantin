@@ -11,8 +11,8 @@ import {
   EmptyState,
   ErrorState,
   Icon,
+  JellyRadio,
   Loading,
-  PressableScale,
   type DataColumn,
 } from '@/components';
 import { formatTime } from '@/lib/format';
@@ -165,28 +165,24 @@ export function AdminCanteenListScreen() {
             style={[styles.searchInput, { color: theme.colors.text }]}
           />
         </View>
-        <View style={styles.filters} role="radiogroup" aria-label={t('admin.list.filters')}>
-          {(['all', 'active', 'inactive'] as const).map((f) => (
-            <PressableScale
-              key={f}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: filter === f }}
-              onPress={() => setFilter(f)}
-              style={[styles.filter, filter === f ? styles.filterOn : null]}
-            >
-              <AppText variant="labelMd" color={filter === f ? 'primaryText' : 'textMuted'}>
-                {t(
-                  f === 'all'
-                    ? 'admin.list.filterAll'
-                    : f === 'active'
-                      ? 'admin.list.filterActive'
-                      : 'admin.list.filterInactive',
-                  { count: counts[f] },
-                )}
-              </AppText>
-            </PressableScale>
-          ))}
-        </View>
+        <JellyRadio
+          label={t('admin.list.filters')}
+          wrap
+          gap={theme.spacing.xs}
+          options={(['all', 'active', 'inactive'] as const).map((f) => ({
+            value: f,
+            label: t(
+              f === 'all'
+                ? 'admin.list.filterAll'
+                : f === 'active'
+                  ? 'admin.list.filterActive'
+                  : 'admin.list.filterInactive',
+              { count: counts[f] },
+            ),
+          }))}
+          value={filter}
+          onChange={setFilter}
+        />
       </View>
 
       {canteens.isPending ? (
@@ -276,23 +272,6 @@ const useStyles = makeStyles((t) => ({
     paddingVertical: t.spacing.sm,
     outlineWidth: 0,
   },
-  filters: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    maxWidth: '100%',
-    gap: t.spacing.xs,
-    padding: t.spacing.xs,
-    borderRadius: t.radius.pill,
-    backgroundColor: t.colors.surfaceAlt,
-  },
-  filter: {
-    minHeight: t.layout.chipHeight,
-    paddingHorizontal: t.spacing.lg,
-    borderRadius: t.radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  filterOn: { backgroundColor: t.colors.primarySoft },
   name: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
   tile: {
     width: t.layout.iconTile + t.spacing.xs,

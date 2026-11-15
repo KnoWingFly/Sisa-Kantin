@@ -10,6 +10,8 @@
 //  Button       label, onPress, variant (primary|secondary|ghost|danger|link), size? (regular 52|compact 48), icon, loading, disabled, block, align
 //  IconButton   icon, accessibilityLabel, onPress, tone? (neutral|primary|danger|hero), disabled
 //  Chip         label, selected, onPress, icon, role? (button|radio|checkbox): filter chip, 36 high
+//  JellyRadio   label, options [{value,label,icon,disabled}], value, onChange, onDeselect?, size, tone:
+//               JellyRadio chips (React Bits motion): chosen swells, neighbours shove aside
 //  StatusChip   label, tone (success|urgency|neutral|danger|primary), icon: pill status tag
 //  Badge        label, tone (discount|success|danger|warning|info|neutral), solid, icon: 6px-radius label ("-40%")
 //  Switch       label, value, onValueChange, stateLabel, labelHidden, disabled
@@ -36,7 +38,7 @@
 // LAYOUT / NAVIGATION
 //  ResponsiveGrid minItemWidth, maxColumns, gap: equal columns that follow the available width (1 on phones)
 //  Screen       scroll, width (wide|form|auth), padded (false = full bleed), safeTop, footer (sticky dock), refreshing, onRefresh, onEndReached (infinite lists)
-//  HeroBand children, bottom: straight gradient band for student screens (Beranda, Pesanan, Dampak)
+//  HeroBand children, bottom, overlap: gradient band for student screens; rounded bottom on phones, or squared when a first card tucks into it (Dampak, Pesanan)
 //  ScreenHeader title, subtitle, eyebrow, back, action, children, overlap, safeTop: gradient band; use inside <Screen padded={false} safeTop={false}>
 //  (RoleShell in src/components: student and canteen layouts, sidebar from 1024px)
 //  BottomBar (alias TabBar), Sidebar: used by the layouts (src/components/AppTabs.tsx)
@@ -72,6 +74,7 @@ export { FloatingSummaryCard } from './FloatingSummaryCard';
 export { HeroCard } from './HeroCard';
 export { Icon, type IconName } from './Icon';
 export { IconButton } from './IconButton';
+export { JellyRadio, type JellyRadioOption, type JellyRadioSize } from './JellyRadio';
 export { ListingCard, type ListingCardProps } from './ListingCard';
 export { MetricRow, type Metric } from './MetricRow';
 export { BottomBar, Sidebar, SidebarView, TabBar, type NavIcons, type SideItem } from './NavBars';

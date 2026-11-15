@@ -22,6 +22,30 @@ export const motion = {
   heartDipScale: 0.85,
   /** Spring that settles a pop back to rest (heart, success check, badge). */
   settleSpring: { damping: 12, stiffness: 260, mass: 1 },
+  /**
+   * Jelly radio chips (React Bits JellyRadio): the chosen chip swells, its neighbours are shoved
+   * aside and shrink a little; width leads height so the pill "wobbles" into place. The shove is
+   * calculated from the measured widths so every gap stays exactly `gap` at rest and while the
+   * spring settles.
+   */
+  jellyRadio: {
+    /** How much the chosen chip grows (the room its neighbours make). */
+    swell: 0.2,
+    /** How much every unchosen chip gives up. */
+    shrink: 0.05,
+    /** Wide-before-tall split: 0 swells uniformly, 1.5 exaggerates it. */
+    jelly: 1,
+    /** One minus the spring damping ratio: 0 arrives and stops, 0.4 rings. */
+    bounce: 0.25,
+    /** Milliseconds per row step before a neighbour moves. */
+    staggerMs: 22,
+    /** Spring stiffness of the chosen chip (neighbours soften with distance). */
+    stiffness: 580,
+    /** Mass of the chosen chip; the wide and tall springs use slightly different masses. */
+    mass: 0.9,
+    /** Chosen chip surface fade and label crossfade. */
+    colorMs: 200,
+  },
   /** Spring that snaps a dragged sheet back when the drag did not close it. */
   snapSpring: { damping: 20, stiffness: 220, mass: 1 },
   /** List entrance: fade plus this rise (px), staggered; only the first `staggerMax` items move. */
@@ -61,6 +85,19 @@ export const motion = {
   sparkStaggerMs: 60,
   /** Impact numbers count up once over this long (ms). */
   countUpMs: 900,
+  /** Dampak garden: sprout entrance, its first delay, the slow sway loop and its angle. */
+  impactSproutMs: 900,
+  impactSproutDelayMs: 320,
+  impactSwayMs: 7000,
+  impactSwayDeg: 1.4,
+  /** Dampak garden: each stem grows with this stagger, and the goal rail fills after. */
+  impactStemMs: 620,
+  impactStemDelayMs: 60,
+  impactRailMs: 760,
+  impactRailDelayMs: 240,
+  /** Dampak garden: the rescue vine line draws once. */
+  impactVineMs: 700,
+  impactVineDelayMs: 240,
   /** Detail photo: a very slow cinematic push-in (scale and one leg of the loop). */
   detailPhotoZoom: 1.06,
   detailPhotoZoomMs: 12000,

@@ -15,6 +15,7 @@ import {
   FadeRise,
   FadeSwap,
   Icon,
+  JellyRadio,
   ResponsiveGrid,
   Screen,
   SkeletonCard,
@@ -210,18 +211,18 @@ export function StudentHomeScreen() {
                 <AppText variant="labelSm" color="text">
                   {t('search.categoriesTitle')}
                 </AppText>
-                <View style={styles.chipRow}>
-                  {(categories.data ?? []).map((c) => (
-                    <Chip
-                      key={c.id}
-                      label={categoryLabel(t, c)}
-                      role="button"
-                      selected={categoryId === c.id}
-                      onPress={() => setCategoryId((current) => (current === c.id ? null : c.id))}
-                      testID={`filter-category-${c.slug ?? c.id}`}
-                    />
-                  ))}
-                </View>
+                <JellyRadio
+                  label={t('search.categoriesTitle')}
+                  options={(categories.data ?? []).map((c) => ({
+                    value: c.id,
+                    label: categoryLabel(t, c),
+                    testID: `filter-category-${c.slug ?? c.id}`,
+                  }))}
+                  value={categoryId}
+                  onChange={setCategoryId}
+                  onDeselect={() => setCategoryId(null)}
+                  room={false}
+                />
               </View>
             ) : null}
           </ScrollView>
@@ -432,7 +433,6 @@ const useStyles = makeStyles((t) => ({
   },
   groupChipsPhone: { paddingHorizontal: t.spacing.lg, paddingRight: t.spacing.xxxl },
   chipGroup: { gap: t.spacing.sm },
-  chipRow: { flexDirection: 'row', gap: t.spacing.sm },
   swap: { gap: t.spacing.lg },
   skeletons: { gap: t.spacing.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: t.spacing.lg },

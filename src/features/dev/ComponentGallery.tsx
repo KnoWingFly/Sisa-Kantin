@@ -14,6 +14,7 @@ import {
   ErrorState,
   HeroCard,
   IconButton,
+  JellyRadio,
   ListingCard,
   PhotoThumb,
   PriceTag,
@@ -60,6 +61,7 @@ function GalleryColumn({ scheme }: { scheme: ColorScheme }) {
   const [count, setCount] = useState(2);
   const [segment, setSegment] = useState<'a' | 'b' | 'c'>('a');
   const [chip, setChip] = useState(true);
+  const [jelly, setJelly] = useState('nasi');
   const [sheet, setSheet] = useState(false);
   return (
     <View style={styles.column} testID={`gallery-${scheme}`}>
@@ -108,6 +110,22 @@ function GalleryColumn({ scheme }: { scheme: ColorScheme }) {
           <Badge label="Info" tone="info" />
           <Badge label="Data simulasi" icon="flask-conical" />
         </View>
+      </Section>
+
+      <Section title="Jelly radio">
+        <JellyRadio
+          label="Jenis makanan"
+          options={[
+            { value: 'nasi', label: 'Nasi' },
+            { value: 'mie', label: 'Mie' },
+            { value: 'sayur', label: 'Sayur' },
+            { value: 'minuman', label: 'Minuman' },
+            { value: 'camilan', label: 'Camilan' },
+          ]}
+          value={jelly}
+          onChange={setJelly}
+          wrap
+        />
       </Section>
 
       <Section title="Inputs">

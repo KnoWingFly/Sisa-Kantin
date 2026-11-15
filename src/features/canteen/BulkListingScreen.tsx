@@ -9,10 +9,10 @@ import {
   Badge,
   Button,
   Card,
-  Chip,
   ConsumeByChip,
   EmptyState,
   ErrorState,
+  JellyRadio,
   PhotoThumb,
   Screen,
   Skeleton,
@@ -356,6 +356,9 @@ function BulkRow({
   const { t, i18n } = useTranslation();
   const [priceCapped, setPriceCapped] = useState(false);
   const price = /^\d{1,8}$/.test(row.price) ? Number(row.price) : null;
+  const selectedPercent = CHIP_PERCENTS.find(
+    (percent) => price !== null && price === priceForDiscount(item.normal_price, percent),
+  );
   const consumeBy = cookedAt ? consumeByFrom(cookedAt, item.shelf_life_hours) : null;
   const recommendedPercent = CHIP_PERCENTS.find((percent) => percent === recommended);
   return (
@@ -407,24 +410,25 @@ function BulkRow({
             </View>
             <View style={styles.group}>
               <AppText variant="labelMd">{t('createListing.step3')}</AppText>
-              <View style={styles.discountChips}>
-                {CHIP_PERCENTS.map((percent) => {
+              <JellyRadio
+                label={t('createListing.step3')}
+                wrap
+                options={CHIP_PERCENTS.map((percent) => {
                   const chipPrice = priceForDiscount(item.normal_price, percent);
-                  return (
-                    <Chip
-                      key={percent}
-                      role="radio"
-                      label={t('createListing.chipPercent', { percent })}
-                      accessibilityLabel={t('createListing.chipA11y', {
-                        percent,
-                        price: formatRupiah(chipPrice),
-                      })}
-                      selected={price === chipPrice}
-                      onPress={() => onChange({ price: String(chipPrice) })}
-                    />
-                  );
+                  return {
+                    value: String(percent),
+                    label: t('createListing.chipPercent', { percent }),
+                    accessibilityLabel: t('createListing.chipA11y', {
+                      percent,
+                      price: formatRupiah(chipPrice),
+                    }),
+                  };
                 })}
-              </View>
+                value={selectedPercent === undefined ? null : String(selectedPercent)}
+                onChange={(next) =>
+                  onChange({ price: String(priceForDiscount(item.normal_price, Number(next))) })
+                }
+              />
               {recommendedPercent !== undefined ? (
                 <Badge
                   label={t('createListing.recommendedPercent', { percent: recommendedPercent })}
@@ -480,30 +484,29 @@ function BulkRow({
                   {consumeBy ? <ConsumeByChip iso={consumeBy.toISOString()} /> : null}
                 </View>
               </View>
-              <View style={styles.chips}>
-                {QUICK_DEADLINES.map(({ minutes, key }) => (
-                  <Chip
-                    key={minutes}
-                    role="radio"
-                    label={t(key)}
-                    selected={row.mode === minutes}
-                    onPress={() =>
-                      onChange({ mode: minutes, deadline: deadlineFromNow(minutes, currentTime()) })
-                    }
-                  />
-                ))}
-                <Chip
-                  role="radio"
-                  label={t('createListing.deadlineCustom')}
-                  selected={row.mode === 'custom'}
-                  onPress={() =>
+              <JellyRadio
+                label={t('createListing.step4')}
+                wrap
+                options={[
+                  ...QUICK_DEADLINES.map(({ minutes, key }) => ({
+                    value: String(minutes),
+                    label: t(key),
+                  })),
+                  { value: 'custom', label: t('createListing.deadlineCustom') },
+                ]}
+                value={row.mode === null ? null : String(row.mode)}
+                onChange={(next) => {
+                  if (next === 'custom') {
                     onChange({
                       mode: 'custom',
                       deadline: deadlineFromClock(row.clock, currentTime()),
-                    })
+                    });
+                    return;
                   }
-                />
-              </View>
+                  const minutes = Number(next);
+                  onChange({ mode: minutes, deadline: deadlineFromNow(minutes, currentTime()) });
+                }}
+              />
               {row.mode === 'custom' ? (
                 <TextField
                   label={t('createListing.clock')}
@@ -542,13 +545,6 @@ const useStyles = makeStyles((t) => ({
   card: { gap: t.spacing.lg },
   head: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
   group: { gap: t.spacing.sm },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
-  discountChips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'flex-start',
-    gap: t.spacing.sm,
-  },
   times: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.md },
   time: { flex: 1, minWidth: t.layout.gridCellMin / 2, gap: t.spacing.sm },
   dock: { gap: t.spacing.sm },
