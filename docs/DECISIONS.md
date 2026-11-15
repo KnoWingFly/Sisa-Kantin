@@ -1384,3 +1384,127 @@ Decisions
   savings amount without a surface.
 
 
+## Dampak: Kebun Kecil (2026-11-12)
+
+- **Direction B won the prototype round.** Three HTML comps lived in `design/impact-redesign/`
+  (A Buku Tabungan, B Kebun Kecil, C Papan Dampak); the owner picked B. The garden metaphor carries
+  growth without gamification: a sprout for the all-time total, seven stems for the week, a vine for
+  rescues and soil beds per canteen. No levels, badges, ranking, streaks or CO₂ (DESIGN.md ban);
+  green is used only for growth/success and the one blue accent stays the action.
+- **The weekly goal is a real stored preference, not a computed target.** `profiles.weekly_goal_portions`
+  defaults to 10 and is checked 3–21 by `set_my_weekly_goal`. The week is the current Mon–Sun
+  Jakarta calendar week, the same window the stem chart draws; Beranda keeps its independent
+  rolling "last 7 days" sparkline from `get_my_weekly_impact`. The comparison to last week is shown
+  only when there is a real basis (not on a double-zero week), so the page never invents progress.
+- **New RPCs are `security definer` with an explicit owner filter.** Unlike the older
+  invoker-based `get_my_impact`, the overview/week/by-canteen/recent RPCs each set
+  `student_id = auth.uid()` inside the definition, which keeps the aggregate scans predictable and
+  stops an accidental RLS-narrowed empty result from looking like "no impact". The campus summary is
+  aggregate-only (portions, students, canteens, 30-day portions) and exposes no student rows.
+  Execute is granted to `authenticated` only.
+- **Beranda keeps `get_my_impact` / `get_my_weekly_impact`; Pesanan does not.** Reusing them on
+  Beranda avoids extra calls on the busiest screen. The Pesanan Riwayat summary switches to the
+  true all-time `get_my_impact` instead of the locally capped 100-order history, so its portions and
+  rupiah no longer freeze once history grows. `historySummary` remains for local filters only.
+- **No Porsi/Rupiah toggle on the chart.** The prototype had one; the final page keeps portions as
+  the only chart unit (the goal is in portions) and shows weekly rupiah as a quiet metric in the
+  card foot, which avoids a control that changes nothing about the garden.
+- **The goal sheet is controlled by the screen.** `MyImpactScreen` owns `goalDraft`; `GoalSheet`
+  only renders and calls back. The first pass mirrored `goal` into local state with an effect,
+  which the React lint rules reject (cascading render) and which could overwrite a draft on a
+  background refetch. Opening the sheet resets the draft from the loaded goal.
+- **Motion is decorative and optional.** Sprout growth/sway, sequential stem growth, goal and
+  canteen bar fills, the vine draw and row FadeRise are transform/opacity only and collapse to
+  the final state with reduced motion. Nothing animates a number the user is reading.
+- **Empty state teaches, it does not fake data.** "Kebunmu belum ditanami" gives three real steps and
+  the two real actions (Cari penawaran / Lihat pesanan) plus the campus card; there is no greyed-out
+  chart or locked badge.
+
+## Student page header: phone sheet (2026-11-13)
+
+- **Phones get a sheet, not a banner.** The gradient band now closes with a rounded bottom edge
+  (`radius.sheet`), so it reads as a deliberate surface instead of a rectangle cut off by the first
+  card. Tablet and desktop keep the existing inset rounded card / plain heading row.
+- **One anchor per header.** The phone title is `metricLg` white on its own line; a page icon tile
+  would compete with a 20px title, so the tile is gone (and the `icon` prop with it). Header actions
+  sit in their own bar opposite the back button, or beside the title when there is no back button,
+  so an action never squeezes the title. This replaces `actionBelowOnPhone`.
+- **The subtitle is text, not a badge.** "Kebun kecilmu di UMN" is plain `onHeroMuted` body text; a
+  map-pin appears only when the line names a place (`subtitleIcon`, used by canteen detail). The
+  translucent pill made every subtitle look like a status chip.
+- **The first card tucks into the sheet.** On Dampak and Pesanan the gradient continues 24px behind
+  the top edge of the first real card instead of ending above it. The band gains that padding and
+  gives it back as an equal negative margin, so the card does not move; only the blue behind it
+  grows. The band's bottom radius is removed while tucked, leaving the card's top corners as the
+  seam. Loading, error, and bare empty-text states keep the rounded sheet, because text on blue
+  would read as part of the header. `HeroBand` owns the mechanic (`overlap`), and the screens gate
+  it by their first block; tablet and desktop ignore it. The other student pages keep the rounded
+  sheet until the owner reviews these two.
+- **The weekly stems lose their leaf tips.** They were decorative noise on top of the chart and
+  visually collided with the goal line; the rounded stem tips and the today color already carry the
+  reading. Leaf-related tokens and the pop animation were removed with them.
+
+## Akun control center (2026-11-14)
+
+- **One shared control center for all three roles.** Tablet and desktop show a 240px section
+  index beside one detail pane, capped at 1040; phones show the identity card and every section in
+  one list. The phone version is deliberately not an accordion: preferences stay visible and there
+  is no height animation or hidden setting. The admin screen keeps its "Pengaturan akun" heading
+  and reuses the same content, aligned to the heading edge.
+- **The index is role-aware.** Students get Simpanan and Bantuan; canteen and admin do not. The
+  shared account components live in `src/features/settings/` and never fetch data themselves
+  except the identity card (canteen name/location) and FavoritesRow.
+- **Phones drop the section title blocks.** On tablet and desktop the title block gives the detail
+  pane its context; in the phone list it repeated what the card already said and pushed the controls
+  apart. Phones render the same cards without the head, so the page is a short stack of controls
+  that can be scanned without scrolling. Flush and padded bodies each get their own inset without
+  the head, and the aria heading is omitted with it instead of leaving an empty one.
+- **Rename and sign-out use the same BottomSheet as the password flow.** Both slide up on phones
+  and become the centered dialog from 768px, instead of a separate Dialog on every size. The
+  rename sheet keeps the single primary "Simpan"; the sign-out sheet keeps an explicit "Batal"
+  beside the danger action.
+- **Inline pickers replace the language and theme sheets.** Language is the existing segmented
+  control with the same save/error behavior. Theme uses three real mini previews rendered through
+  `ThemeScope` (Sistem shows both halves), so the choice is visible before the tap; the selected
+  tile gets a primary ring and a spring check.
+- **Sign-out is a danger zone, not a row.** A surface card with a solid danger button opens a
+  confirmation sheet; a failed sign-out surfaces as a danger toast. The old instant row is gone.
+- **The display name is editable.** `updateDisplayName` uses the existing owner update grant on
+  `profiles.display_name` (no migration), then `refetchProfile()` updates the sidebar chip. The
+  field trims, caps at 80 characters and closes without a request when unchanged.
+- **Canteen identity uses real data.** The profile pane reads the canteen through the same
+  `canteenKeys.info` query as the canteen screens, so the name and location are shared cache, not
+  a second source of truth.
+- **Motion stays quiet.** Index selection fades (`SelectionFill`), the pane crossfades
+  (`FadeSwap`), sections enter with `FadeRise`, rows highlight instead of scaling, and every
+  animation collapses with reduced motion. No loops or new dependencies.
+- **The footer is real.** It reads the app version from `expo-constants` and the campus short name
+  from `src/config/campus.ts`.
+
+## Jelly radio chips (2026-11-15)
+
+- **One chip-style radio group everywhere.** `JellyRadio` (src/components/ui) carries the React
+  Bits JellyRadio motion: the chosen chip swells wide before tall, its neighbours are shoved aside
+  and shrink a little, and the surface/label crossfade. All chip radios use it — Beranda's Jenis
+  makanan, canteen category pickers, offer availability, discount and deadline chips, order
+  history filters and admin canteen filters — as does the ID/EN language choice.
+- **Rebuilt for React Native, not copied.** The published component depends on `motion/react` and
+  CSS/DOM, so the physics were reimplemented with Reanimated springs and theme tokens. The Jelly
+  motion values live in `src/theme/motion.ts`; colors stay in `src/theme`. Reduced motion jumps
+  straight to the final layout.
+- **The gaps never change.** The shove is solved from the measured widths instead of a fixed guess,
+  so after the chosen chip grows and its row-mates shrink, each gap still measures exactly the
+  group's rest gap. Chips on another wrap row keep their rest size, so their gaps cannot grow from
+  a shrink they never needed to make, and the `trailing` action follows the last chip so it can
+  neither drift nor be overlapped. An earlier uniform "nudge" opened uneven holes next to the
+  chosen chip; that is gone.
+- **Wrap-aware.** A wrapped group only shoves chips on the chosen chip's own flex row, computed
+  from measured chip widths, so a second row never slides sideways. A small vertical pad keeps the
+  swollen chip from being clipped inside horizontal scroll views.
+- **Scrollers give it room to grow.** A chip row inside a horizontal ScrollView is full-bleed
+  (`marginHorizontal: -gutter`) with `paddingHorizontal: gutter` on its content, so the first and
+  last chip swell *into* the padding. Without that, a selected edge chip is clipped flat by the
+  scroll frame — the row inside "Daftar menu" did exactly that before this change.
+- **Not every radio is a chip.** Segmented tabs (Aktif/Riwayat, menu/offers), the three theme
+  preview tiles and the offer menu-card picker keep their own controls; swallowing a whole card or
+  a tab pill into the jelly motion would fight their layout and meaning.

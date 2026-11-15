@@ -13,6 +13,58 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 
 **Next:** Phase 7 (waiting for the user to commit Phase 6 and say "continue"). Feature freeze is in effect.
 
+## Dampak: Kebun Kecil (2026-11-12)
+
+- [x] Direction B (Kebun Kecil) approved from the three prototypes in `design/impact-redesign/`.
+  Scope: the student Dampak page and its two entry points only.
+- [x] Backend `20261112000300_student_impact.sql`: `profiles.weekly_goal_portions` (default 10,
+  check 3–21), a partial index on picked-up orders, and six `security definer` RPCs that all filter
+  on `student_id = auth.uid()`: `get_my_impact_overview`, `get_my_week_impact` (Mon–Sun Jakarta),
+  `get_my_impact_by_canteen`, `get_my_recent_rescues(limit)`, `get_campus_impact_summary`
+  (aggregate only) and `set_my_weekly_goal`. Grants: authenticated only, no anon.
+- [x] pgTAP `013_student_impact.test.sql` (31 assertions): goal bounds, week start/end and
+  comparison, canteen ordering, recent limit, campus aggregate delta, and student isolation.
+- [x] UI: garden hero (sprout, all-time rupiah, three totals), seven stems with the goal
+  rail, recent-rescue vine, per-canteen soil beds, campus card, empty garden with real steps.
+  Responsive: 360px rail from 1180px, canteen + campus two-up on tablet. Skeleton, ErrorState,
+  pull-to-refresh, goal sheet with toast.
+- [x] Motion: sprout grows then sways, stems scaleY in sequence, goal rail and
+  canteen bars fill from the left, vine draws down, rows FadeRise; all instant with reduced motion.
+- [x] Entry points: Beranda hero links "Kebunmu" / "Your garden"; the Pesanan Riwayat summary now
+  reads all-time `get_my_impact` (independent of the 100-row history cap) and links "Lihat kebun".
+- [x] Tokens/i18n: impact garden layout and motion tokens; 71 `impact.*` keys in id and en, parity
+  kept; no raw colors or magic numbers.
+- [x] Docs: DESIGN.md §11-02/04/05, SPEC.md and DECISIONS.md.
+- [x] Verified: `npm run typecheck` PASS; `npm run lint` PASS on every changed file (repo-wide lint
+  still reports the two pre-existing unresolved UI-test imports); `npm run web:build` PASS;
+  `npm run test:backend` PASS (49 functions + 4 i18n parity + 39 integration); `npm run test:db`
+  PASS (12 files, 525 tests). The integration run first returned 503 because the edge runtime was
+  stopped; `supabase stop && supabase start` restored it.
+- [x] Hosted: `supabase db push --linked` applied `20261112000100`–`00300` to the linked project.
+  The web app's 404s on the new RPCs were the hosted database missing those migrations; anon now
+  gets 42501 (function exists, not granted) instead of 404.
+- [x] Follow-up 2026-11-13: removed the leaf tips from the weekly stems (with their tokens and pop
+  animation), and rebuilt the shared phone header as a rounded gradient sheet: a back/action bar
+  only when needed, a metric-lg title as the one anchor, and a plain muted subtitle. The page icon
+  tile and the subtitle pill are gone, so Pesanan no longer floats a receipt icon beside its title
+  and Dampak no longer wraps "Kebun kecilmu di UMN" in a map-pin chip. Canteen detail keeps the pin
+  only because its subtitle is a real location. The same header serves Dampak, Pesanan, Notifikasi,
+  Favorit, Akun and canteen detail; tablet and desktop are unchanged.
+- [x] Follow-up 2026-11-13 (header tuck, direction A): Dampak and Pesanan now pass `overlap="xl"`,
+  so the phone gradient continues 24px behind the first real card. `HeroBand` adds that padding and
+  gives it back as an equal negative margin, so the card does not move; the band drops its bottom
+  radius and the card's top corners own the seam. Dampak gates it on `overview.data`; Pesanan gates
+  it on tickets, the no-active card, or the Riwayat green summary, and its body loses the old
+  negative margin so the visible tuck is exactly 24px. Loading, error and bare empty states keep
+  the rounded sheet; tablet and desktop ignore the prop. Other student pages are unchanged.
+- [x] Re-verified after the tuck: `npm run typecheck` PASS; lint PASS on every changed file
+  (repo-wide lint still reports only the two pre-existing unresolved UI-test imports);
+  `npm run web:build` PASS; `npm run test:backend` PASS (49 functions + 4 i18n parity + 39
+  integration); `npm run test:db` PASS (12 files, 525 tests). The integration suite ran against the
+  local stack in one pass, no 503 this time.
+- [x] Not run on purpose (owner's rule): UI, component, e2e, screenshot and theme tests. The owner
+  reviews the screen manually.
+
 ## Pesanan: tiket + lini masa (2026-11-12)
 
 - [x] Active tab: tickets sorted by nearest pickup deadline; "Riwayat terakhir" always follows them
