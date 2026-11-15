@@ -237,14 +237,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "canteen_id": string | null,"created_at": string,"display_name": string,"id": string,"preferred_language": Database["public"]['Enums']["app_language"],"role": Database["public"]['Enums']["user_role"]
+                    "canteen_id": string | null,"created_at": string,"display_name": string,"id": string,"preferred_language": Database["public"]['Enums']["app_language"],"role": Database["public"]['Enums']["user_role"],"weekly_goal_portions": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "canteen_id"?: string | null,"created_at"?: string,"display_name": string,"id": string,"preferred_language"?: Database["public"]['Enums']["app_language"],"role"?: Database["public"]['Enums']["user_role"]
+                    "canteen_id"?: string | null,"created_at"?: string,"display_name": string,"id": string,"preferred_language"?: Database["public"]['Enums']["app_language"],"role"?: Database["public"]['Enums']["user_role"],"weekly_goal_portions"?: number
                   }
                   Update: {
-                    "canteen_id"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"preferred_language"?: Database["public"]['Enums']["app_language"],"role"?: Database["public"]['Enums']["user_role"]
+                    "canteen_id"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"preferred_language"?: Database["public"]['Enums']["app_language"],"role"?: Database["public"]['Enums']["user_role"],"weekly_goal_portions"?: number
                   }
                   Relationships: [
                     {
@@ -336,6 +336,11 @@ isOneToOne: false
               "canteen_id": string,"canteen_name": string,"has_account": boolean,"is_active": boolean,"last_activity_at": string,"last_sign_in_at": string,"picked_up_orders": number,"portions_saved": number,"rupiah_saved": number
             }[]
                            },
+"get_campus_impact_summary":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "canteens": number,"portions_30d": number,"portions_saved": number,"rupiah_saved": number,"students": number
+            }[]
+                           },
 "get_canteen_today_summary":
 { Args: Record<PropertyKey, never>; Returns: {
               "leftover": number,"listed_portions": number,"logged_items": number,"picked_up_portions": number,"produced": number,"reserved_portions": number
@@ -346,9 +351,29 @@ isOneToOne: false
               "picked_up_orders": number,"portions_saved": number,"rupiah_saved": number
             }[]
                            },
+"get_my_impact_by_canteen":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "canteen_id": string,"canteen_name": string,"last_pickup_at": string,"portions_saved": number,"rupiah_saved": number
+            }[]
+                           },
+"get_my_impact_overview":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "canteens_helped": number,"first_pickup_at": string,"picked_up_orders": number,"portions_saved": number,"rupiah_saved": number,"weekly_goal_portions": number
+            }[]
+                           },
 "get_my_orders":
 { Args: Record<PropertyKey, never>; Returns: {
               "canteen_active": boolean,"canteen_id": string,"canteen_location": string,"canteen_name": string,"category": string,"consume_by": string,"created_at": string,"id": string,"listing_id": string,"listing_status": Database["public"]['Enums']["listing_status"],"listing_title": string,"photo_path": string,"picked_up_at": string,"pickup_code": string,"pickup_deadline": string,"quantity": number,"quantity_available": number,"status": Database["public"]['Enums']["order_status"],"unit_discount_price": number,"unit_normal_price": number
+            }[]
+                           },
+"get_my_recent_rescues":
+{ Args: { "p_limit"?: number }; Returns: {
+              "canteen_id": string,"canteen_location": string,"canteen_name": string,"category": string,"listing_id": string,"listing_title": string,"order_id": string,"photo_path": string,"picked_up_at": string,"quantity": number,"rupiah_saved": number
+            }[]
+                           },
+"get_my_week_impact":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "day": string,"portions": number,"previous_week_portions": number,"rupiah_saved": number,"week_canteens": number,"week_end": string,"week_portions": number,"week_rupiah_saved": number,"week_start": string,"weekly_goal_portions": number
             }[]
                            },
 "get_my_weekly_impact":
@@ -384,6 +409,9 @@ isOneToOne: false
 { Args: { "p_category_id"?: string,"p_favorites_only"?: boolean,"p_limit"?: number,"p_offset"?: number,"p_q"?: string }; Returns: {
               "has_active_listing": boolean,"id": string,"is_simulated": boolean,"location": string,"matched_menus": (string)[],"name": string,"open_listing_count": number
             }[]
+                           },
+"set_my_weekly_goal":
+{ Args: { "p_portions": number }; Returns: number
                            },
 "student_canteen_menu":
 { Args: { "p_canteen_id": string,"p_category_id"?: string,"p_limit"?: number,"p_offset"?: number }; Returns: {
