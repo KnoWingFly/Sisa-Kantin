@@ -11,92 +11,119 @@ import { makeStyles, type Theme } from '@/theme';
 type StudentPageHeaderProps = PropsWithChildren<{
   title: string;
   subtitle?: string;
+  /** Icon set before the subtitle when the line names a place (e.g. a canteen location). */
+  subtitleIcon?: IconName;
   documentTitle?: string;
-  icon?: IconName;
   action?: ReactNode;
-  actionBelowOnPhone?: boolean;
   back?: boolean;
   width?: 'wide' | 'narrow';
   bottom?: keyof Theme['spacing'];
+  /**
+   * Phone only: extend the gradient behind the top of the first content card so the card owns
+   * the seam. Omit it when the page starts with bare text (loading, error, empty) and wants the
+   * rounded sheet edge instead.
+   */
+  overlap?: keyof Theme['spacing'];
 }>;
 
-/** Shared responsive gradient header for student pages. */
+/**
+ * Shared responsive page header for student pages.
+ *
+ * Phones get a compact gradient sheet: a back/action bar when needed, then the title as the one
+ * anchor with its subtitle as plain muted text. The sheet closes with a rounded bottom edge, or
+ * squares off when the first card is tucked into it. Tablet and desktop keep the calm page-heading
+ * row on the normal background.
+ */
 export function StudentPageHeader({
   title,
   subtitle,
+  subtitleIcon,
   documentTitle,
-  icon,
   action,
-  actionBelowOnPhone = false,
   back = false,
   width = 'wide',
   bottom = 'xl',
+  overlap,
   children,
 }: StudentPageHeaderProps) {
   const { t } = useTranslation();
   const styles = useStyles();
   const { breakpoint } = useBreakpoint();
-  const actionBelow = actionBelowOnPhone && breakpoint === 'phone';
   useDocumentTitle(documentTitle ?? title);
 
-  const headingRow = (
-    <View style={styles.row}>
-      {back ? (
-        <IconButton
-          icon="arrow-left"
-          tone={breakpoint === 'phone' ? 'hero' : 'neutral'}
-          accessibilityLabel={t('common.back')}
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/student'))}
-        />
-      ) : icon && breakpoint === 'phone' ? (
-        <View style={styles.iconTile}>
-          <Icon name={icon} size="lg" color="onHero" />
-        </View>
-      ) : null}
-      <View style={styles.text}>
-        <AppText
-          variant={breakpoint === 'phone' ? 'titleLg' : 'metricLg'}
-          color={breakpoint === 'phone' ? 'onHero' : 'text'}
-          role="heading"
-          aria-level={1}
-          numberOfLines={1}
-        >
-          {title}
-        </AppText>
-        {subtitle ? (
-          breakpoint === 'phone' ? (
-            <View style={styles.subtitlePill}>
-              <Icon name="map-pin" size="sm" color="onHeroMuted" />
-              <AppText variant="labelMd" color="onHeroMuted" numberOfLines={1}>
-                {subtitle}
-              </AppText>
-            </View>
-          ) : (
-            <AppText variant="body" color="textMuted" numberOfLines={1}>
-              {subtitle}
-            </AppText>
-          )
-        ) : null}
-      </View>
-      {action && !actionBelow ? <View style={styles.action}>{action}</View> : null}
-    </View>
-  );
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/student'));
 
-  if (breakpoint !== 'phone') {
+  if (breakpoint === 'phone') {
     return (
-      <View style={[styles.pageHeader, width === 'narrow' ? styles.narrowPageHeader : null]}>
-        {headingRow}
-        {children ? <View style={styles.headerContent}>{children}</View> : null}
-      </View>
+      <HeroBand bottom={bottom} overlap={overlap}>
+        {back ? (
+          <View style={styles.phoneBar}>
+            <IconButton
+              icon="arrow-left"
+              tone="hero"
+              accessibilityLabel={t('common.back')}
+              onPress={goBack}
+            />
+            {action ? <View style={styles.action}>{action}</View> : null}
+          </View>
+        ) : null}
+
+        <View style={styles.phoneTitleRow}>
+          <View style={styles.text}>
+            <AppText
+              variant="metricLg"
+              color="onHero"
+              role="heading"
+              aria-level={1}
+              numberOfLines={2}
+            >
+              {title}
+            </AppText>
+            {subtitle ? (
+              <View style={styles.subtitleRow}>
+                {subtitleIcon ? <Icon name={subtitleIcon} size="sm" color="onHeroMuted" /> : null}
+                <AppText
+                  variant="body"
+                  color="onHeroMuted"
+                  numberOfLines={2}
+                  style={styles.subtitleText}
+                >
+                  {subtitle}
+                </AppText>
+              </View>
+            ) : null}
+          </View>
+          {action && !back ? <View style={styles.action}>{action}</View> : null}
+        </View>
+
+        {children}
+      </HeroBand>
     );
   }
 
   return (
-    <HeroBand bottom={bottom}>
-      {headingRow}
-      {action && actionBelow ? <View style={styles.actionBelow}>{action}</View> : null}
-      {children}
-    </HeroBand>
+    <View style={[styles.pageHeader, width === 'narrow' ? styles.narrowPageHeader : null]}>
+      <View style={styles.row}>
+        {back ? (
+          <IconButton icon="arrow-left" accessibilityLabel={t('common.back')} onPress={goBack} />
+        ) : null}
+        <View style={styles.text}>
+          <AppText variant="metricLg" role="heading" aria-level={1} numberOfLines={1}>
+            {title}
+          </AppText>
+          {subtitle ? (
+            <View style={styles.subtitleRow}>
+              {subtitleIcon ? <Icon name={subtitleIcon} size="sm" color="textMuted" /> : null}
+              <AppText variant="body" color="textMuted" numberOfLines={1}>
+                {subtitle}
+              </AppText>
+            </View>
+          ) : null}
+        </View>
+        {action ? <View style={styles.action}>{action}</View> : null}
+      </View>
+      {children ? <View style={styles.headerContent}>{children}</View> : null}
+    </View>
   );
 }
 
@@ -115,25 +142,23 @@ const useStyles = makeStyles((t) => ({
   },
   narrowPageHeader: { maxWidth: t.layout.accountMaxWidth, alignSelf: 'center' },
   headerContent: { width: '100%', maxWidth: t.layout.columnWidth },
-  subtitlePill: {
+  phoneBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: t.spacing.xs,
-    marginTop: t.spacing.xs / 2,
-    paddingHorizontal: t.spacing.sm,
-    paddingVertical: t.spacing.xs,
-    borderRadius: t.radius.pill,
-    backgroundColor: t.colors.heroTile,
+    justifyContent: 'space-between',
+    gap: t.spacing.sm,
+    minHeight: t.layout.minTouchTarget,
   },
-  action: { flexShrink: 0 },
-  actionBelow: { alignSelf: 'flex-end' },
-  iconTile: {
-    width: t.layout.thumbSize,
-    height: t.layout.thumbSize,
-    borderRadius: t.radius.lg,
+  phoneTitleRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: t.colors.heroTile,
+    gap: t.spacing.sm,
   },
+  subtitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: t.spacing.xs,
+  },
+  subtitleText: { flexShrink: 1, minWidth: 0 },
+  action: { flexShrink: 0 },
 }));

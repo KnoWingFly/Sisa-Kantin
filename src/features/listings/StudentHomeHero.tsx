@@ -181,7 +181,7 @@ export function StudentHomeHero({
         >
           <View style={styles.impactLink}>
             <AppText variant="labelMd" color="onHero">
-              {t('nav.impact')}
+              {t('student.impactLink')}
             </AppText>
             <Icon name="arrow-up-right" size="xs" color="onHero" />
           </View>

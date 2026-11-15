@@ -103,7 +103,6 @@ export function NotificationsScreen() {
           back
           title={t('notifications.title')}
           action={headerAction}
-          actionBelowOnPhone
           width="narrow"
         />
       ) : (
