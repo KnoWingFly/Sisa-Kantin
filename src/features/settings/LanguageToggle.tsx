@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { JellyRadio } from '@/components/ui/JellyRadio';
 import { isAppLanguage, SUPPORTED_LANGUAGES, type AppLanguage } from '@/i18n';
 
 type LanguageToggleProps = {
@@ -8,11 +8,14 @@ type LanguageToggleProps = {
   disabled?: boolean;
   /** Show "ID" / "EN" (narrow places such as the sidebar). */
   short?: boolean;
-  /** 'hero' sits on the gradient auth header: translucent track, white selected pill. */
+  /** 'hero' sits on the gradient auth header: translucent chip, white chosen pill. */
   tone?: 'default' | 'hero';
 };
 
-/** Segmented control for id/en. Each option is a radio button for screen readers. */
+/**
+ * Jelly radio group for id/en. Each option is a radio button for screen readers; the visible text
+ * can shorten to ID / EN while the accessible name stays the full language name.
+ */
 export function LanguageToggle({
   onChange,
   disabled = false,
@@ -30,17 +33,17 @@ export function LanguageToggle({
     en: t('settings.languageEnShort'),
   };
   return (
-    <SegmentedControl
+    <JellyRadio
       label={t('settings.language')}
+      options={SUPPORTED_LANGUAGES.map((language) => ({
+        value: language,
+        label: short ? shortLabels[language] : labels[language],
+        accessibilityLabel: labels[language],
+        testID: `language-${language}`,
+      }))}
       value={current}
       onChange={onChange}
       disabled={disabled}
-      options={SUPPORTED_LANGUAGES.map((language) => ({
-        value: language,
-        label: labels[language],
-        shortLabel: short ? shortLabels[language] : undefined,
-        testID: `language-${language}`,
-      }))}
       tone={tone}
     />
   );

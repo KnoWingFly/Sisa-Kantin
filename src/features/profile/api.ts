@@ -19,6 +19,15 @@ export async function fetchProfile(userId: string): Promise<Profile> {
   return data;
 }
 
+/** Renames the signed-in account. The session provider refetches the profile afterwards. */
+export async function updateDisplayName(userId: string, displayName: string): Promise<void> {
+  const { error } = await supabase
+    .from('profiles')
+    .update({ display_name: displayName })
+    .eq('id', userId);
+  if (error) throw error;
+}
+
 export async function saveLanguagePreference(userId: string, language: AppLanguage): Promise<void> {
   const { error } = await supabase
     .from('profiles')
