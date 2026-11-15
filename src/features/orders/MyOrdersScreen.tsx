@@ -7,11 +7,11 @@ import { ScrollView, View } from 'react-native';
 import {
   AppText,
   Button,
-  Chip,
   EmptyState,
   ErrorState,
   FadeRise,
   Icon,
+  JellyRadio,
   PressableScale,
   ResponsiveGrid,
   Screen,
@@ -21,6 +21,7 @@ import {
   Toast,
 } from '@/components';
 import { StudentPageHeader } from '@/features/student/StudentPageHeader';
+import { fetchMyImpact, impactKeys, type MyImpact } from '@/features/impact/api';
 import { useNow } from '@/hooks/useNow';
 import { formatDate, formatRupiah } from '@/lib/format';
 import { rpcErrorText } from '@/lib/rpcErrors';
@@ -33,12 +34,10 @@ import {
   filterHistory,
   groupHistoryByDay,
   historyCounts,
-  historySummary,
   nextDeadlineMs,
   sortActive,
   sortHistory,
   type HistoryFilter,
-  type HistorySummary,
 } from './grouping';
 import { OrderCard, OrderHistoryRow } from './OrderCard';
 
@@ -72,6 +71,9 @@ export function MyOrdersScreen() {
     queryFn: fetchMyOrders,
     refetchInterval: 30_000,
   });
+  // The summary card is all-time, not the capped 100-order history: this RPC aggregates every
+  // picked-up order in the database for this student.
+  const impact = useQuery({ queryKey: impactKeys.mine, queryFn: fetchMyImpact });
 
   const { active, history } = splitOrders(orders.data ?? []);
   const activeOrders = sortActive(active);
@@ -79,7 +81,6 @@ export function MyOrdersScreen() {
   const counts = historyCounts(historyOrders);
   const visibleHistory = filterHistory(historyOrders, filter);
   const groups = groupHistoryByDay(visibleHistory);
-  const summary = historySummary(historyOrders);
   // Minute clock for the day headings (Hari ini / Kemarin) and the deadline timer.
   const nowMs = useNow(60_000);
 
@@ -123,7 +124,24 @@ export function MyOrdersScreen() {
       </View>
     ) : null;
 
-  const summaryCard = summary.portions > 0 ? <ImpactSummary summary={summary} rail={rail} /> : null;
+  const summaryCard = impact.data ? (
+    impact.data.picked_up_orders > 0 ? (
+      <ImpactSummary summary={impact.data} rail={rail} />
+    ) : null
+  ) : impact.isPending && historyOrders.length > 0 ? (
+    <ImpactSummary summary={undefined} rail={rail} />
+  ) : null;
+
+  const filterOptions = [
+    { value: 'all' as const, label: t('orders.filterAll', { count: counts.all }) },
+    ...HISTORY_FILTERS.map((status) => ({
+      value: status,
+      label: t('orders.filterStatus', {
+        status: t(`orders.historyStatus.${status}`),
+        count: counts[status],
+      }),
+    })),
+  ];
 
   const filterChips = (
     <ScrollView
@@ -131,26 +149,13 @@ export function MyOrdersScreen() {
       showsHorizontalScrollIndicator={false}
       style={styles.filterScroll}
       contentContainerStyle={styles.filterRow}
-      accessibilityLabel={t('orders.filterLabel')}
     >
-      <Chip
-        role="radio"
-        label={t('orders.filterAll', { count: counts.all })}
-        selected={filter === 'all'}
-        onPress={() => setFilter('all')}
+      <JellyRadio
+        label={t('orders.filterLabel')}
+        options={filterOptions}
+        value={filter}
+        onChange={setFilter}
       />
-      {HISTORY_FILTERS.map((status) => (
-        <Chip
-          key={status}
-          role="radio"
-          label={t('orders.filterStatus', {
-            status: t(`orders.historyStatus.${status}`),
-            count: counts[status],
-          })}
-          selected={filter === status}
-          onPress={() => setFilter(status)}
-        />
-      ))}
     </ScrollView>
   );
 
@@ -159,28 +164,13 @@ export function MyOrdersScreen() {
       <AppText variant="labelMd" role="heading" aria-level={2}>
         {t('orders.filterLabel')}
       </AppText>
-      <View
-        accessibilityRole="radiogroup"
-        aria-label={t('orders.filterLabel')}
-        style={styles.filterRows}
-      >
-        <FilterRow
-          label={t('orders.filterAll', { count: counts.all })}
-          selected={filter === 'all'}
-          onPress={() => setFilter('all')}
-        />
-        {HISTORY_FILTERS.map((status) => (
-          <FilterRow
-            key={status}
-            label={t('orders.filterStatus', {
-              status: t(`orders.historyStatus.${status}`),
-              count: counts[status],
-            })}
-            selected={filter === status}
-            onPress={() => setFilter(status)}
-          />
-        ))}
-      </View>
+      <JellyRadio
+        label={t('orders.filterLabel')}
+        wrap
+        options={filterOptions}
+        value={filter}
+        onChange={setFilter}
+      />
     </View>
   );
 
@@ -267,6 +257,16 @@ export function MyOrdersScreen() {
       </ResponsiveGrid>
     );
 
+  // A tuck only reads right when the first block is a real surface: tickets, the no-active card,
+  // or the green summary. Bare empty/loading/error text keeps the rounded sheet edge.
+  const firstBlockIsCard =
+    !orders.isPending &&
+    !orders.isError &&
+    (tab === 'active'
+      ? activeOrders.length > 0 || historyOrders.length > 0
+      : historyOrders.length > 0 && summaryCard != null);
+  const tucked = breakpoint === 'phone' && firstBlockIsCard;
+
   return (
     <Screen
       padded={false}
@@ -276,8 +276,8 @@ export function MyOrdersScreen() {
     >
       <StudentPageHeader
         title={t('orders.screenTitle')}
-        icon="receipt"
         bottom="xl"
+        overlap={tucked ? 'xl' : undefined}
         action={
           active.length > 0 ? (
             <StatusChip tone="primary" label={t('orders.pendingChip', { count: active.length })} />
@@ -303,7 +303,13 @@ export function MyOrdersScreen() {
           ]}
         />
       </StudentPageHeader>
-      <View style={[styles.body, breakpoint !== 'phone' ? styles.bodyWide : null]}>
+      <View
+        style={[
+          styles.body,
+          breakpoint !== 'phone' ? styles.bodyWide : null,
+          tucked ? styles.bodyTucked : null,
+        ]}
+      >
         {toast ? <Toast message={toast} tone="success" onHide={() => setToast(null)} /> : null}
         {orders.isPending ? (
           <View style={[styles.list, rail ? styles.listWide : null]} aria-hidden>
@@ -392,7 +398,13 @@ export function MyOrdersScreen() {
 }
 
 /** Green impact card: horizontal on phones, a stacked card in the desktop rail. */
-function ImpactSummary({ summary, rail = false }: { summary: HistorySummary; rail?: boolean }) {
+function ImpactSummary({
+  summary,
+  rail = false,
+}: {
+  summary: MyImpact | undefined;
+  rail?: boolean;
+}) {
   const styles = useStyles();
   const { t } = useTranslation();
   const link = (
@@ -408,6 +420,21 @@ function ImpactSummary({ summary, rail = false }: { summary: HistorySummary; rai
       <Icon name="chevron-right" size="sm" color="primaryText" />
     </PressableScale>
   );
+  const numbers = summary ? (
+    <>
+      <AppText variant="titleMd">
+        {t('orders.summaryPortions', { count: summary.portions_saved })}
+      </AppText>
+      <AppText variant="labelSm" color="textMuted">
+        {t('orders.summarySaved', { amount: formatRupiah(summary.rupiah_saved) })}
+      </AppText>
+    </>
+  ) : (
+    <View style={styles.summaryLoading} aria-hidden>
+      <Skeleton width="70%" height={20} />
+      <Skeleton width="50%" height={14} />
+    </View>
+  );
   if (rail) {
     return (
       <View style={[styles.summary, styles.summaryRail]}>
@@ -419,12 +446,7 @@ function ImpactSummary({ summary, rail = false }: { summary: HistorySummary; rai
             {t('orders.summaryLabel')}
           </AppText>
         </View>
-        <AppText variant="titleMd">
-          {t('orders.summaryPortions', { count: summary.portions })}
-        </AppText>
-        <AppText variant="labelSm" color="textMuted">
-          {t('orders.summarySaved', { amount: formatRupiah(summary.saved) })}
-        </AppText>
+        {numbers}
         {link}
       </View>
     );
@@ -438,44 +460,10 @@ function ImpactSummary({ summary, rail = false }: { summary: HistorySummary; rai
         <AppText variant="labelSm" color="textMuted">
           {t('orders.summaryLabel')}
         </AppText>
-        <AppText variant="titleMd">
-          {t('orders.summaryPortions', { count: summary.portions })}
-        </AppText>
-        <AppText variant="labelSm" color="textMuted">
-          {t('orders.summarySaved', { amount: formatRupiah(summary.saved) })}
-        </AppText>
+        {numbers}
       </View>
       {link}
     </View>
-  );
-}
-
-/** Vertical radio row in the desktop filter card; the count is part of the label. */
-function FilterRow({
-  label,
-  selected,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  const styles = useStyles();
-  return (
-    <PressableScale
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={styles.filterRowItem}
-    >
-      <AppText variant="bodyMedium" style={styles.flex} numberOfLines={1}>
-        {label}
-      </AppText>
-      <View style={[styles.radio, selected ? styles.radioOn : null]}>
-        {selected ? <View style={styles.radioDot} /> : null}
-      </View>
-    </PressableScale>
   );
 }
 
@@ -488,6 +476,8 @@ const useStyles = makeStyles((t) => ({
     gap: t.spacing.xl,
   },
   bodyWide: { marginTop: 0 },
+  /** The tucked card starts at the band's flow edge, so the 24px tuck is all visible blue. */
+  bodyTucked: { marginTop: 0, paddingTop: 0 },
   list: { gap: t.spacing.lg },
   listWide: { flexDirection: 'row', alignItems: 'flex-start' },
   main: { flex: 1, minWidth: 0, gap: t.spacing.xl },
@@ -543,32 +533,6 @@ const useStyles = makeStyles((t) => ({
     backgroundColor: t.colors.surface,
     ...t.elevation,
   },
-  filterRows: { gap: t.spacing.sm },
-  filterRowItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: t.spacing.md,
-    minHeight: t.layout.minTouchTarget + t.spacing.sm,
-    paddingHorizontal: t.layout.cardPadding,
-    borderRadius: t.radius.button,
-    backgroundColor: t.colors.surfaceAlt,
-  },
-  radio: {
-    width: t.spacing.xl,
-    height: t.spacing.xl,
-    borderRadius: t.radius.pill,
-    borderWidth: t.layout.fieldBorder,
-    borderColor: t.colors.borderInput,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  radioOn: { borderColor: t.colors.primaryBright },
-  radioDot: {
-    width: t.spacing.md,
-    height: t.spacing.md,
-    borderRadius: t.radius.pill,
-    backgroundColor: t.colors.primaryBright,
-  },
   summary: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -578,6 +542,7 @@ const useStyles = makeStyles((t) => ({
     backgroundColor: t.colors.successSoft,
   },
   summaryRail: { flexDirection: 'column', alignItems: 'stretch' },
+  summaryLoading: { gap: t.spacing.sm, flex: 1, minWidth: 0 },
   summaryHead: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
   summaryIcon: {
     width: t.layout.quickActionIcon,
