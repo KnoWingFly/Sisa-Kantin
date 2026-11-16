@@ -156,12 +156,14 @@ export function OrderTicket({ order, onCancelled }: OrderCardProps) {
               variant="secondary"
               onPress={() => setConfirming(false)}
               disabled={cancel.isPending}
+              block
             />
             <Button
               label={t('orders.cancelYes')}
               variant="danger"
               onPress={() => cancel.mutate()}
               loading={cancel.isPending}
+              block
             />
           </>
         }

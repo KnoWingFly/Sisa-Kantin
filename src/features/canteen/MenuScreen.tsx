@@ -215,12 +215,14 @@ export function MenuScreen() {
               variant="secondary"
               onPress={() => setDeleting(null)}
               disabled={remove.isPending}
+              block
             />
             <Button
               label={t('menu.deleteConfirm')}
               variant="danger"
               onPress={() => deleting && remove.mutate(deleting.id)}
               loading={remove.isPending}
+              block
               testID="menu-delete-confirm"
             />
           </>

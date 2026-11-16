@@ -103,12 +103,13 @@ function ToggleActiveBody({ visible, canteen, onClose, onDone }: ToggleActiveDia
       onClose={onClose}
       dismissable={!toggle.isPending}
       footer={
-        <View style={styles.footer}>
+        <>
           <Button
             label={t('common.cancel')}
             variant="secondary"
             onPress={onClose}
             disabled={toggle.isPending}
+            block
           />
           <Button
             label={
@@ -120,8 +121,9 @@ function ToggleActiveBody({ visible, canteen, onClose, onDone }: ToggleActiveDia
             variant={deactivating ? 'danger' : 'primary'}
             onPress={() => void confirm()}
             loading={toggle.isPending}
+            block
           />
-        </View>
+        </>
       }
     >
       <View style={styles.body}>
@@ -158,7 +160,6 @@ function ToggleActiveBody({ visible, canteen, onClose, onDone }: ToggleActiveDia
 const useStyles = makeStyles((t) => ({
   flex: { flex: 1, minWidth: 0 },
   body: { gap: t.spacing.sm },
-  footer: { flexDirection: 'row', justifyContent: 'flex-end', gap: t.spacing.md },
   item: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -218,37 +218,50 @@ export function ReservePanel({
         onClose={() => setConfirmOpen(false)}
         dismissable={!mutation.isPending}
         footer={
-          <View style={styles.dialogFooter}>
+          <>
             <Button
               variant="ghost"
               label={t('common.cancel')}
               onPress={() => setConfirmOpen(false)}
               disabled={mutation.isPending}
+              block
             />
             <Button
               label={t('reserve.confirm')}
               onPress={confirmReserve}
               loading={mutation.isPending}
+              block
               testID="reserve-confirm"
             />
-          </View>
+          </>
         }
         testID="reserve-confirm-dialog"
       >
-        {title ? <AppText variant="titleMd">{title}</AppText> : null}
-        <View style={styles.confirmRows}>
-          <ConfirmRow
-            label={t('reserve.quantity')}
-            value={t('reserve.quantityValue', { count: effectiveQuantity })}
-          />
-          <ConfirmRow label={t('listings.totalBill')} value={formatRupiah(total)} />
-          {pickupPlace ? (
-            <ConfirmRow label={t('listings.locationLabel')} value={pickupPlace} />
+        <View style={styles.receipt}>
+          {title ? (
+            <AppText variant="titleMd" numberOfLines={2}>
+              {title}
+            </AppText>
           ) : null}
-          {pickupLabel ? (
-            <ConfirmRow label={t('listings.pickupLabel')} value={pickupLabel} />
-          ) : null}
-          <ConfirmRow label={t('listings.paymentLabel')} value={t('listings.paymentValue')} />
+          <View style={styles.receiptRows}>
+            <ConfirmRow
+              label={t('reserve.quantity')}
+              value={t('reserve.quantityValue', { count: effectiveQuantity })}
+            />
+            {pickupPlace ? (
+              <ConfirmRow label={t('listings.locationLabel')} value={pickupPlace} />
+            ) : null}
+            {pickupLabel ? (
+              <ConfirmRow label={t('listings.pickupLabel')} value={pickupLabel} />
+            ) : null}
+            <ConfirmRow label={t('listings.paymentLabel')} value={t('listings.paymentValue')} />
+          </View>
+          <View style={styles.receiptTotal}>
+            <AppText variant="labelSm" color="textMuted">
+              {t('listings.totalBill')}
+            </AppText>
+            <AppText variant="titleLg">{formatRupiah(total)}</AppText>
+          </View>
         </View>
       </Dialog>
     </View>
@@ -259,10 +272,12 @@ function ConfirmRow({ label, value }: { label: string; value: string }) {
   const styles = useStyles();
   return (
     <View style={styles.confirmRow}>
-      <AppText variant="labelSm" color="textMuted">
+      <AppText variant="labelSm" color="textMuted" style={styles.confirmLabel}>
         {label}
       </AppText>
-      <AppText variant="bodyMedium">{value}</AppText>
+      <AppText variant="labelMd" style={styles.confirmValue}>
+        {value}
+      </AppText>
     </View>
   );
 }
@@ -281,7 +296,20 @@ const useStyles = makeStyles((t) => ({
   success: { gap: t.spacing.md },
   successHead: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   deadline: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.xs },
-  confirmRows: { gap: t.spacing.md },
-  confirmRow: { gap: t.spacing.xs / 2 },
-  dialogFooter: { flexDirection: 'row', justifyContent: 'flex-end', gap: t.spacing.sm },
+  // Confirmation summary: a calm receipt, label left and value right, so the whole order fits one
+  // phone sheet without scrolling.
+  receipt: { gap: t.spacing.md },
+  receiptRows: { gap: t.spacing.sm },
+  confirmRow: { flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing.md },
+  confirmLabel: { maxWidth: '46%', flexShrink: 0 },
+  confirmValue: { flex: 1, minWidth: 0, textAlign: 'right' },
+  receiptTotal: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: t.spacing.md,
+    paddingTop: t.spacing.md,
+    borderTopWidth: t.layout.hairline,
+    borderTopColor: t.colors.border,
+  },
 }));

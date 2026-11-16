@@ -245,6 +245,7 @@ export function OffersScreen() {
               variant="secondary"
               onPress={() => setRemoving(null)}
               disabled={remove.isPending}
+              block
             />
             <Button
               label={
@@ -255,6 +256,7 @@ export function OffersScreen() {
               variant="danger"
               onPress={() => removing && remove.mutate(removing.id)}
               loading={remove.isPending}
+              block
               testID="offers-remove-confirm"
             />
           </>
