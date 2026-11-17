@@ -1508,3 +1508,35 @@ Decisions
 - **Not every radio is a chip.** Segmented tabs (Aktif/Riwayat, menu/offers), the three theme
   preview tiles and the offer menu-card picker keep their own controls; swallowing a whole card or
   a tab pill into the jelly motion would fight their layout and meaning.
+
+## Canteen Beranda: Papan Siaga (2026-11-17)
+
+- **Direction A is the target.** Papan Siaga puts one live board at the top because the staff's
+  first question at the counter is "what still has to leave the tray?". The workbench (B) and
+  queue-first (C) boards stay in `design/canteen-home-redesign/` as references; the app builds A.
+- **Orders and portions never share a number.** The headline counts waiting **orders**; the three
+  figures under the rail name their unit in the label and the value ("9 porsi", "14 pesanan").
+  The previous screen labelled a portion total as "Pesanan masuk hari ini", which read as orders.
+- **"Today" is the Asia/Jakarta calendar day, always.** Orders created today, pickups whose
+  `picked_up_at` is today, deadlines that fall today and cancellations of orders created today.
+  The client derives it in `homeData.ts` (no new RPC), so the queue and summary agree with the
+  `get_canteen_today_summary` totals without a second backend surface.
+- **Done is a state reached today, not the last 100 orders.** Picked up, expired, or cancelled
+  today lands in "Selesai"; an old order stays out even if it is still in the query window.
+  Waiting is every order still reserved (effective status), sorted by nearest deadline.
+- **The rail compares handled with waiting, not all time.** Handled = orders finished today;
+  waiting = orders open now. The two-tone bar uses success and primaryBright with whole-percent
+  widths (minimum 1% for a non-empty side), and the legend plus the progressbar label carry the
+  same counts for screen readers. It is not a lifetime progress figure.
+- **Urgency is explicit.** Inside 30 minutes the nearest-pickup line, the row line, the icon and
+  the 3px left edge turn urgency; the text still says the remaining time, so colour is never the
+  only signal. The threshold lives in `homeData.ts` (`URGENT_MINUTES`).
+- **Active offers reuse the existing filter.** `canteen_list_listings('active')` already returns
+  the live rows with stock, price and deadline; the panel shows four and links to Penawaran. The
+  realtime hook already invalidates `['canteen']`, so new stock lands without a new subscription.
+- **The rail appears at 1180px, not at the 1024px sidebar.** Below 1180 the offers and summary
+  stack under the queue so the phone never hides the queue below a long rail. Quick actions keep
+  the shared QuickAction but wrap 2x2 on phones so "Buat penawaran" and "Prediksi besok" never
+  truncate; from tablet they sit in one row.
+- **The live dot is static.** One solid dot next to "Aktif" and "Papan siaga" — no pulse or halo,
+  so nothing moves beside the reading text. The labels themselves carry the meaning.

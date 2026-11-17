@@ -13,6 +13,42 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 
 **Next:** Phase 7 (waiting for the user to commit Phase 6 and say "continue"). Feature freeze is in effect.
 
+## Canteen Beranda: Papan Siaga (2026-11-17)
+
+- [x] Direction A "Papan Siaga" approved from the three boards in `design/canteen-home-redesign/`.
+  Scope: the canteen staff Beranda only; the student Beranda and its offer grid are untouched.
+- [x] Data: `CanteenOrder.listings.photo_path` and the order query now select the listing photo.
+  `src/features/canteen/home/homeData.ts` scopes "today" to the Asia/Jakarta calendar day and splits
+  the last 100 orders into waiting (nearest deadline first), done today (picked up today, expired
+  with today's deadline, cancelled if created today; newest first) and orders created today. It also
+  totals waiting portions and exposes `minutesUntil` with a 30-minute urgency threshold.
+- [x] Live board (the screen's ONE FloatingSummaryCard): live dot + "Papan siaga" kicker, waiting
+  **orders** as the metric-xl headline, the nearest pickup line (urgency inside 30 minutes), a
+  two-tone handled/waiting rail with legend and a progressbar label, then three figures that name
+  their unit: portions waiting, orders handled today, orders today. Skeletons while the query runs,
+  and a compact "could not load" line instead of false zeros when it fails.
+- [x] Queue: "Menunggu (n)" / "Selesai (n)" segmented control, deadline-sorted rows with photo,
+  status chip, "n porsi · Rp total", pickup line and countdown, and a 3px urgency edge; FadeSwap on
+  tab change, FadeRise rows, composed empty states, skeletons and ErrorState with retry.
+- [x] Quick actions stay the shared QuickAction (2x2 on phones so no label truncates, four across
+  from tablet). Active offers reuse `canteen_list_listings('active')` (up to four rows, count,
+  "Lihat semua"); today's summary keeps its four real totals and production note.
+- [x] Layout: main column (board, actions, queue) plus a 360px rail (offers, summary) from 1180px;
+  below that the rail stacks under the queue, so the phone order is header → board → actions →
+  queue → offers → summary. Header is the inset radius-24 gradient card at every width.
+- [x] Tokens/i18n: `canteenRailWidth`, `canteenRailBreakpoint`, `canteenLiveDot`,
+  `canteenLiveDotBox`, `canteenUrgentEdge`; new
+  `canteen.live`, `canteen.queue`, `canteen.offersPanel` and `canteen.today` keys in id and en,
+  plural parity kept.
+- [x] Docs: DESIGN.md §11-07 and the §8 responsive notes; `design/canteen-home-redesign/`
+  (`direction-approved.md`, `README.md`, boards, shots); DECISIONS.md and this entry.
+- [x] Verified: `npx tsc --noEmit` PASS; `npm run lint` reports only the two pre-existing unresolved
+  UI-test imports; `prettier --check` PASS on every changed file; i18n parity PASS (4 tests);
+  `npm run web:build` PASS; `npm run test:backend` PASS; `supabase test db` PASS.
+- [x] Not run on purpose (owner's rule): UI, component, e2e, screenshot and theme tests. The owner
+  reviews the screen manually. The `app.json` edit and added `eas.json` were left untouched and
+  nothing was committed.
+
 ## Dampak: Kebun Kecil (2026-11-12)
 
 - [x] Direction B (Kebun Kecil) approved from the three prototypes in `design/impact-redesign/`.
