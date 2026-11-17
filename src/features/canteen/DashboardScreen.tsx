@@ -1,56 +1,52 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import {
-  AppText,
-  Avatar,
-  Card,
-  EmptyState,
-  ErrorState,
-  FadeRise,
-  FloatingSummaryCard,
-  Icon,
-  CountUp,
-  MetricRow,
-  QuickAction,
-  Screen,
-  ScreenHeader,
-  SegmentedControl,
-  Skeleton,
-  StatusChip,
-} from '@/components';
+import { AppText, Icon, type IconName, QuickAction, Screen, ScreenHeader } from '@/components';
 import { useSession } from '@/features/auth/SessionProvider';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { useNow } from '@/hooks/useNow';
 import { useBreakpoint } from '@/lib/useBreakpoint';
-import { formatCount, formatDate, formatRupiah } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import { rpcErrorText } from '@/lib/rpcErrors';
-import { makeStyles } from '@/theme';
+import { layout, makeStyles } from '@/theme';
 
 import {
   canteenKeys,
   fetchCanteen,
+  fetchCanteenListings,
   fetchCanteenOrders,
   fetchTodaySummary,
   todayJakarta,
-  type CanteenOrder,
 } from './api';
-import { effectiveStatus, isWaiting, STATUS_TONE, timeAgo } from './orderView';
+import { ActiveOffersPanel } from './home/ActiveOffersPanel';
+import { LiveBoardCard } from './home/LiveBoardCard';
+import { LiveDot } from './home/LiveDot';
+import { OrderQueue } from './home/OrderQueue';
+import { splitQueues } from './home/homeData';
+import { TodaySummaryPanel } from './home/TodaySummaryPanel';
 import { useCanteenRealtime } from './useCanteenRealtime';
 
-type OrderTab = 'active' | 'done';
+type QuickActionItem = {
+  label: string;
+  icon: IconName;
+  onPress: () => void;
+  testID: string;
+};
 
-/** Canteen Beranda (DESIGN.md section 11, screen 07). */
+/**
+ * Canteen Beranda (DESIGN.md section 11, screen 07): a live board that answers "what needs a hand
+ * right now" first, then the queue, live offers and today's totals.
+ */
 export function DashboardScreen() {
   const styles = useStyles();
   const { t, i18n } = useTranslation();
   const canteenId = useSession().profile?.canteen_id ?? null;
   const nowMs = useNow(30_000);
-  const desktop = useBreakpoint().breakpoint === 'desktop';
-  const [tab, setTab] = useState<OrderTab>('active');
+  const { width, wide } = useBreakpoint();
+  const rail = width >= layout.canteenRailBreakpoint;
   useCanteenRealtime(canteenId);
 
   const canteen = useQuery({
@@ -70,26 +66,46 @@ export function DashboardScreen() {
     // Pickups don't change stock, so poll as well as listening to listing changes.
     refetchInterval: 30_000,
   });
+  const listings = useQuery({
+    queryKey: canteenKeys.listings('active'),
+    queryFn: () => fetchCanteenListings('active'),
+    enabled: canteenId !== null,
+    refetchInterval: 30_000,
+  });
 
   const retry = () => {
     void canteen.refetch();
     void summary.refetch();
     void orders.refetch();
+    void listings.refetch();
   };
-  const count = (value: number | undefined) => formatCount(value ?? 0, i18n.language);
 
-  const all = orders.data ?? [];
-  const waiting = all.filter((o) => isWaiting(o, nowMs));
-  const pickedUp = all.filter((o) => o.status === 'picked_up');
-  const shown = tab === 'active' ? waiting : all.filter((o) => !isWaiting(o, nowMs));
-  const ordersToday =
-    (summary.data?.reserved_portions ?? 0) + (summary.data?.picked_up_portions ?? 0);
+  const queues = useMemo(() => splitQueues(orders.data ?? [], nowMs), [orders.data, nowMs]);
+
+  const offersPanel = (
+    <ActiveOffersPanel
+      listings={listings.data}
+      pending={listings.isPending}
+      error={listings.isError}
+      errorMessage={listings.isError ? rpcErrorText(t, listings.error) : undefined}
+      onRetry={retry}
+    />
+  );
+  const summaryPanel = (
+    <TodaySummaryPanel
+      summary={summary.data}
+      pending={summary.isPending}
+      error={summary.isError}
+      errorMessage={summary.isError ? rpcErrorText(t, summary.error) : undefined}
+      onRetry={retry}
+    />
+  );
 
   return (
     <Screen
       padded={false}
       safeTop={false}
-      refreshing={summary.isRefetching}
+      refreshing={summary.isRefetching || orders.isRefetching || listings.isRefetching}
       onRefresh={retry}
       testID="canteen-dashboard"
     >
@@ -97,271 +113,152 @@ export function DashboardScreen() {
         variant="card"
         eyebrow={formatDate(todayJakarta(nowMs), i18n.language)}
         title={canteen.data?.name ?? t('nav.home')}
-        action={
-          <View style={styles.headerActions}>
-            <StatusChip label={t('canteen.status.active')} tone="success" icon="circle-check" />
-            <NotificationBell tone="hero" />
-          </View>
-        }
+        action={<NotificationBell tone="hero" />}
       >
-        {canteen.data?.location ? (
-          <View style={styles.location}>
-            <Icon name="store" size="md" color="onHeroMuted" />
-            <AppText variant="body" color="onHeroMuted" numberOfLines={1} style={styles.rowText}>
-              {canteen.data.location}
-            </AppText>
-          </View>
-        ) : null}
-      </ScreenHeader>
-      <View style={[styles.body, desktop ? styles.bodyWide : null]}>
-        <View style={[styles.col, desktop ? styles.colMain : null]}>
-          <FloatingSummaryCard testID="canteen-orders-today">
-            <View style={styles.summaryTop}>
-              <View style={styles.rowText}>
-                <AppText variant="labelMd" color="textMuted">
-                  {t('canteen.ordersToday')}
-                </AppText>
-                {summary.isPending || orders.isPending ? (
-                  <Skeleton height={40} width="40%" />
-                ) : (
-                  <CountUp
-                    value={ordersToday}
-                    format={count}
-                    variant="metricXl"
-                    color="primaryText"
-                  />
-                )}
-              </View>
-              <View style={styles.summaryIcon}>
-                <Icon name="receipt-text" size="xl" color="primaryText" />
-              </View>
+        <View style={styles.headerMeta}>
+          {canteen.data?.location ? (
+            <View style={styles.location}>
+              <Icon name="store" size="sm" color="onHeroMuted" />
+              <AppText
+                variant="body"
+                color="onHeroMuted"
+                numberOfLines={1}
+                style={styles.locationText}
+              >
+                {canteen.data.location}
+              </AppText>
             </View>
-            {summary.isPending || orders.isPending ? null : (
-              <>
-                <View style={styles.progress} aria-hidden>
-                  <View style={[styles.progressDone, { flex: pickedUp.length }]} />
-                  <View style={[styles.progressWaiting, { flex: waiting.length }]} />
-                </View>
-                <View
-                  style={styles.legend}
-                  accessible
-                  accessibilityLabel={t('canteen.progressA11y', {
-                    done: pickedUp.length,
-                    waiting: waiting.length,
-                  })}
-                >
-                  <View style={styles.legendItem}>
-                    <View style={[styles.dot, styles.dotDone]} />
-                    <AppText variant="captionXs" color="success">
-                      {t('canteen.progressDone', { count: pickedUp.length })}
-                    </AppText>
-                  </View>
-                  <View style={styles.legendItem}>
-                    <View style={[styles.dot, styles.dotWaiting]} />
-                    <AppText variant="captionXs" color="primaryText">
-                      {t('canteen.progressWaiting', { count: waiting.length })}
-                    </AppText>
-                  </View>
-                </View>
-              </>
-            )}
-          </FloatingSummaryCard>
-
-          <View style={styles.actions}>
-            <QuickAction
-              label={t('canteen.quick.createListing')}
-              icon="store"
-              onPress={() => router.push('/canteen/listing/new')}
-              testID="quick-create-listing"
-            />
-            <QuickAction
-              label={t('canteen.quick.log')}
-              icon="clipboard-list"
-              onPress={() => router.push('/canteen/log')}
-              testID="quick-log"
-            />
-            <QuickAction
-              label={t('canteen.quick.predictions')}
-              icon="sparkles"
-              onPress={() => router.push('/canteen/predictions')}
-              testID="quick-predictions"
-            />
-            <QuickAction
-              label={t('canteen.quick.menu')}
-              icon="utensils"
-              onPress={() => router.push('/canteen/menu')}
-              testID="quick-menu"
-            />
-          </View>
-
-          <AppText variant="titleMd" role="heading" aria-level={2}>
-            {t('canteen.summaryTitle')}
-          </AppText>
-          {summary.isError ? (
-            <ErrorState message={rpcErrorText(t, summary.error)} onRetry={retry} />
-          ) : summary.isPending ? (
-            <Skeleton height={96} radius="md" />
           ) : (
-            <MetricRow
-              testID="canteen-summary"
-              metrics={[
-                {
-                  label: t('canteen.summary.logged'),
-                  value: count(summary.data?.logged_items),
-                  countUp: { value: summary.data?.logged_items ?? 0, format: count },
-                  caption: t('canteen.summary.unitMenu'),
-                },
-                {
-                  label: t('canteen.summary.listed'),
-                  value: count(summary.data?.listed_portions),
-                  countUp: { value: summary.data?.listed_portions ?? 0, format: count },
-                  caption: t('canteen.summary.unitPortion'),
-                  tone: 'primary',
-                },
-                {
-                  label: t('canteen.summary.reserved'),
-                  value: count(summary.data?.reserved_portions),
-                  countUp: { value: summary.data?.reserved_portions ?? 0, format: count },
-                  caption: t('canteen.summary.unitPortion'),
-                  tone: 'urgency',
-                },
-                {
-                  label: t('canteen.summary.pickedUp'),
-                  value: count(summary.data?.picked_up_portions),
-                  countUp: { value: summary.data?.picked_up_portions ?? 0, format: count },
-                  caption: t('canteen.summary.unitPortion'),
-                  tone: 'success',
-                },
-              ]}
-            />
+            <View style={styles.locationFlex} />
           )}
+          <LivePill />
         </View>
-        <View style={[styles.col, desktop ? styles.colSide : null]}>
-          <View style={styles.sectionRow}>
-            <AppText variant="titleMd" role="heading" aria-level={2} style={styles.rowText}>
-              {t('canteen.incomingTitle')}
-            </AppText>
-            <View style={styles.segment}>
-              <SegmentedControl<OrderTab>
-                label={t('canteen.tabs.label')}
-                value={tab}
-                onChange={setTab}
-                options={[
-                  { value: 'active', label: t('canteen.tabs.active') },
-                  { value: 'done', label: t('canteen.tabs.done') },
-                ]}
-              />
-            </View>
-          </View>
-          {orders.isError ? (
-            <ErrorState message={rpcErrorText(t, orders.error)} onRetry={retry} />
-          ) : orders.isPending ? (
-            <View style={styles.list} aria-hidden>
-              <Skeleton height={64} radius="md" />
-              <Skeleton height={64} radius="md" />
-            </View>
-          ) : shown.length === 0 ? (
-            <EmptyState
-              icon="inbox"
-              title={tab === 'active' ? t('canteen.incomingEmpty') : t('canteen.incomingEmptyDone')}
-              message={t('canteen.incomingEmptyMessage')}
-              action={
-                tab === 'active'
-                  ? {
-                      label: t('canteen.emptyAction'),
-                      onPress: () => router.push('/canteen/listing/new'),
-                    }
-                  : undefined
-              }
-            />
-          ) : (
-            <View style={styles.list} testID="incoming-orders">
-              {shown.map((order, index) => (
-                <FadeRise key={order.id} index={index}>
-                  <OrderRow order={order} nowMs={nowMs} />
-                </FadeRise>
-              ))}
-            </View>
-          )}
+      </ScreenHeader>
+
+      <View style={[styles.body, rail ? styles.bodyWide : null]}>
+        <View style={[styles.main, rail ? styles.mainWide : null]}>
+          <LiveBoardCard
+            queues={queues}
+            nowMs={nowMs}
+            pending={orders.isPending}
+            error={orders.isError}
+          />
+          <QuickActions twoRows={!wide} />
+          <OrderQueue
+            queues={queues}
+            nowMs={nowMs}
+            pending={orders.isPending}
+            error={orders.isError}
+            errorMessage={orders.isError ? rpcErrorText(t, orders.error) : undefined}
+            onRetry={retry}
+          />
+        </View>
+        <View style={rail ? styles.rail : styles.stack}>
+          {offersPanel}
+          {summaryPanel}
         </View>
       </View>
     </Screen>
   );
 }
 
-function OrderRow({ order, nowMs }: { order: CanteenOrder; nowMs: number }) {
-  const styles = useStyles();
+function LivePill() {
   const { t } = useTranslation();
-  const status = effectiveStatus(order, nowMs);
-  const total = order.quantity * order.unit_discount_price;
+  const styles = useStyles();
   return (
-    <Card testID={`order-${order.id}`}>
-      <View style={styles.row}>
-        <Avatar name={order.listings.title} />
-        <View style={styles.rowText}>
-          <AppText variant="labelMd" numberOfLines={1}>
-            {t('canteen.orderLine', { title: order.listings.title, quantity: order.quantity })}
-          </AppText>
-          <AppText variant="captionXs" color="textMuted">
-            {timeAgo(t, order.created_at, nowMs)}
-          </AppText>
+    <View style={styles.livePill} accessible accessibilityLabel={t('canteen.status.active')}>
+      <LiveDot tone="hero" />
+      <AppText variant="captionXs" color="onHero">
+        {t('canteen.status.active')}
+      </AppText>
+    </View>
+  );
+}
+
+/** 2x2 on phones so labels never truncate; one row from tablet up. */
+function QuickActions({ twoRows }: { twoRows: boolean }) {
+  const { t } = useTranslation();
+  const styles = useStyles();
+  const items: QuickActionItem[] = [
+    {
+      label: t('canteen.quick.createListing'),
+      icon: 'store',
+      onPress: () => router.push('/canteen/listing/new'),
+      testID: 'quick-create-listing',
+    },
+    {
+      label: t('canteen.quick.log'),
+      icon: 'clipboard-list',
+      onPress: () => router.push('/canteen/log'),
+      testID: 'quick-log',
+    },
+    {
+      label: t('canteen.quick.predictions'),
+      icon: 'sparkles',
+      onPress: () => router.push('/canteen/predictions'),
+      testID: 'quick-predictions',
+    },
+    {
+      label: t('canteen.quick.menu'),
+      icon: 'utensils',
+      onPress: () => router.push('/canteen/menu'),
+      testID: 'quick-menu',
+    },
+  ];
+  const rows = twoRows ? [items.slice(0, 2), items.slice(2)] : [items];
+  return (
+    <View style={styles.actions}>
+      {rows.map((row) => (
+        <View key={row.map((item) => item.testID).join('-')} style={styles.actionRow}>
+          {row.map((item) => (
+            <QuickAction
+              key={item.testID}
+              label={item.label}
+              icon={item.icon}
+              onPress={item.onPress}
+              testID={item.testID}
+            />
+          ))}
         </View>
-        <View style={styles.rowEnd}>
-          <StatusChip label={t(`canteen.orderStatus.${status}`)} tone={STATUS_TONE[status]} />
-          <AppText variant="labelSm" color="textMuted">
-            {formatRupiah(total)}
-          </AppText>
-        </View>
-      </View>
-    </Card>
+      ))}
+    </View>
   );
 }
 
 const useStyles = makeStyles((t) => ({
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
-  bodyWide: { flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing.xl },
-  col: { gap: t.spacing.lg },
-  colMain: { flex: 1.2, minWidth: 0 },
-  colSide: { flex: 1, minWidth: 0 },
+  headerMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: t.spacing.sm,
+  },
+  location: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
+  locationText: { flex: 1, minWidth: 0 },
+  locationFlex: { flex: 1 },
+  livePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: t.spacing.xs / 2,
+    paddingLeft: t.spacing.xs,
+    paddingRight: t.spacing.sm,
+    paddingVertical: t.spacing.xs / 2,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.scrim,
+  },
   body: {
     paddingHorizontal: t.layout.gutter,
+    paddingTop: t.spacing.lg,
     paddingBottom: t.spacing.xl,
     gap: t.spacing.lg,
-    paddingTop: t.spacing.lg,
   },
-  location: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
-  summaryTop: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
-  summaryIcon: {
-    width: t.layout.thumbSm,
-    height: t.layout.thumbSm,
-    borderRadius: t.radius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: t.colors.primarySoft,
-  },
-  progress: {
+  bodyWide: {
     flexDirection: 'row',
-    height: t.layout.progressHeight,
-    borderRadius: t.radius.pill,
-    overflow: 'hidden',
-    backgroundColor: t.colors.surfaceAlt,
+    alignItems: 'flex-start',
+    gap: t.spacing.xl,
   },
-  progressDone: { backgroundColor: t.colors.success },
-  progressWaiting: { backgroundColor: t.colors.primaryBright },
-  legend: { flexDirection: 'row', justifyContent: 'space-between' },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.xs },
-  dot: {
-    width: t.spacing.sm - t.spacing.xs / 2,
-    height: t.spacing.sm - t.spacing.xs / 2,
-    borderRadius: t.radius.pill,
-  },
-  dotDone: { backgroundColor: t.colors.success },
-  dotWaiting: { backgroundColor: t.colors.primaryBright },
-  actions: { flexDirection: 'row', gap: t.spacing.sm },
-  sectionRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
-  segment: { minWidth: t.layout.columnWidth / 2 },
-  list: { gap: t.spacing.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
-  rowText: { flex: 1, minWidth: 0, gap: t.spacing.xs / 2 },
-  rowEnd: { alignItems: 'flex-end', gap: t.spacing.xs },
+  main: { minWidth: 0, gap: t.spacing.xl },
+  mainWide: { flex: 1 },
+  rail: { width: t.layout.canteenRailWidth, flexShrink: 0, gap: t.spacing.xl },
+  stack: { gap: t.spacing.xl },
+  actions: { gap: t.spacing.sm },
+  actionRow: { flexDirection: 'row', gap: t.spacing.sm },
 }));

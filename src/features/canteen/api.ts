@@ -57,7 +57,7 @@ export type CanteenOrder = {
   status: OrderStatus;
   created_at: string;
   picked_up_at: string | null;
-  listings: { title: string; pickup_deadline: string };
+  listings: { title: string; pickup_deadline: string; photo_path: string | null };
 };
 
 export type StoredPrediction = { menu_item_id: string; suggested_discount_percent: number };
@@ -200,7 +200,7 @@ export async function fetchCanteenOrders(canteenId: string): Promise<CanteenOrde
   const { data, error } = await supabase
     .from('orders')
     .select(
-      'id, quantity, unit_discount_price, status, created_at, picked_up_at, listings!inner(title, pickup_deadline, canteen_id)',
+      'id, quantity, unit_discount_price, status, created_at, picked_up_at, listings!inner(title, pickup_deadline, photo_path, canteen_id)',
     )
     .eq('listings.canteen_id', canteenId)
     .order('created_at', { ascending: false })
@@ -208,7 +208,11 @@ export async function fetchCanteenOrders(canteenId: string): Promise<CanteenOrde
   if (error) throw error;
   return data.map(({ listings, ...rest }) => ({
     ...rest,
-    listings: { title: listings.title, pickup_deadline: listings.pickup_deadline },
+    listings: {
+      title: listings.title,
+      pickup_deadline: listings.pickup_deadline,
+      photo_path: listings.photo_path,
+    },
   }));
 }
 

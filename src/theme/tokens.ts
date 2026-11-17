@@ -379,6 +379,14 @@ export const layout = {
   fabSize: 56,
   /** Quick action icon box on the canteen Beranda. */
   quickActionIcon: 44,
+  /** Canteen Beranda: desktop rail width and the width from which the rail appears. */
+  canteenRailWidth: 360,
+  canteenRailBreakpoint: 1180,
+  /** Live indicator dot and the optical box that centres it on the canteen board. */
+  canteenLiveDot: 8,
+  canteenLiveDotBox: 18,
+  /** Left edge that marks a canteen order close to its pickup deadline. */
+  canteenUrgentEdge: 3,
   stepperButtonSm: 36,
   /** Avatar in order rows. */
   avatarRow: 44,
