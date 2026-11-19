@@ -9,7 +9,7 @@
 // BUTTONS / CONTROLS
 //  Button       label, onPress, variant (primary|secondary|ghost|danger|link), size? (regular 52|compact 48), icon, loading, disabled, block, align
 //  IconButton   icon, accessibilityLabel, onPress, tone? (neutral|primary|danger|hero), disabled
-//  Chip         label, selected, onPress, icon, role? (button|radio|checkbox): filter chip, 36 high
+//  Chip         label, selected, onPress, icon, count?, role? (button|radio|checkbox): filter chip
 //  JellyRadio   label, options [{value,label,icon,disabled}], value, onChange, onDeselect?, size, tone:
 //               JellyRadio chips (React Bits motion): chosen swells, neighbours shove aside
 //  StatusChip   label, tone (success|urgency|neutral|danger|primary), icon: pill status tag

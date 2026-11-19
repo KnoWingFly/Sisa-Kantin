@@ -1,3 +1,5 @@
+import { View } from 'react-native';
+
 import { makeStyles } from '@/theme';
 
 import { AppText } from './AppText';
@@ -10,6 +12,8 @@ type ChipProps = {
   selected?: boolean;
   onPress: () => void;
   icon?: IconName;
+  /** Small trailing count badge ("Ada sisa 4"). */
+  count?: number;
   disabled?: boolean;
   /** 'urgency' colors the label and icon when unselected ("Segera berakhir"). */
   tone?: 'default' | 'urgency';
@@ -28,6 +32,7 @@ export function Chip({
   selected = false,
   onPress,
   icon,
+  count,
   disabled = false,
   tone = 'default',
   role = 'button',
@@ -40,7 +45,7 @@ export function Chip({
     <PressableScale
       containerStyle={styles.wrapper}
       accessibilityRole={role}
-      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityLabel={accessibilityLabel ?? (count !== undefined ? `${label} ${count}` : label)}
       accessibilityState={state}
       disabled={disabled}
       hitSlop={2}
@@ -68,6 +73,17 @@ export function Chip({
       >
         {label}
       </AppText>
+      {count !== undefined ? (
+        <View style={[styles.count, selected ? styles.countSelected : null]}>
+          <AppText
+            variant="captionXs"
+            color={selected ? 'onPrimary' : 'textMuted'}
+            style={styles.countText}
+          >
+            {count}
+          </AppText>
+        </View>
+      ) : null}
     </PressableScale>
   );
 }
@@ -84,6 +100,17 @@ const useStyles = makeStyles((t) => ({
     backgroundColor: t.colors.surfaceAlt,
   },
   selected: { backgroundColor: t.colors.primary, borderRadius: t.radius.pill },
+  count: {
+    minWidth: t.layout.badgeSize,
+    height: t.layout.badgeSize,
+    paddingHorizontal: t.spacing.xs,
+    borderRadius: t.radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: t.colors.surface,
+  },
+  countSelected: { backgroundColor: t.colors.heroTile },
+  countText: { fontVariant: ['tabular-nums'] },
   pressed: { opacity: t.opacity.pressedStrong },
   disabled: { opacity: t.opacity.disabled },
 }));
