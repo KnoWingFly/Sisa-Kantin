@@ -318,6 +318,11 @@ export const layout = {
   /** Akun control center: page cap and the left section index. */
   accountWideWidth: 1040,
   accountIndexWidth: 240,
+  /** Catat produksi: page cap, the summary stats column and the row grid's smallest cell. */
+  dailyLogWidth: 840,
+  dailyLogStatsWidth: 220,
+  dailyLogRowMin: 340,
+  dailyLogLeftoverWidth: 72,
   /** Smallest width of one identity detail before the row wraps. */
   accountDetailWidth: 200,
   /** Two-column forms on desktop (photo | fields, form | preview). */
