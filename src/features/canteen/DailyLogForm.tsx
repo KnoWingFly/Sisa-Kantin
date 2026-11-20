@@ -301,13 +301,7 @@ export function DailyLogForm({ header, items, existing, onSave, onOpenBulk }: Da
   );
 
   return (
-    <Screen
-      padded={false}
-      safeTop={false}
-      footer={footer}
-      cap={theme.layout.dailyLogWidth}
-      testID="daily-log"
-    >
+    <Screen padded={false} safeTop={false} footer={footer} testID="daily-log">
       {header}
       <View style={styles.body}>
         {toast ? (
@@ -452,7 +446,7 @@ export function DailyLogForm({ header, items, existing, onSave, onOpenBulk }: Da
               </AppText>
             </View>
           ) : (
-            <ResponsiveGrid minItemWidth={theme.layout.dailyLogRowMin} maxColumns={2} gap="md">
+            <ResponsiveGrid minItemWidth={theme.layout.dailyLogRowMin} maxColumns={3} gap="md">
               {filteredItems.map((item, index) => {
                 const row = rows[item.id] ?? null;
                 const leftover = row ? Math.max(0, row.produced - row.sold) : null;

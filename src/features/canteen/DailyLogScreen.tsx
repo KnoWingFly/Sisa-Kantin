@@ -8,7 +8,7 @@ import { useSession } from '@/features/auth/SessionProvider';
 import { useNow } from '@/hooks/useNow';
 import { formatDate } from '@/lib/format';
 import { rpcErrorText } from '@/lib/rpcErrors';
-import { makeStyles, useTheme } from '@/theme';
+import { makeStyles } from '@/theme';
 
 import { canteenKeys, fetchLogs, fetchMenu, saveLogs, todayJakarta } from './api';
 import { DailyLogForm } from './DailyLogForm';
@@ -18,7 +18,6 @@ import { usePickupBroadcast } from './usePickupBroadcast';
 /** Catat produksi (DESIGN.md section 11, screen 08). */
 export function DailyLogScreen() {
   const styles = useStyles();
-  const theme = useTheme();
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const canteenId = useSession().profile?.canteen_id ?? null;
@@ -70,7 +69,7 @@ export function DailyLogScreen() {
   }
 
   return (
-    <Screen padded={false} safeTop={false} cap={theme.layout.dailyLogWidth} testID="daily-log">
+    <Screen padded={false} safeTop={false} testID="daily-log">
       {header}
       <View style={styles.body}>
         {menu.isPending || logs.isPending ? (
