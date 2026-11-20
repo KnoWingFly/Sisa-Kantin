@@ -1,15 +1,20 @@
-import { useRef, useState } from 'react';
+import { Fragment, useRef, useState, type ReactNode } from 'react';
 import { Pressable, TextInput, View, type TextInputInstance } from 'react-native';
 
-import { makeStyles } from '@/theme';
+import { useBreakpoint } from '@/lib/useBreakpoint';
+import { makeStyles, useTheme } from '@/theme';
 
 import { AppText } from './AppText';
+import { PopOnChange } from './PopOnChange';
 
 export const CODE_LENGTH = 8;
 
 /** Uppercases and drops everything but letters and digits (spaces, dashes), capped at 8 characters. */
 export function normalizeCode(raw: string): string {
-  return raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LENGTH);
+  return raw
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, CODE_LENGTH);
 }
 
 type CodeInputProps = {
@@ -21,6 +26,8 @@ type CodeInputProps = {
   onSubmit?: () => void;
   /** Already-translated error message. */
   error?: string;
+  /** Small control at the right of the label row (the "Hapus" reset). */
+  labelAction?: ReactNode;
   autoFocus?: boolean;
   disabled?: boolean;
   testID?: string;
@@ -29,6 +36,11 @@ type CodeInputProps = {
 /**
  * Pickup code entry: 8 boxes as 4 + 4. One hidden text input receives typing and pasting, so spaces
  * and dashes are ignored and letters are uppercased; the boxes only show the value.
+ *
+ * The boxes are flexible (they shrink on a 360px phone instead of overflowing) and capped at the
+ * token width, so they grow from tablet up. A box fills once its character lands and pops in (a
+ * 120ms spring; typing is high-frequency, so nothing bigger), the focused box carries the visible
+ * focus state (the real input is transparent) and an error turns every border red.
  */
 export function CodeInput({
   label,
@@ -36,39 +48,64 @@ export function CodeInput({
   onChange,
   onSubmit,
   error,
+  labelAction,
   autoFocus,
   disabled = false,
   testID,
 }: CodeInputProps) {
   const styles = useStyles();
+  const theme = useTheme();
+  const { wide } = useBreakpoint();
   const ref = useRef<TextInputInstance>(null);
   const [focused, setFocused] = useState(false);
-  const active = Math.min(value.length, CODE_LENGTH - 1);
+  // The box the next character lands in; the last box stays marked while the code is full.
+  const active = focused ? Math.min(value.length, CODE_LENGTH - 1) : -1;
 
   return (
     <View style={styles.container}>
-      <AppText variant="labelMd">{label}</AppText>
-      <Pressable
-        onPress={() => ref.current?.focus()}
-        accessibilityRole="none"
-        style={styles.boxes}
-        disabled={disabled}
-      >
-        {Array.from({ length: CODE_LENGTH }, (_, index) => (
-          <View key={index} style={[styles.group, index === 4 ? styles.gap : null]}>
-            <View
-              style={[
-                styles.box,
-                focused && index === active ? styles.boxActive : null,
-                error ? styles.boxError : null,
-              ]}
-            >
-              <AppText variant="titleLg" style={styles.char}>
-                {value[index] ?? ''}
-              </AppText>
-            </View>
-          </View>
-        ))}
+      <View style={styles.labelRow}>
+        <AppText variant="labelMd">{label}</AppText>
+        {labelAction}
+      </View>
+      <Pressable onPress={() => ref.current?.focus()} accessibilityRole="none" disabled={disabled}>
+        <View style={styles.row} aria-hidden importantForAccessibility="no-hide-descendants">
+          {Array.from({ length: CODE_LENGTH }, (_, index) => {
+            const char = value[index] ?? '';
+            const filled = char !== '';
+            return (
+              <Fragment key={index}>
+                {index === CODE_LENGTH / 2 ? (
+                  <View style={styles.groupGap} aria-hidden>
+                    <View style={styles.groupRule} />
+                  </View>
+                ) : null}
+                <PopOnChange
+                  trigger={char}
+                  from={theme.motion.codeCharPopScale}
+                  style={[styles.group, wide ? styles.groupWide : null]}
+                >
+                  <View
+                    style={[
+                      styles.box,
+                      wide ? styles.boxWide : null,
+                      filled ? styles.boxFilled : null,
+                      index === active ? styles.boxActive : null,
+                      error ? styles.boxError : null,
+                    ]}
+                  >
+                    <AppText
+                      variant="titleLg"
+                      color={filled ? 'text' : 'textMuted'}
+                      style={styles.char}
+                    >
+                      {char}
+                    </AppText>
+                  </View>
+                </PopOnChange>
+              </Fragment>
+            );
+          })}
+        </View>
         <TextInput
           ref={ref}
           value={value}
@@ -100,21 +137,52 @@ export function CodeInput({
 }
 
 const useStyles = makeStyles((t) => ({
-  container: { gap: t.spacing.xs },
-  boxes: { flexDirection: 'row', justifyContent: 'center' },
-  group: { marginHorizontal: t.spacing.xs / 2 },
-  gap: { marginLeft: t.spacing.md },
+  container: { gap: t.spacing.sm },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: t.spacing.sm,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    justifyContent: 'center',
+    gap: t.spacing.xs / 2,
+  },
+  // Flexible boxes: they give up width on a narrow phone and stop growing at the token width.
+  group: { flex: 1, minWidth: 0, maxWidth: t.layout.codeBox.width },
+  groupWide: { maxWidth: t.layout.codeBoxWide.width },
+  // The seam between the two groups of four: a little air and a quiet hairline.
+  groupGap: {
+    width: t.spacing.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginHorizontal: t.spacing.xs / 2,
+  },
+  groupRule: {
+    width: t.layout.hairline,
+    height: t.layout.codeBox.height / 2,
+    backgroundColor: t.colors.borderInput,
+    opacity: t.opacity.faint,
+  },
   box: {
-    width: t.layout.codeBox.width,
+    width: '100%',
     height: t.layout.codeBox.height,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: t.radius.thumb,
     borderWidth: t.layout.fieldBorder,
     borderColor: t.colors.borderInput,
-    backgroundColor: t.scheme === 'dark' ? t.colors.surfaceAlt : t.colors.surface,
+    backgroundColor: t.colors.surfaceAlt,
   },
-  boxActive: { borderColor: t.colors.primaryBright },
+  boxWide: { height: t.layout.codeBoxWide.height },
+  boxFilled: { backgroundColor: t.colors.surface, borderColor: t.colors.primaryBright },
+  // The next box takes the keyboard focus: soft fill, solid primary edge.
+  boxActive: {
+    backgroundColor: t.colors.primarySoft,
+    borderColor: t.colors.primary,
+  },
   boxError: { borderColor: t.colors.danger },
   char: { fontVariant: ['tabular-nums'] },
   // Covers the boxes, invisible, so taps, paste and the caret all land on the real input.

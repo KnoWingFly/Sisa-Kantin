@@ -9,6 +9,8 @@ import {
   Card,
   EmptyState,
   ErrorState,
+  FadeRise,
+  FadeSwap,
   SegmentedControl,
   Skeleton,
   StatusChip,
@@ -36,7 +38,11 @@ function sinceFor(range: Range, nowMs: number): Date {
     : new Date(nowMs - 7 * 86_400_000);
 }
 
-/** Kode "Riwayat": recent pickups, cancellations and expiries of this canteen, paged. */
+/**
+ * Kode "Riwayat": recent pickups, cancellations and expiries of this canteen, paged. Rows are two
+ * lines (time and code, then the menu with the amount and its status) so the same card works in the
+ * 380 rail and across the full single column on a tablet.
+ */
 export function PickupHistory() {
   const styles = useStyles();
   const { t, i18n } = useTranslation();
@@ -55,50 +61,48 @@ export function PickupHistory() {
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.head}>
-        <AppText variant="titleMd" role="heading" aria-level={2} style={styles.flex}>
-          {t('confirm.history.title')}
-        </AppText>
-      </View>
-      <SegmentedControl
-        label={t('confirm.history.rangeLabel')}
-        options={[
-          { value: 'today', label: t('confirm.history.today'), testID: 'history-today' },
-          { value: 'week', label: t('confirm.history.week'), testID: 'history-week' },
-        ]}
-        value={range}
-        onChange={setRange}
-      />
-      {history.isPending ? (
-        <View style={styles.list} aria-hidden>
-          <Skeleton height={56} radius="md" />
-          <Skeleton height={56} radius="md" />
-        </View>
-      ) : history.isError ? (
-        <ErrorState
-          message={rpcErrorText(t, history.error)}
-          onRetry={() => history.refetch()}
+      <AppText variant="titleMd" role="heading" aria-level={2}>
+        {t('confirm.history.title')}
+      </AppText>
+      <View style={styles.range}>
+        <SegmentedControl
+          label={t('confirm.history.rangeLabel')}
+          options={[
+            { value: 'today', label: t('confirm.history.today'), testID: 'history-today' },
+            { value: 'week', label: t('confirm.history.week'), testID: 'history-week' },
+          ]}
+          value={range}
+          onChange={setRange}
         />
-      ) : rows.length === 0 ? (
-        <EmptyState icon="history" title={t('confirm.history.empty')} />
-      ) : (
-        <Card style={styles.list} testID="pickup-history">
-          {rows.map((row) => (
-            <HistoryRow
-              key={row.order_id}
-              row={row}
-              language={i18n.language}
-              fetchedAt={history.dataUpdatedAt}
-            />
-          ))}
-        </Card>
-      )}
+      </View>
+      <FadeSwap swapKey={range} style={styles.swap}>
+        {history.isPending ? (
+          <View style={styles.list} aria-hidden>
+            <Skeleton height={64} radius="md" />
+            <Skeleton height={64} radius="md" />
+            <Skeleton height={64} radius="md" />
+          </View>
+        ) : history.isError ? (
+          <ErrorState message={rpcErrorText(t, history.error)} onRetry={() => history.refetch()} />
+        ) : rows.length === 0 ? (
+          <EmptyState icon="history" title={t('confirm.history.empty')} />
+        ) : (
+          <Card style={styles.list} testID="pickup-history">
+            {rows.map((row, index) => (
+              <FadeRise key={row.order_id} index={index}>
+                <HistoryRow row={row} language={i18n.language} fetchedAt={history.dataUpdatedAt} />
+              </FadeRise>
+            ))}
+          </Card>
+        )}
+      </FadeSwap>
       {history.hasNextPage ? (
         <Button
           label={t('confirm.history.more')}
           variant="secondary"
           onPress={() => void history.fetchNextPage()}
           loading={history.isFetchingNextPage}
+          block
           testID="history-more"
         />
       ) : null}
@@ -124,33 +128,37 @@ function HistoryRow({
   const status = row.status === 'reserved' ? 'expired' : row.status;
   return (
     <View style={styles.row} accessibilityRole="text">
-      <View style={styles.time}>
+      <View style={styles.line}>
         <AppText variant="labelMd" style={styles.tabular}>
           {when}
         </AppText>
-        <AppText variant="labelSm" color="textMuted" style={styles.tabular}>
+        <AppText variant="labelSm" color="textMuted" style={[styles.code, styles.tabular]}>
           {formatPickupCode(row.pickup_code)}
         </AppText>
-      </View>
-      <View style={styles.flex}>
-        <AppText variant="bodyMedium" numberOfLines={1}>
-          {t('canteen.orderLine', { title: row.menu_name, quantity: row.quantity })}
-        </AppText>
-        <AppText variant="labelSm" color="textMuted">
+        <View style={styles.lineFlex} />
+        <AppText variant="labelMd" style={styles.tabular}>
           {formatRupiah(row.amount)}
         </AppText>
       </View>
-      <StatusChip label={t(`confirm.history.status.${status}`)} tone={STATUS_TONE[status]} />
+      <View style={styles.line}>
+        <AppText variant="bodyMedium" numberOfLines={1} style={styles.flex}>
+          {t('canteen.orderLine', { title: row.menu_name, quantity: row.quantity })}
+        </AppText>
+        <StatusChip label={t(`confirm.history.status.${status}`)} tone={STATUS_TONE[status]} />
+      </View>
     </View>
   );
 }
 
 const useStyles = makeStyles((t) => ({
   wrap: { gap: t.spacing.md },
-  head: { flexDirection: 'row', alignItems: 'center' },
+  range: { width: '100%', maxWidth: t.layout.confirmRangeWidth },
   flex: { flex: 1, minWidth: 0 },
-  list: { gap: t.spacing.md },
-  row: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
-  time: { minWidth: t.layout.thumbSize + t.spacing.xl },
+  lineFlex: { flex: 1, minWidth: t.spacing.xs },
+  swap: { gap: t.spacing.md },
+  list: { gap: t.spacing.lg },
+  row: { gap: t.spacing.xs },
+  line: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
+  code: { flexShrink: 0 },
   tabular: { fontVariant: ['tabular-nums'] },
 }));
