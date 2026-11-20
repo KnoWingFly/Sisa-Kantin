@@ -1540,3 +1540,125 @@ Decisions
   truncate; from tablet they sit in one row.
 - **The live dot is static.** One solid dot next to "Aktif" and "Papan siaga" — no pulse or halo,
   so nothing moves beside the reading text. The labels themselves carry the meaning.
+
+## Canteen Penawaran + Buat penawaran: Etalase (2026-11-19)
+
+- **Direction A Etalase, guided 4-step composer, publish → Penawaran tab.** The owner picked A
+  from the written directions; no preview boards were built. The student side, the canteen
+  Beranda, Catatan produksi and every backend rule stay as they are.
+- **The header stats are live, not lifetime.** Available offers count rows with leftover portions;
+  portions left sums `quantity_available`; reserved sums `reserved_portions`; the nearest pickup
+  uses the earliest future `pickup_deadline`. `canteen_list_listings('active')` already excludes
+  past deadlines, so the strip cannot advertise a finished offer. History replaces the strip with
+  one count line instead of showing zeros.
+- **Stock reads as one sentence plus one rail.** `Sisa n dari total` is the readable figure; the
+  rail's picked / reserved / available segments are the glanceable shape. The accessibility label
+  repeats all three counts, and colour is never the only signal.
+- **Sold-out dims the photo only, on the canteen side.** Staff still need the title, counts,
+  deadline and actions of a sold-out offer; only the food photo loses emphasis. The student card
+  keeps its own stronger sold-out treatment.
+- **The composer reuses the exact data path.** Same fields, defaults, `listingFormSchema`,
+  `create_listing` RPC, double-submit guard and network-error handling. Only the staging changed:
+  four steps validate locally on `Lanjut`, and the final publish runs the same schema. After
+  success it invalidates the canteen and listing queries and replaces the route with
+  `/canteen/offers` so the new offer is the first thing staff see.
+- **The preview is the real student card.** Phones open it in a BottomSheet from the live mini
+  summary; desktop keeps it in a right column with a small totals card. No second preview
+  component can drift from the student side.
+- **Deadline cards show computed times.** `30 menit · s/d 14.30 WIB` answers "what time is that?"
+  without arithmetic, and the cooked → pickup → eat-by rail makes the two limits visible. The
+  database still rejects a deadline after `consume_by`; the screen only surfaces it earlier.
+- **The timeline is one rail, not three dots with lines between.** Each stop owns the segment to
+  its right, so the line starts at its dot and runs into the next dot with a 1px overlap and no
+  subpixel seam. The duration between two real times prints on the rail (`34 mnt`, `3 j 26 m`),
+  which turns the rail into the pickup window and the shelf life at a glance. Each stop reads time
+  first, label second, so the three times stay on one baseline and "Batas ambil" can wrap instead
+  of truncating. A missed deadline is a danger line; a missing time is an em dash, never a
+  negative duration.
+- **The discount is a 10–90% ladder, not three cards and not a slider.** A slider makes a percent
+  hard to hit and hides the real rupiah price; the old 30 / 40 / 50 cards could not reach a deep
+  discount. One wrapping row of percent chips gives every step in a single tap, the live price
+  panel shows the rupiah result, and the exact price field stays underneath for anything between
+  the steps. A chip whose computed price would be zero is disabled. The prediction card still
+  shows its real price and `Pakai saran` for any stored percent, which also selects its chip when
+  that percent is on the ladder.
+- **Typed prices keep dot grouping** and cannot reach the normal price.
+- **New tokens are only structural.** `offerStockHeight`, `offerStockGap`, `stepRailHeight`,
+  `stepRailGap`, `menuTileMin`, `deadlineOptionMin`, `timelineDot` and `timelineLine`; all
+  colours, type and motion come from the existing theme.
+
+## Penawaran dari sisa: batch editor (2026-11-19)
+
+- **Batch first, per item second.** The screen's job is publishing many leftovers at once, so a
+  soft "Atur semua sekaligus" card sits above the rows: the same 10–90% ladder and the three quick
+  deadlines, applied only when the canteen presses "Terapkan". Values are never applied on tap,
+  because a mis-tap would rewrite every row.
+- **A deadline that does not fit is skipped, not forced.** Each item has its own shelf life, so
+  applying `1 jam` can pass an item's Habiskan sebelum. The batch card leaves that item's own
+  deadline untouched and says how many were skipped; when only a deadline was requested, that
+  item is not counted as applied. Silently writing an invalid deadline would just fail at publish.
+- **The same discount ladder as the single composer.** Rows keep the exact price field for
+  anything between steps; the batch card is the fast path, the row ladder is the correction path.
+- **Rows stay editable, and can be folded.** Every included item shows a summary bar
+  (`n porsi · Rp ... · ambil s.d. HH:mm`) with its own fold toggle, so a long batch stays
+  navigable without hiding the numbers. Folding only changes disclosure, never data.
+- **The include Switch is the only way out of the batch.** An excluded card says "Tidak ikut
+  ditayangkan" and keeps its values, so re-ticking restores the work. "Pilih semua" never
+  bypasses the 20-offer cap: the dock warns as soon as the selection passes it, before publish.
+- **Deadline chips follow the same rule as the composer.** Quick options whose computed time
+  passes Habiskan sebelum are disabled with a screen-reader reason; the custom time stays
+  available and is validated at publish.
+
+## Catat produksi: full-width layout (2026-11-20)
+
+- **The log page follows the shared content caps instead of a private 840px column.** On wide
+  screens the centred 840 column left most of the workspace empty beside the 1440 cap every other
+  canteen screen uses. `Screen` now applies its default tablet (1120) and desktop (1440) caps, so
+  the header, summary card and save dock line up with Menu and Penawaran.
+- **Menu rows use the available width.** `ResponsiveGrid` keeps one column on phones, two from
+  768px and gains a third on desktop (`maxColumns={3}`), matching the 2–3 column grids used by the
+  other canteen screens. The `dailyLogWidth` token is removed because nothing else used it.
+
+## Kode: Meja Kasir (2026-11-20)
+
+- **The history rail appears once the column — not the viewport — is 900 wide.** At 1024 the 240px
+  sidebar leaves about 784px, and a 380px rail there would squeeze the eight code boxes under 30px.
+  From ~1140 the main column keeps ~488, enough for the 44px boxes, the CTA and the result card.
+  Measuring the usable area also gives tablets their split: an iPad in landscape (~1180 with no
+  sidebar) has 1180 and gets the rail, an iPad in portrait keeps one full-width column.
+- **The first pass capped the page at 1040, which looked like a phone in the middle of a monitor.**
+  On a 1800px screen the content column is 1440, so a 1040 cap left ~250px of dead space on each
+  side and a header wider than the body. `Screen` now keeps its default tablet (1120) and desktop
+  (1440) caps and the card measures itself instead: the code entry and the found order go side by
+  side from 700 of card width (`confirmRowCardMin`), otherwise they stack full width. So the page
+  fills a tablet, a 1440 laptop and a 1800 monitor, and the cards never stretch a single field
+  across the whole width.
+- **The header strip is one row from tablet up.** Three figures stretched across a 1400px gradient
+  band read as three unrelated zeros; putting the nearest pickup on the right of the same row makes
+  the header a single live line (the same composition as the Penawaran header).
+- **Today's figures moved into the header.** Three zeros in a separate card read as fact while the
+  query was still running. The counters now live in the gradient header strip (the same language as
+  the Penawaran header): count-up once, pop on change, skeleton while the query is pending and one
+  honest line when it fails; the nearest waiting deadline is the strip's second line.
+- **Green is reserved for the handover.** The preview of a found order is a primary-tone "Siap
+  diserahkan" chip on a primary-soft tile; only `confirm_pickup` turns the screen green
+  (`CheckSuccess`, success title). A found order is not a completed pickup.
+- **The result stays below the entry card instead of replacing it.** The cashier often reads the
+  code and the food together; keeping the typed code on screen avoids retyping after a wrong item.
+  The delivered state replaces both because the next customer starts from an empty field.
+- **"Hapus" moved into the label row.** `CodeInput` gained an optional `labelAction`; the ghost
+  button no longer owns a row of its own. The boxes show filled / focused / error states, the 4+4
+  groups are split by a quiet seam, and each character pops in 120ms. The indeterminate checking
+  rail sits directly under the boxes so the wait reads as part of the field, not as a button state.
+- **History rows became two lines and the range control is capped at 320.** One line needed ~420px
+  (time column + code + amount + chip), which is why the card could never live in a rail. Two lines
+  fit 380 and read better full-width; the two-option SegmentedControl stops stretching on tablets.
+  Rows are static: nothing opens from them, so there is no hover or press affordance.
+- **No waiting-queue panel.** Direction C was rejected for this run: canteen staff cannot read
+  pickup codes (RLS), so a queue panel here would repeat the Beranda live board without adding an
+  action. The rail keeps the history, which is the one thing Beranda does not show.
+- **New tokens:** `confirmRailMinArea` (900 of column width), `confirmRailWidth` (380),
+  `confirmCodeWidth` (388), `confirmActionWidth` (240), `confirmRowCardMin` (700),
+  `confirmSuccessWidth` (420), `confirmTodayCellMin` (110), `confirmRangeWidth` (320),
+  `codeBoxWide` (44×60) and `codeCharPopScale`, `codeCheckingSweepMs`, `codeCheckingBand` in
+  motion. No raw sizes, colours or durations in the screens.

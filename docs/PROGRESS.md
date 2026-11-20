@@ -13,6 +13,63 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 
 **Next:** Phase 7 (waiting for the user to commit Phase 6 and say "continue"). Feature freeze is in effect.
 
+## Kode: Meja Kasir (2026-11-20)
+
+- [x] Direction A "Meja Kasir" built from the approved plan. Scope: the canteen Kode screen only
+  (`ConfirmPickupScreen`, `ConfirmPickupForm`, `PickupHistory`, `CodeInput`, new
+  `pickup/PickupTodayStrip`). No backend, RPC, schema or copy-semantics change; every existing
+  testID and the double-submit guard stay intact.
+- [x] Header: the inset gradient card (date eyebrow, "Kode", hint) replaces `PlainHeader` here. The
+  separate "Hari ini" card is gone: Diambil / Menunggu / Kedaluwarsa are now the header strip, with
+  count-up, a pop when a pickup lands, a skeleton while the orders load and one honest line when
+  they fail (never the old false zeros); below them the nearest waiting pickup ("Antrean terdekat ·
+  ambil sebelum HH.mm WIB") or "Belum ada antrean menunggu". `confirm-today` moved to the strip.
+- [x] Layout: the page fills the content column (1440 desktop, 1120 tablet) instead of a 1040
+  centered island — the first pass capped it at 1040, which left a phone-shaped block floating in
+  the middle of a wide monitor. Once 900px of column width are free (about 1140 with the 240
+  sidebar) the entry + result column splits beside a 380 history rail; below that both stack full
+  width, so a 1024 tablet shows a full page and a 768 tablet a full-width single column.
+- [x] Wide cards: the entry card measures itself, keeps the code field at its full 388 width on the
+  left and puts "Cek kode" (and "Pindai QR") in a fixed 240 column on the right from 700 inner
+  width; narrower cards keep the stacked, full-width buttons. The result card splits into facts
+  (title, deadline, note) and collection (total, Pemesan, Pembayaran, deliver) on the same
+  threshold, and the success confirmation is capped at 420 so it never stretches.
+- [x] Header strip: from 768 it is one row — the three figures on the left, the nearest waiting
+  pickup on the right — which is what makes the gradient card read as a full-width header instead
+  of three numbers spread across a huge band. Skeletons follow the same widths.
+- [x] Entry card: "Kode ambil" with the inline ghost "Hapus" (the orphan row is gone), CodeInput
+  4+4 with real filled/focused/error states, a faint seam between the groups and a per-character
+  pop, a slim indeterminate rail under the boxes while `preview_pickup` runs, then "Cek kode"
+  (enabled at 8 characters) and, native only, "Pindai QR" (scanner behaviour unchanged).
+- [x] Result card: a primary-tone "Siap diserahkan" chip (green is now reserved for the handover),
+  "{title} x{qty}", the live deadline pill with "Ambil sebelum HH.mm WIB", the total as the big
+  number, Pemesan, Pembayaran, the cashier note and "Tandai sudah diserahkan". It fades in under the
+  entry card so the typed code stays readable; errors stay in the entry card.
+- [x] Success: green check, "Pesanan sudah diserahkan", the order line, the amount and "Cek kode
+  lain", which resets and remounts the entry card (autofocus).
+- [x] Riwayat: two-line rows (time + code, then menu x qty + amount + status chip) that fit the 380
+  rail and the wider single column; the range control caps at 320, FadeSwap on range, staggered
+  FadeRise rows, skeletons, empty state, ErrorState with retry and "Muat lagi". Rows are static
+  (there is nothing to open), so no fake hover/press.
+- [x] Motion: count-up + pop on the header figures, a 1.05 box pop per character, the checking
+  sweep, FadeRise on the entry/result/success cards, FadeSwap on the range; all gated by
+  `useMotionEnabled`, instant with reduced motion.
+- [x] Tokens: `confirmRailMinArea` (900), `confirmRailWidth` (380), `confirmCodeWidth` (388),
+  `confirmActionWidth` (240), `confirmRowCardMin` (700), `confirmSuccessWidth` (420),
+  `confirmTodayCellMin` (110), `confirmRangeWidth` (320), `codeBoxWide`, and `codeCharPopScale`,
+  `codeCheckingSweepMs`, `codeCheckingBand` in motion. No raw sizes in the screens.
+- [x] i18n: new `confirm.deadline`, `confirm.todayNext`, `confirm.todayEmpty`, `confirm.todayError`;
+  `confirm.clear` shortened to "Hapus" / "Clear"; `confirm.todayTitle` removed with the card. Parity
+  and placeholders hold.
+- [x] Docs: DESIGN.md §8 (the old "Kode 560") and §11-12, this entry and DECISIONS.md.
+- [x] Verified: `npm run typecheck` PASS; `npm run lint` reports only the two pre-existing unresolved
+  stale UI-test imports (`menu-form`, `theme-persistence`); `npm run web:build` PASS;
+  `npm run test:backend` PASS (functions 49/49, i18n parity 4/4, integration 39/39) with the local
+  edge runtime serving the functions; `supabase test db` PASS (525 pgTAP tests); Prettier clean on
+  every changed file.
+- [x] Not run on purpose (owner's rule): UI, component, e2e, screenshot and theme tests. The owner
+  reviews the screen manually. Nothing was committed.
+
 ## Canteen Beranda: Papan Siaga (2026-11-17)
 
 - [x] Direction A "Papan Siaga" approved from the three boards in `design/canteen-home-redesign/`.
@@ -48,6 +105,66 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 - [x] Not run on purpose (owner's rule): UI, component, e2e, screenshot and theme tests. The owner
   reviews the screen manually. The `app.json` edit and added `eas.json` were left untouched and
   nothing was committed.
+
+## Canteen Penawaran + Buat penawaran: Etalase (2026-11-19)
+
+- [x] Direction A **Etalase** approved from the written directions in
+  `design/offers-redesign/direction-approved.md`; no preview boards were needed. Scope is the
+  canteen Penawaran board and Buat penawaran only; student screens and the backend are untouched.
+- [x] Penawaran: inset gradient header card with a live strip (available offers, portions left,
+  portions reserved, nearest pickup; count-up and pop on change; one honest line on Riwayat). One
+  control row (Aktif / Riwayat + Buat penawaran) with the availability chips on Aktif. Responsive
+  grid of photo-first cards (16:10 photo, discount and sold-out badges, status chip, PriceTag,
+  `Sisa n dari total`, three-part stock rail, live deadline with 30-minute urgency, `Habiskan
+  sebelum` chip, ghost Batalkan/Hapus and secondary Ubah). Sold out dims the photo only.
+- [x] Buat penawaran: guided 4-step composer with a progress rail, one decision per step and
+  per-step validation: menu photo grid → portions (cap from today's leftover or 99, `Semua sisa`)
+  → a 10–90% discount chip ladder with the real rupiah price in a live panel, `Pakai saran` and a
+  custom field → cooked time, eat-by,
+  timeline, deadline cards with computed `s/d HH.mm WIB` and a custom time. Live total and phone
+  mini summary opening the real student ListingCard in a sheet; desktop keeps a preview and totals
+  column. Same schema, RPC, defaults and double-submit guard; publish lands on `/canteen/offers`.
+- [x] Components: `offers/OfferSummary`, `offers/StockSplit`, `offers/CanteenOfferCard`;
+  `create/StepRail`, `StepCard`, `MenuStep`, `QuantityStep`, `PriceStep`, `TimeStep`,
+  `OfferPreviewSheet`. `Screen` accepts an optional `scrollRef` so the composer resets scroll
+  between steps. New structural tokens only (`offerStock*`, `stepRail*`, `menuTileMin`,
+  `deadlineOptionMin`, `timeline*`).
+- [x] i18n: new `offers.*` and `createListing.*` keys in both id and en; existing keys and every
+  existing testID kept.
+- [x] Follow-up: the header stats now show unit-only labels (the big count-up number carries the
+  value), and `StockSplit` uses `segment.portions` so the worklets plugin no longer mistakes a
+  plain object field for a shared value inside an inline style. The price step is a wrapping
+  10–90% JellyRadio ladder (a chip that would price at zero is disabled) with a live price panel
+  instead of the 30 / 40 / 50 cards; the exact price field and the prediction card stay. The
+  composer timeline is now a single connected rail with the gap between stops printed on it
+  (`34 mnt`, `3 j 26 m`), time above label, and no truncated label.
+- [x] Docs: DESIGN.md section 11 (Penawaran + Buat penawaran) and the section 15 Penawaran and
+  sold-out bullets; DECISIONS.md records the data and staging choices.
+- [x] Verification (real output seen): `npm run typecheck` PASS; `npm run web:build` PASS;
+  `npm run test:backend` PASS (functions 49/49, i18n parity 4/4, integration 39/39);
+  `npm run test:db` PASS 525 tests. Full `npm run lint` reports only the two stale test imports
+  recorded below (`MenuFormSheet`, `ThemeToggle`); the changed files are clean.
+- Manual review by the owner is the UI gate; no UI, component, e2e or screenshot tests were written
+  or run for this redesign run.
+
+## Penawaran dari sisa: batch editor (2026-11-19)
+
+- [x] Redesigned the bulk screen with a soft "Atur semua sekaligus" card (10–90% ladder, three
+  quick deadlines, one apply button, and a result line that names skipped items), a selection row
+  ("Pilih semua" / "Kosongkan", `n dari m item dipilih`), and a page meta line
+  (`n menu · m porsi sisa`).
+- [x] Rows: leftover and discount chips, normal price, include Switch, a summary bar
+  (`n porsi · Rp ... · ambil s.d. HH:mm`) with a fold toggle, then portions, cooked time,
+  Habiskan sebelum, the discount ladder with `Pakai saran` and the exact price field, and deadline
+  chips with computed times (too-late chips disabled). Excluded rows say "Tidak ikut ditayangkan".
+- [x] Kept behavior: per-row validation, the same `listingFormSchema` and `create_listings_bulk`
+  transaction, duplicate-offer detection, the 20-offer cap (now warned about in the dock), the
+  double-submit guard, and publish to `/canteen/offers`.
+- [x] i18n: new `bulkListing.*` keys in both id and en, including plural forms for the batch result.
+- [x] Verification (real output): `npm run typecheck` PASS; ESLint + Prettier on the changed
+  files clean; i18n parity 4/4 PASS; `npm run web:build` PASS; `npm run test:backend` PASS
+  (functions 49/49, parity 4/4, integration 39/39); `supabase test db` PASS. Full `npm run lint`
+  still reports only the two stale test imports recorded above.
 
 ## Dampak: Kebun Kecil (2026-11-12)
 
