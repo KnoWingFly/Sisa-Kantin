@@ -318,8 +318,7 @@ export const layout = {
   /** Akun control center: page cap and the left section index. */
   accountWideWidth: 1040,
   accountIndexWidth: 240,
-  /** Catat produksi: page cap, the summary stats column and the row grid's smallest cell. */
-  dailyLogWidth: 840,
+  /** Catat produksi: the summary stats column and the row grid's smallest cell. */
   dailyLogStatsWidth: 220,
   dailyLogRowMin: 340,
   dailyLogLeftoverWidth: 72,
@@ -422,8 +421,9 @@ export const layout = {
   /** Beranda hero 7-day sparkline: bar area height and bar width. */
   heroSparkHeight: 40,
   heroSparkBarWidth: 6,
-  /** One box of the 8-character code input. */
+  /** One box of the 8-character code input: phone size, and the larger one from tablet up. */
   codeBox: { width: 34, height: 52 },
+  codeBoxWide: { width: 44, height: 60 },
   /** Semicircle notches of the ticket card. */
   notch: 20,
   quickAction: 64,
@@ -475,10 +475,41 @@ export const layout = {
   ordersRailWidth: 360,
   /** Width from which the Pesanan rail appears (below it the single column fills the page). */
   ordersRailBreakpoint: 1200,
+  /**
+   * Kode: the history rail appears once the column beside the sidebar is this wide (900 leaves the
+   * entry card 488 even with a 380 rail; below it the single column fills the page instead).
+   */
+  confirmRailMinArea: 900,
+  confirmRailWidth: 380,
+  /**
+   * Kode entry card: the code boxes keep their full width, the actions get a fixed column and the
+   * card only goes side by side when both fit on one line (below that it stacks).
+   */
+  confirmCodeWidth: 388,
+  confirmActionWidth: 240,
+  confirmRowCardMin: 700,
+  /** Kode success card: the confirmation column never stretches across a wide desktop card. */
+  confirmSuccessWidth: 420,
+  /** Kode header strip: the three figures never collapse into each other on a wide header. */
+  confirmTodayCellMin: 110,
+  /** Kode history: the two range options stop stretching here (they fill a 360 phone). */
+  confirmRangeWidth: 320,
   /** Offer cards: the grid adds a column for every this many px of width. */
   listingCardMin: 300,
   /** Avoid oversized cards when the home feed has only one or two offers. */
   listingCardMax: 560,
+  /** Canteen Penawaran: the stock-composition rail and its segment gap. */
+  offerStockHeight: 6,
+  offerStockGap: 2,
+  /** Buat penawaran: the 4-step progress rail and the menu picker's smallest tile. */
+  stepRailHeight: 6,
+  stepRailGap: 6,
+  menuTileMin: 150,
+  /** Computed deadline options wrap into cards at least this wide. */
+  deadlineOptionMin: 140,
+  /** The cooked → pickup → eat-by timeline: node diameter and connector thickness. */
+  timelineDot: 8,
+  timelineLine: 2,
   /** Header title column wraps under its action below this width. */
   headerTitleMin: 200,
   /** Infinite lists load the next page when the scroll is this close to the end. */

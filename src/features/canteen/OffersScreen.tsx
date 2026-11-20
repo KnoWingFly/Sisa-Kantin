@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -8,27 +8,22 @@ import {
   AppText,
   Button,
   Card,
-  ConsumeByChip,
   Dialog,
   EmptyState,
   ErrorState,
   FadeRise,
+  FadeSwap,
   Icon,
   JellyRadio,
-  PhotoThumb,
-  PriceTag,
   ResponsiveGrid,
   Screen,
   ScreenHeader,
   SegmentedControl,
   Skeleton,
-  StatusChip,
-  type StatusTone,
 } from '@/components';
-import { SimulatedBadge } from '@/components/SimulatedBadge';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { useSession } from '@/features/auth/SessionProvider';
-import { formatTime } from '@/lib/format';
+import { useBreakpoint } from '@/lib/useBreakpoint';
 import { rpcErrorText } from '@/lib/rpcErrors';
 import { makeStyles, useTheme } from '@/theme';
 
@@ -40,34 +35,30 @@ import {
   type ListingFilter,
 } from './api';
 import { EditListingSheet } from './EditListingSheet';
+import { CanteenOfferCard } from './offers/CanteenOfferCard';
+import { OfferSummary } from './offers/OfferSummary';
 import { useCanteenRealtime } from './useCanteenRealtime';
 
-type DisplayStatus = 'active' | 'sold_out' | 'expired' | 'cancelled' | 'closed';
-
-const STATUS: Record<DisplayStatus, { tone: StatusTone; key: `offers.status.${DisplayStatus}` }> = {
-  active: { tone: 'success', key: 'offers.status.active' },
-  sold_out: { tone: 'neutral', key: 'offers.status.sold_out' },
-  expired: { tone: 'neutral', key: 'offers.status.expired' },
-  cancelled: { tone: 'danger', key: 'offers.status.cancelled' },
-  closed: { tone: 'neutral', key: 'offers.status.closed' },
-};
-
-function displayStatus(value: string): DisplayStatus {
-  return value in STATUS ? (value as DisplayStatus) : 'closed';
-}
-
-/** Penawaran tab: the canteen's own offers, Aktif / Riwayat, with edit and cancel/delete. */
+/**
+ * Penawaran (direction: Etalase). The header answers "what is still on the tray right now"; the
+ * board below is photo-first, one flat card per offer, with the stock composition and the pickup
+ * deadline as the only urgency signal. Business rules, edit sheet and cancel/delete dialog are
+ * unchanged.
+ */
 export function OffersScreen() {
   const styles = useStyles();
   const theme = useTheme();
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const canteenId = useSession().profile?.canteen_id ?? null;
+  const { breakpoint } = useBreakpoint();
+  const compactAction = breakpoint === 'phone';
   const [filter, setFilter] = useState<ListingFilter>('active');
   const [availability, setAvailability] = useState<'all' | 'available' | 'soldOut'>('all');
   const [editing, setEditing] = useState<CanteenListing | null>(null);
   const [removing, setRemoving] = useState<CanteenListing | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [noticeId, setNoticeId] = useState(0);
   useCanteenRealtime(canteenId);
 
   const listings = useQuery({
@@ -81,7 +72,7 @@ export function OffersScreen() {
     onSuccess: (outcome) => {
       const reserved = removing?.reserved_orders ?? 0;
       setRemoving(null);
-      setNotice(
+      showNotice(
         outcome === 'deleted'
           ? t('offers.removedDeleted')
           : t('offers.removedCancelled', { count: reserved }),
@@ -91,16 +82,29 @@ export function OffersScreen() {
     },
   });
 
+  function showNotice(message: string) {
+    setNotice(message);
+    setNoticeId((current) => current + 1);
+  }
+
+  // The notice is a confirmation, not a page fixture: it clears itself after a few seconds.
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 4000);
+    return () => clearTimeout(timer);
+  }, [notice, noticeId]);
+
   const all = listings.data ?? [];
-  const isSoldOut = (l: CanteenListing) => l.quantity_available <= 0;
+  const isSoldOut = (listing: CanteenListing) => listing.quantity_available <= 0;
   // Availability only applies to open offers (Aktif); Riwayat is already final.
   const items =
     filter === 'active' && availability !== 'all'
-      ? all.filter((l) => (availability === 'soldOut') === isSoldOut(l))
+      ? all.filter((listing) => (availability === 'soldOut') === isSoldOut(listing))
       : all;
   const addButton = (
     <Button
-      label={t('offers.add')}
+      label={compactAction ? t('offers.addShort') : t('offers.add')}
+      accessibilityLabel={t('offers.add')}
       icon="plus"
       size="compact"
       onPress={() => router.push('/canteen/listing/new')}
@@ -121,7 +125,15 @@ export function OffersScreen() {
         eyebrow={t('offers.eyebrow')}
         title={t('offers.title')}
         action={<NotificationBell tone="hero" />}
-      />
+      >
+        <OfferSummary
+          mode={filter}
+          listings={all}
+          pending={listings.isPending}
+          error={listings.isError}
+        />
+      </ScreenHeader>
+
       <View style={styles.body}>
         <View style={styles.toolbar}>
           <View style={styles.flex}>
@@ -132,22 +144,27 @@ export function OffersScreen() {
                 { value: 'history', label: t('offers.tabHistory'), testID: 'offers-tab-history' },
               ]}
               value={filter}
-              onChange={setFilter}
+              onChange={(next) => {
+                setNotice(null);
+                setFilter(next);
+              }}
             />
           </View>
           {addButton}
         </View>
+
         {filter === 'active' ? (
           <JellyRadio
             label={t('offers.availabilityLabel')}
             wrap
+            gap={theme.spacing.sm}
             options={(['all', 'available', 'soldOut'] as const).map((value) => ({
               value,
               label: t(`offers.availability.${value}`, {
                 count:
                   value === 'all'
                     ? all.length
-                    : all.filter((l) => (value === 'soldOut') === isSoldOut(l)).length,
+                    : all.filter((listing) => (value === 'soldOut') === isSoldOut(listing)).length,
               }),
               testID: `offers-availability-${value}`,
             }))}
@@ -155,66 +172,96 @@ export function OffersScreen() {
             onChange={setAvailability}
           />
         ) : null}
+
         {notice ? (
-          <AppText variant="labelMd" color="success" role="status" testID="offers-notice">
-            {notice}
-          </AppText>
+          <FadeRise key={noticeId} style={styles.noticeWrap}>
+            <View style={styles.notice} role="status" testID="offers-notice">
+              <Icon name="circle-check" size="sm" color="success" />
+              <AppText variant="labelMd" color="success" style={styles.flex}>
+                {notice}
+              </AppText>
+            </View>
+          </FadeRise>
         ) : null}
-        {listings.isPending ? (
-          <View style={styles.list} aria-hidden>
-            <Skeleton height={140} radius="md" />
-            <Skeleton height={140} radius="md" />
-          </View>
-        ) : listings.isError ? (
-          <ErrorState
-            message={rpcErrorText(t, listings.error)}
-            onRetry={() => listings.refetch()}
-          />
-        ) : items.length === 0 ? (
-          <EmptyState
-            icon="tag"
-            title={
-              filter === 'history'
-                ? t('offers.emptyHistory')
-                : all.length > 0
-                  ? t('offers.emptyFiltered')
-                  : t('offers.emptyActive')
-            }
-            message={filter === 'active' ? t('offers.emptyActiveMessage') : undefined}
-            action={
-              filter === 'active'
-                ? { label: t('offers.add'), onPress: () => router.push('/canteen/listing/new') }
-                : undefined
-            }
-          />
-        ) : (
-          <ResponsiveGrid minItemWidth={theme.layout.gridCellMin} maxColumns={3} gap="sm">
-            {items.map((listing, index) => (
-              <FadeRise key={listing.id} index={index}>
-                <OfferCard
-                  listing={listing}
-                  onEdit={
-                    filter === 'active'
-                      ? () => {
-                          setNotice(null);
-                          setEditing(listing);
-                        }
-                      : undefined
-                  }
-                  onRemove={
-                    filter === 'active' || listing.total_orders === 0
-                      ? () => {
-                          setNotice(null);
-                          remove.reset();
-                          setRemoving(listing);
-                        }
-                      : undefined
-                  }
-                />
-              </FadeRise>
-            ))}
-          </ResponsiveGrid>
-        )}
+
+        <FadeSwap swapKey={`${filter}-${availability}`} style={styles.listWrap}>
+          {listings.isPending ? (
+            <ResponsiveGrid
+              minItemWidth={theme.layout.listingCardMin}
+              maxColumns={3}
+              gap="md"
+              testID="offers-grid-skeleton"
+            >
+              {[0, 1, 2].map((cell) => (
+                <View key={cell} aria-hidden>
+                  <OfferSkeleton />
+                </View>
+              ))}
+            </ResponsiveGrid>
+          ) : listings.isError ? (
+            <ErrorState
+              message={rpcErrorText(t, listings.error)}
+              onRetry={() => listings.refetch()}
+            />
+          ) : items.length === 0 ? (
+            <EmptyState
+              icon="tag"
+              title={
+                filter === 'history'
+                  ? t('offers.emptyHistory')
+                  : all.length > 0
+                    ? t('offers.emptyFiltered')
+                    : t('offers.emptyActive')
+              }
+              message={
+                filter === 'active'
+                  ? all.length > 0
+                    ? t('offers.emptyFilteredMessage')
+                    : t('offers.emptyActiveMessage')
+                  : undefined
+              }
+              action={
+                filter === 'active'
+                  ? all.length > 0
+                    ? { label: t('offers.showAll'), onPress: () => setAvailability('all') }
+                    : { label: t('offers.add'), onPress: () => router.push('/canteen/listing/new') }
+                  : undefined
+              }
+            />
+          ) : (
+            <ResponsiveGrid
+              minItemWidth={theme.layout.listingCardMin}
+              maxColumns={3}
+              gap="md"
+              testID="offers-grid"
+            >
+              {items.map((listing, index) => (
+                <FadeRise key={listing.id} index={index}>
+                  <CanteenOfferCard
+                    listing={listing}
+                    onEdit={
+                      filter === 'active'
+                        ? () => {
+                            setNotice(null);
+                            setEditing(listing);
+                          }
+                        : undefined
+                    }
+                    onRemove={
+                      filter === 'active' || listing.total_orders === 0
+                        ? () => {
+                            setNotice(null);
+                            remove.reset();
+                            setRemoving(listing);
+                          }
+                        : undefined
+                    }
+                  />
+                </FadeRise>
+              ))}
+            </ResponsiveGrid>
+          )}
+        </FadeSwap>
       </View>
 
       {editing ? (
@@ -224,7 +271,7 @@ export function OffersScreen() {
           onClose={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);
-            setNotice(t('offers.saved'));
+            showNotice(t('offers.saved'));
           }}
         />
       ) : null}
@@ -284,6 +331,22 @@ export function OffersScreen() {
   );
 }
 
+function OfferSkeleton() {
+  const styles = useStyles();
+  return (
+    <Card padding="none" style={styles.skeletonCard}>
+      <Skeleton height={190} radius="sm" />
+      <View style={styles.skeletonBody}>
+        <Skeleton height={22} width="72%" />
+        <Skeleton height={30} width="46%" />
+        <Skeleton height={6} radius="pill" />
+        <Skeleton height={16} width="58%" />
+        <Skeleton height={16} width="42%" />
+      </View>
+    </Card>
+  );
+}
+
 function Consequence({ icon, text }: { icon: 'circle-x' | 'bell' | 'history'; text: string }) {
   const styles = useStyles();
   return (
@@ -294,126 +357,25 @@ function Consequence({ icon, text }: { icon: 'circle-x' | 'bell' | 'history'; te
   );
 }
 
-function OfferCard({
-  listing,
-  onEdit,
-  onRemove,
-}: {
-  listing: CanteenListing;
-  onEdit?: () => void;
-  onRemove?: () => void;
-}) {
-  const styles = useStyles();
-  const { t, i18n } = useTranslation();
-  const status = STATUS[displayStatus(listing.display_status)];
-  return (
-    <Card
-      testID={`offer-${listing.id}`}
-      style={listing.display_status === 'sold_out' ? styles.soldOut : undefined}
-    >
-      <View style={styles.card}>
-        <View style={styles.row}>
-          <PhotoThumb
-            variant="thumb"
-            path={listing.photo_path}
-            label={listing.title}
-            category={listing.category}
-          />
-          <View style={styles.text}>
-            <View style={styles.titleRow}>
-              <AppText variant="titleMd" numberOfLines={2} style={styles.flex}>
-                {listing.title}
-              </AppText>
-              <StatusChip label={t(status.key)} tone={status.tone} />
-            </View>
-            <PriceTag
-              normalPrice={listing.normal_price}
-              discountPrice={listing.discount_price}
-              hideBadge
-            />
-          </View>
-        </View>
-        <View style={styles.counts} accessibilityRole="text">
-          <Count label={t('offers.remaining')} value={listing.quantity_available} />
-          <Count label={t('offers.reserved')} value={listing.reserved_portions} />
-          <Count label={t('offers.picked')} value={listing.picked_portions} />
-        </View>
-        <View style={styles.meta}>
-          <View style={styles.metaItem}>
-            <Icon name="clock" size="sm" color="textMuted" />
-            <AppText variant="labelSm" color="textMuted">
-              {t('offers.deadline', { time: formatTime(listing.pickup_deadline, i18n.language) })}
-            </AppText>
-          </View>
-          <ConsumeByChip iso={listing.consume_by} />
-          {listing.is_simulated ? <SimulatedBadge /> : null}
-        </View>
-        {onEdit || onRemove ? (
-          <View style={styles.actions}>
-            {onRemove ? (
-              <Button
-                label={listing.total_orders > 0 ? t('offers.cancel') : t('offers.delete')}
-                variant="ghost"
-                size="compact"
-                onPress={onRemove}
-                testID={`offer-remove-${listing.id}`}
-              />
-            ) : null}
-            {onEdit ? (
-              <Button
-                label={t('offers.edit')}
-                icon="pencil"
-                variant="secondary"
-                size="compact"
-                onPress={onEdit}
-                testID={`offer-edit-${listing.id}`}
-              />
-            ) : null}
-          </View>
-        ) : null}
-      </View>
-    </Card>
-  );
-}
-
-function Count({ label, value }: { label: string; value: number }) {
-  const styles = useStyles();
-  return (
-    <View style={styles.count}>
-      <AppText variant="titleMd" style={styles.tabular}>
-        {value}
-      </AppText>
-      <AppText variant="labelSm" color="textMuted">
-        {label}
-      </AppText>
-    </View>
-  );
-}
-
 const useStyles = makeStyles((t) => ({
   body: { paddingHorizontal: t.layout.gutter, paddingVertical: t.spacing.lg, gap: t.spacing.md },
   toolbar: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   flex: { flex: 1, minWidth: 0 },
-  list: { gap: t.spacing.sm },
-  card: { gap: t.spacing.md },
-  // Sold out: muted card, the "Habis" chip still says why.
-  soldOut: { opacity: t.opacity.disabled, backgroundColor: t.colors.surfaceAlt },
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing.md },
-  text: { flex: 1, minWidth: 0, gap: t.spacing.xs },
-  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing.sm },
-  counts: {
+  listWrap: { gap: t.spacing.md },
+  noticeWrap: { width: '100%' },
+  notice: {
     flexDirection: 'row',
-    gap: t.spacing.md,
+    alignItems: 'center',
+    gap: t.spacing.sm,
     paddingVertical: t.spacing.sm,
     paddingHorizontal: t.spacing.md,
-    borderRadius: t.radius.md,
-    backgroundColor: t.colors.surfaceAlt,
+    borderRadius: t.radius.button,
+    backgroundColor: t.colors.successSoft,
+    borderWidth: t.layout.hairline,
+    borderColor: t.colors.successBorder,
   },
-  count: { flex: 1, minWidth: 0, alignItems: 'center' },
-  tabular: { fontVariant: ['tabular-nums'] },
-  meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.spacing.sm },
-  metaItem: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.xs },
-  actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: t.spacing.sm },
+  skeletonCard: { overflow: 'hidden' },
+  skeletonBody: { padding: t.layout.cardPadding, gap: t.spacing.md },
   consequences: { gap: t.spacing.sm },
   consequence: { flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing.sm },
 }));

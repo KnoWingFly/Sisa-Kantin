@@ -1,5 +1,12 @@
-import type { PropsWithChildren, ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, View } from 'react-native';
+import type { PropsWithChildren, ReactNode, RefObject } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useBreakpoint } from '@/lib/useBreakpoint';
@@ -32,6 +39,8 @@ type ScreenProps = PropsWithChildren<{
   onRefresh?: () => void;
   /** Infinite lists: called when the scroll gets near the end of the content. */
   onEndReached?: () => void;
+  /** Access to the scroll view (a multi-step form resets its position between steps). */
+  scrollRef?: RefObject<ScrollViewInstance | null>;
   testID?: string;
 }>;
 
@@ -50,6 +59,7 @@ export function Screen({
   refreshing,
   onRefresh,
   onEndReached,
+  scrollRef,
   testID,
 }: ScreenProps) {
   const styles = useStyles();
@@ -70,7 +80,9 @@ export function Screen({
           width: '100%',
           maxWidth:
             capOverride ??
-            (breakpoint === 'tablet' ? theme.layout.tabletContentWidth : theme.layout.maxContentWidth),
+            (breakpoint === 'tablet'
+              ? theme.layout.tabletContentWidth
+              : theme.layout.maxContentWidth),
           alignSelf: 'center' as const,
         }
       : null;
@@ -80,20 +92,29 @@ export function Screen({
         styles.content,
         padded ? null : styles.bleed,
         cap,
-        width === 'auth' ? styles.authOuter : width === 'form' || width === 'narrow' ? styles.formOuter : null,
+        width === 'auth'
+          ? styles.authOuter
+          : width === 'form' || width === 'narrow'
+            ? styles.formOuter
+            : null,
       ]}
     >
       {inner ? <View style={inner}>{children}</View> : children}
     </View>
   );
   return (
-    <SafeAreaView style={styles.safe} edges={safeTop ? ['top', 'left', 'right'] : ['left', 'right']} testID={testID}>
+    <SafeAreaView
+      style={styles.safe}
+      edges={safeTop ? ['top', 'left', 'right'] : ['left', 'right']}
+      testID={testID}
+    >
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         {scroll ? (
           <ScrollView
+            ref={scrollRef}
             style={styles.flex}
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"

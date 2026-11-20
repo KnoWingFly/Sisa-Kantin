@@ -105,6 +105,10 @@ export const motion = {
   countdownPopScale: 1.06,
   /** Pickup code pops in after the success check. */
   successCodeFrom: 0.92,
+  /** Pickup code entry: a box pops as its character lands, and the checking rail sweeps under it. */
+  codeCharPopScale: 1.05,
+  codeCheckingSweepMs: 1000,
+  codeCheckingBand: 0.34,
   /** Reload / retry buttons keep their spinner at least this long so it is noticed. */
   minBusyMs: 700,
   /** Floating-label input: the lifted label settles at this scale. */
