@@ -10,20 +10,21 @@ Read `docs/SPEC.md` (source of truth) and `docs/PROGRESS.md` (state) at the star
 - i18n: i18next + react-i18next + expo-localization. Indonesian (id) default, English (en) selectable in Settings.
 - Zod for all external input. @tanstack/react-query for data. React Native StyleSheet + src/theme for styling.
 - Tests: Jest (jest-expo) + React Native Testing Library; pgTAP via `supabase test db`; Jest integration tests against the local Supabase stack; Playwright for one web E2E flow.
+- Python 3 is allowed only for offline training in ml/. It is never deployed and never imported by app code.
 
 ## Product decisions already made (do not re-litigate)
 - No campus email-domain restriction. Anyone can sign up as a student.
 - Students get a code plus a QR on their ticket. Canteen staff on phones can scan the QR (native only, expo-camera); scanning only fills the code and previews, staff still confirm. Desktop/web staff type the code.
 - Photo input is an upload component (drag-and-drop on web, picker on native); no AI processing. Photos are re-encoded and size-limited client-side.
 - Limits: max 3 portions per order, max 3 concurrent reserved orders per student.
-- No LLM or paid model anywhere. Prediction is statistical TypeScript. Notifications are an in-app inbox, no push. Do not use Intl.RelativeTimeFormat or locale-option toLocale*String; use src/lib/format.ts (Hermes lacks full Intl).
+- No LLM or paid model anywhere. Prediction uses stat-v2 (statistical TypeScript) and ml-v1 (a pooled LightGBM model trained offline in Python in ml/, evaluated in TypeScript inside predict-surplus, no external API at runtime). ml-v1 is trained on simulated data and must be described that way. ml-v1 also returns a quantile range (10th to 90th percentile) from two extra LightGBM models. Portion numbers are shown as whole numbers in the UI (display rounding only; stored and API values stay exact). The range comes from simulated data and is not a guarantee. Notifications are an in-app inbox, no push. Do not use Intl.RelativeTimeFormat or locale-option toLocale*String; use src/lib/format.ts (Hermes lacks full Intl).
 
 ## Commands (created in Phase 1; keep them working)
 npm run typecheck, npm run lint, npm test, npm run test:db, npm run test:integration, npm run web:build (expo export -p web), npm run e2e, npm run db:types.
 Local backend: npx supabase start (needs Docker), npx supabase db reset.
 
 ## Layout
-app/ routes · src/features/<feature>/ · src/lib/ · src/i18n/{id,en}.json · src/theme/ · supabase/migrations/ · supabase/functions/{predict-surplus,admin-*,_shared}/ · supabase/tests/ · tests/ · docs/
+app/ routes · src/features/<feature>/ · src/lib/ · src/i18n/{id,en}.json · src/theme/ · supabase/migrations/ · supabase/functions/{predict-surplus,admin-*,_shared}/ · supabase/tests/ · tests/ · docs/ · ml/ (offline training)
 
 ## Hard rules: security
 1. RLS on every public table; default deny; no USING (true) on writes.

@@ -308,6 +308,65 @@ npx supabase stop && npx supabase start
    publish an offer for it from the canteen account and check that "Menu favoritmu tersedia" arrives in the bell while
    the app is open.
 
+## 5e. Manual steps for this update (ml-v1 predictor, offline training)
+
+The `predict-surplus` function now evaluates a pooled LightGBM model (`ml-v1`) in pure TypeScript before
+falling back to `stat-v2`. Nothing runs at request time except the bundled tree walk; Python is offline only.
+
+1. Push the new migration (it widens the `predictions.model_version` and `method` check constraints):
+   ```bash
+   npx supabase db push
+   ```
+2. The model weights are committed in `supabase/functions/_shared/ml-v1.model.ts`, so redeploy the function:
+   ```bash
+   npx supabase functions deploy predict-surplus
+   ```
+   No new secrets. `ALLOWED_ORIGINS` from §5b still applies.
+3. Retraining is optional and offline (never needed for a deploy). From the repo root:
+   ```bash
+   cd ml
+   python3 -m venv .venv
+   source .venv/bin/activate
+   pip install -r requirements.txt
+   python ml/generate_data.py   # deterministic simulated training set (see ml/README.md)
+   python ml/train.py           # prints ml-v1 validation MAE and the baseline MAE
+   python ml/export_model.py    # rewrites ml-v1.model.ts and the parity fixture
+   cd ..
+   npx jest --selectProjects unit tests/unit/ml-parity.test.ts
+   ```
+   `ml/.venv`, `ml/data` and `ml/out` are gitignored; only the generated `.ts` model and the fixture are
+   committed. `ml/README.md` also shows how to train on an export of the local database instead.
+4. Optional: archive the weights to a Hugging Face Hub repo (ml/README.md). It is storage only; the Edge
+   Function never fetches anything at runtime.
+5. Redeploy the web app (Vercel) if you changed the prediction screen; the payload shape only gained
+   `method = 'lightgbm'`, which the client already accepts.
+
+## 5f. Manual steps for this update (ml-v1 quantile range + whole-number display)
+
+The prediction now also carries a 10th–90th percentile range from two extra LightGBM boosters, stored in
+the new `predictions.predicted_low` / `predicted_high` columns. Do these steps **in this exact order**.
+
+1. Retrain and export (offline, from the repo root):
+   ```bash
+   source ml/.venv/bin/activate
+   python ml/generate_data.py     # only if ml/data/daily_logs.csv is missing
+   python ml/train.py             # prints point MAE, range coverage and average width
+   python ml/export_model.py      # rewrites ml-v1.model.ts (point + low + high) and the parity fixture
+   npx jest --selectProjects unit --runInBand tests/unit/ml-parity.test.ts
+   ```
+2. Push the migration **before** deploying the function:
+   ```bash
+   npx supabase db push
+   ```
+   This adds `predicted_low` and `predicted_high`. The next step writes them, so a deploy that lands
+   first fails with "column does not exist".
+3. Deploy the function:
+   ```bash
+   npx supabase functions deploy predict-surplus
+   ```
+   No new secrets.
+4. Redeploy the web app (Vercel) so the whole-number display and the range line are live.
+
 ## 6. Smoke test after deploy
 
 - Open `/sign-up`, create a student account, confirm you land on the student home.

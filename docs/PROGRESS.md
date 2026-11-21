@@ -13,6 +13,97 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 
 **Next:** Phase 7 (waiting for the user to commit Phase 6 and say "continue"). Feature freeze is in effect.
 
+## Prediksi ml-v1: pooled LightGBM (2026-11-20)
+
+- [x] Second forecaster `ml-v1`: one pooled LightGBM regression model, trained offline in Python in
+  `ml/`, evaluated inside `predict-surplus` in pure TypeScript. `stat-v2` stays the fallback for items
+  with too little history or on any evaluation error. No LLM, no paid API, no runtime network call,
+  no Python at runtime.
+- [x] `ml/`: `generate_data.py` (deterministic simulated training set, seed 20261120, 48 items ×
+  150 days, every row `is_simulated = true`), `features.py` (8 features over the 84-day window),
+  `train.py` (chronological 80/20 split, `num_leaves=7`, `max_depth=3`, `learning_rate=0.05`,
+  `min_data_in_leaf=20`, early stopping), `export_model.py` (validates numeric `<=` splits, refuses
+  categorical ones, writes the TypeScript model and the parity fixture), `requirements.txt`,
+  `README.md`. `ml/.venv/`, `ml/data/`, `ml/out/` are gitignored.
+- [x] Data-source decision: the demo seed keeps 28 days per item, which yields only 8 valid feature
+  rows — a model trained on it collapses to a constant and predicts 0 leftovers for the seeded
+  canteens. The committed model is therefore trained on the larger simulated generator set;
+  training on a local-database export is still documented as a smoke test. Recorded in DECISIONS and
+  SPEC §7 A2.
+- [x] Model: 197 trees, 80.8 KB TypeScript (limit 500 KB), validation MAE **0.9303** portions vs
+  baseline `same_dow_mean4` **0.9640** on 4,684 train / 1,172 validation rows. Metadata carries
+  `simulated: true`, both MAEs and the row counts.
+- [x] TypeScript evaluation: `supabase/functions/_shared/lgbm.ts` (Zod-validated tree model, left on
+  `<=`, sum of leaves, clamped to `>= 0`) and `ml-features.ts` (exact mirror of `features.py`).
+  `predict-surplus` tries ml-v1 first, reuses the existing production/discount rules, stores
+  `method = 'lightgbm'`, `model_version = 'ml-v1'` and the global validation MAE in `backtest_mae`,
+  and falls back to `predictStatistical` when features are null or anything throws.
+- [x] Migration `20261120000100_predictions_ml_v1.sql` widens `predictions.model_version` to include
+  `ml-v1` and `method` to include `lightgbm`; `supabase/tests/database/014_predictions_ml_v1.test.sql`
+  covers accept and reject cases on its own rolled-back menu item.
+- [x] Tests: `tests/unit/ml-parity.test.ts` (70 fixture cases: 60 valid + 10 null, features within
+  1e-9 and predictions within 1e-6 of Python), two new `predict-handler` cases (ml-v1 chosen with a
+  valid feature vector and the global MAE stored; stat-v2 when same-weekday history is short),
+  `tests/integration/predict-ml.test.ts` (ml-v1 for a seeded item, stat-v2 for a 2-log item), and the
+  paging test now expects the ml-v1 prediction built from all 84 logs of each item (it previously
+  pinned `stat-v2`). Client `predictionSchema` accepts `method = 'lightgbm'`.
+- [x] Docs: CLAUDE.md (stack/layout), SPEC §7, DECISIONS (2026-11-20 entry), SETUP §5e (push,
+  redeploy, optional retrain/Hub archive), `ml/README.md`, this entry. `.prettierignore` skips the
+  generated model file.
+- [x] Verified (real output): `npm run typecheck` PASS; `npm run lint` reports only the two
+  pre-existing stale UI-test imports (`menu-form`, `theme-persistence`); `npm run web:build` PASS;
+  `npm run test:backend` PASS (functions 51/51, i18n parity 4/4, integration 40/40); `supabase test db`
+  PASS (531 pgTAP tests in 13 files); `npm run check:functions` PASS (Deno check + lint). Prettier clean
+  on the changed TypeScript except the generated model (ignored).
+- [x] Not run on purpose (owner's rule): UI, component, e2e, screenshot and theme tests. The
+  predictions screen is unchanged apart from accepting the new `method` value; the owner reviews it
+  manually. Nothing was committed.
+
+## Prediksi ml-v1: quantile range + whole-number display (2026-11-20)
+
+- [x] Quantile range (change A): `ml/train.py` now trains two extra boosters with LightGBM's
+  `quantile` objective at `alpha = 0.1` and `alpha = 0.9`, same 8 features, same chronological
+  80/20 split, same fixed seed and the same small parameters (`num_leaves=7`, `max_depth=3`,
+  `learning_rate=0.05`, `min_data_in_leaf=20`, early stopping). Post-processing:
+  `low = max(0, min(low, point))`, `high = max(high, point)`, so the interval always contains the
+  point forecast. One tuning configuration was used and honestly reported (no hidden attempts).
+- [x] Validation (real output): point MAE **0.9303** (unchanged), range coverage **76.02%**
+  (target ~80%, inside the accepted 70–90% band), average width **3.1526 portions**. All data is
+  simulated.
+- [x] Export: `ml/export_model.py` writes the low/high forests into `ml-v1.model.ts` as
+  `quantile.lowTrees` / `quantile.highTrees` plus metadata (`quantileAlphas`, `quantileCoverage`,
+  `quantileAvgWidth`), keeps `version: 'ml-v1'` and `simulated: true`. File is **249,761 bytes
+  (243.9 KB)**, under the 500 KB limit. The parity fixture now has 70 cases (60 valid + 10 null) with
+  `low`/`high` (null cases stay null).
+- [x] TypeScript: `lgbm.ts` gains `predictLgbmRange` (same clamp rules) and the Zod schema grows the
+  quantile forests and metadata. `tests/unit/ml-parity.test.ts` checks `low`/`high` within 1e-6 and
+  the bracket invariant for every case: **74 passed**.
+- [x] Database: `20261121000100_predictions_quantile_range.sql` adds nullable `predicted_low` /
+  `predicted_high` `numeric(10,2)` and a CHECK that both are null or both are set with
+  `0 <= predicted_low <= predicted_high`; `model_version`/`method` constraints untouched. New
+  `supabase/tests/database/015_predictions_quantile_range.test.sql` (9 assertions). Neither was run:
+  Docker is unavailable in this environment.
+- [x] Edge Function: ml-v1 items store and return `predictedLow`/`predictedHigh`; a failure inside the
+  range code yields `null` for that item only. stat-v2 items get `null` for both. Point forecast,
+  production, discount, method, model version and backtest MAE are unchanged. Functions suite: **51
+  passed**, including `low <= point <= high` for ml-v1 and a null range for stat-v2.
+- [x] UI (change B): `formatPortions` (Math.round, no Intl) shows every portion number as a whole
+  number on the prediction cards (leftover, suggested production, average error). An average error
+  that rounds to 0 shows "kurang dari 1 porsi" / "less than 1 portion". A range line appears only
+  when both ends exist and differ after rounding. New i18n keys in `id.canteen.json` and
+  `en.canteen.json`; layout, colours and components unchanged. `formatPortions` has a pure unit test.
+- [x] Docs: CLAUDE.md, SPEC §7 A2, DECISIONS (quantile range vs fake confidence, display-only
+  rounding, coverage on simulated data only, backtest_mae stays global), SETUP §5f (exact manual
+  order: retrain/export, `db push`, `functions deploy`; migration before function), `ml/README.md`
+  and this entry.
+- [x] Verified (real output): `npm run typecheck` PASS; `npm run web:build -- --max-workers 2` PASS;
+  unit format + i18n parity 28 passed; `npx jest --selectProjects functions` 51 passed; repository
+  lint clean on every changed file (repo-wide lint still reports only the two long-standing stale
+  UI-test imports).
+- [ ] Not run (no Docker): `supabase test db` (pgTAP, including 015), `npm run test:integration`,
+  `supabase start`/`db reset`. Not run on purpose (owner's rule): UI, component, e2e and screenshot
+  tests. Nothing was committed.
+
 ## Kode: Meja Kasir (2026-11-20)
 
 - [x] Direction A "Meja Kasir" built from the approved plan. Scope: the canteen Kode screen only
