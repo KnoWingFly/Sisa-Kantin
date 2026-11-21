@@ -131,6 +131,14 @@ export function formatCount(value: number, language: string): string {
   return rounded < 0 ? `-${grouped}` : grouped;
 }
 
+/**
+ * Portions are shown as whole numbers (display only: stored and API values stay
+ * exact). No locale options and no Intl, so Hermes and web agree.
+ */
+export function formatPortions(value: number): string {
+  return String(Math.round(value));
+}
+
 /** Calendar date in Asia/Jakarta as "YYYY-MM-DD". */
 export function jakartaDate(ms: number): string {
   const p = jakartaParts(ms);

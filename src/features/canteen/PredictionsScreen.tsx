@@ -20,7 +20,7 @@ import {
   StatusChip,
 } from '@/components';
 import { useSession } from '@/features/auth/SessionProvider';
-import { formatCount, formatDate, formatDecimal, formatWeekday } from '@/lib/format';
+import { formatDate, formatPortions, formatWeekday } from '@/lib/format';
 import { rpcErrorText } from '@/lib/rpcErrors';
 import { makeStyles, useTheme } from '@/theme';
 
@@ -136,10 +136,20 @@ function PredictionCard({
   history: RecentLeftover[];
 }) {
   const styles = useStyles();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const p = item.prediction;
-  // Round once so the shown number and the plural form agree.
+  // Round once so the shown number and the plural form agree. Rounding is display
+  // only: the API and the database keep the exact values.
   const leftover = p ? Math.round(p.predictedLeftover * 100) / 100 : 0;
+  // The quantile range is shown only when both ends exist and differ after rounding.
+  const low = p && p.predictedLow != null ? Math.round(p.predictedLow) : null;
+  const high = p && p.predictedHigh != null ? Math.round(p.predictedHigh) : null;
+  const maeText =
+    p && typeof p.backtestMae === 'number'
+      ? Math.round(p.backtestMae) === 0
+        ? t('predictions.maeLessThanOne')
+        : t('predictions.maeAbout', { mae: formatPortions(p.backtestMae) })
+      : null;
   return (
     <Card testID={`prediction-${item.menuItemId}`}>
       <View style={styles.head}>
@@ -177,12 +187,12 @@ function PredictionCard({
             metrics={[
               {
                 label: t('predictions.leftover'),
-                value: formatDecimal(leftover, i18n.language),
+                value: formatPortions(leftover),
                 caption: t('canteen.summary.unitPortion'),
               },
               {
                 label: t('predictions.production'),
-                value: formatCount(p.suggestedProduction, i18n.language),
+                value: formatPortions(p.suggestedProduction),
                 caption: t('canteen.summary.unitPortion'),
               },
               {
@@ -191,19 +201,28 @@ function PredictionCard({
               },
             ]}
           />
+          {low !== null && high !== null && low !== high ? (
+            <AppText
+              variant="labelSm"
+              color="textMuted"
+              testID={`prediction-range-${item.menuItemId}`}
+            >
+              {t('predictions.range', { low: String(low), high: String(high) })}
+            </AppText>
+          ) : null}
           <AppText
             variant="labelSm"
             color="textMuted"
             testID={`prediction-caption-${item.menuItemId}`}
           >
-            {typeof p.backtestMae === 'number'
+            {maeText !== null
               ? t('predictions.captionBacktest', {
-                  leftover: formatDecimal(leftover, i18n.language),
-                  mae: formatDecimal(p.backtestMae, i18n.language),
+                  leftover: formatPortions(leftover),
+                  mae: maeText,
                   count: p.sampleCount,
                 })
               : t('predictions.captionRough', {
-                  leftover: formatDecimal(leftover, i18n.language),
+                  leftover: formatPortions(leftover),
                 })}
           </AppText>
           <Histogram

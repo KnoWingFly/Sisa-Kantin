@@ -3,6 +3,7 @@ import {
   discountPercent,
   formatDateTime,
   formatPickupCode,
+  formatPortions,
   formatRupiah,
   formatTime,
 } from '@/lib/format';
@@ -85,6 +86,23 @@ describe('formatPickupCode', () => {
   it('groups 8-char codes as 4+4', () => {
     expect(formatPickupCode('ABCD2345')).toBe('ABCD 2345');
     expect(formatPickupCode('ABC')).toBe('ABC');
+  });
+});
+
+describe('formatPortions', () => {
+  it.each([
+    [0.4, '0'],
+    [0.5, '1'],
+    [7.47, '7'],
+    [5.59, '6'],
+    [12.5, '13'],
+  ])('%d -> %s', (value, text) => {
+    expect(formatPortions(value)).toBe(text);
+  });
+
+  it('never uses decimals or grouping', () => {
+    expect(formatPortions(1234.6)).toBe('1235');
+    expect(formatPortions(0)).toBe('0');
   });
 });
 
