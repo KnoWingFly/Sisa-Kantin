@@ -4,6 +4,7 @@ dist
 coverage
 package-lock.json
 src/lib/database.types.ts
+supabase/functions/_shared/ml-v1.model.ts
 supabase/.temp
 supabase/migrations
 supabase/seed.sql

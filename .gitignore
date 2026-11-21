@@ -46,6 +46,12 @@ npm-debug.*
 .DS_Store
 design/stitch_sisa_kantin*
 
+# ml/ offline training artefacts (venv, exported data, model output)
+ml/.venv/
+ml/data/
+ml/out/
+__pycache__/
+
 # Design artifacts & agent skills
 design/
 skills-lock.json
