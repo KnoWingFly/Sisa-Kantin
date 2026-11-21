@@ -6,6 +6,9 @@ import {
   type LogRow,
   type PredictDeps,
 } from '../../supabase/functions/_shared/prediction/handler';
+import { buildFeatures } from '../../supabase/functions/_shared/ml-features';
+import { loadModel, predictLgbm, predictLgbmRange } from '../../supabase/functions/_shared/lgbm';
+import { MODEL } from '../../supabase/functions/_shared/ml-v1.model';
 
 const CORS = { 'Access-Control-Allow-Origin': '*' };
 const TODAY = '2026-10-28'; // Wednesday in Jakarta
@@ -214,6 +217,9 @@ describe('predict-surplus handler: results', () => {
           // 3 same-weekday samples: too few to backtest, so the mean of the last 4 is used.
           method: 'mean_last4',
           backtestMae: null,
+          // stat-v2 has no quantile range.
+          predictedLow: null,
+          predictedHigh: null,
         },
       },
       { menuItemId: 'item-2', name: 'Baru', normalPrice: 15000, prediction: null },
@@ -230,6 +236,8 @@ describe('predict-surplus handler: results', () => {
         model_version: 'stat-v2',
         method: 'mean_last4',
         backtest_mae: null,
+        predicted_low: null,
+        predicted_high: null,
       },
     ]);
   });
@@ -254,5 +262,85 @@ describe('predict-surplus handler: results', () => {
     const { status, body } = await call(request(), d);
     expect(status).toBe(500);
     expect(body).toEqual({ error: 'UNKNOWN' });
+  });
+});
+
+describe('predict-surplus handler: ml-v1 selection and fallback', () => {
+  // Four prior Thursdays plus three other days: enough for ml-v1 (>= 4 same
+  // weekday and >= 7 total), mirroring what buildFeatures requires.
+  function mlLogs(): LogRow[] {
+    return [
+      { log_date: '2026-10-01', produced: 30, sold: 25 },
+      { log_date: '2026-10-08', produced: 31, sold: 26 },
+      { log_date: '2026-10-15', produced: 29, sold: 24 },
+      { log_date: '2026-10-22', produced: 30, sold: 26 },
+      { log_date: '2026-10-24', produced: 28, sold: 23 },
+      { log_date: '2026-10-25', produced: 27, sold: 21 },
+      { log_date: '2026-10-26', produced: 30, sold: 24 },
+    ].map((row) => ({
+      menu_item_id: ITEM.id,
+      log_date: row.log_date,
+      produced: row.produced,
+      sold: row.sold,
+      is_simulated: true,
+    }));
+  }
+
+  it('uses ml-v1 when the features are valid and records the global MAE', async () => {
+    const d = deps({ loadLogs: jest.fn().mockResolvedValue(mlLogs()) });
+    const { status, body } = await call(request(), d);
+    expect(status).toBe(200);
+
+    const prediction = body.items[0].prediction;
+    expect(prediction).toMatchObject({
+      modelVersion: 'ml-v1',
+      method: 'lightgbm',
+      sampleCount: mlLogs().length,
+      inputsSimulated: true,
+      usedFallback: false,
+      backtestMae: MODEL.meta.validationMae,
+    });
+    // The prediction is the TypeScript booster output, rounded to 2 decimals.
+    const features = buildFeatures(
+      mlLogs().map((l) => ({ log_date: l.log_date, produced: l.produced, sold: l.sold })),
+      '2026-10-29',
+    );
+    expect(features).not.toBeNull();
+    expect(prediction.predictedLeftover).toBe(
+      Math.round(predictLgbm(loadModel(MODEL), features!) * 100) / 100,
+    );
+
+    // The quantile range comes from the two extra boosters and brackets the point.
+    const expectedRange = predictLgbmRange(loadModel(MODEL), features!);
+    expect(prediction.predictedLow).toBe(Math.round(expectedRange.low * 100) / 100);
+    expect(prediction.predictedHigh).toBe(Math.round(expectedRange.high * 100) / 100);
+    expect(prediction.predictedLow).toBeLessThanOrEqual(prediction.predictedLeftover);
+    expect(prediction.predictedHigh).toBeGreaterThanOrEqual(prediction.predictedLeftover);
+
+    expect(d.savePredictions).toHaveBeenCalledWith([
+      expect.objectContaining({
+        menu_item_id: ITEM.id,
+        model_version: 'ml-v1',
+        method: 'lightgbm',
+        inputs_simulated: true,
+        backtest_mae: MODEL.meta.validationMae,
+        predicted_low: Math.round(expectedRange.low * 100) / 100,
+        predicted_high: Math.round(expectedRange.high * 100) / 100,
+      }),
+    ]);
+  });
+
+  it('falls back to stat-v2 when there is not enough same-weekday history', async () => {
+    const d = deps({ loadLogs: jest.fn().mockResolvedValue(thursdayLogs()) });
+    const { body } = await call(request(), d);
+    const prediction = body.items[0].prediction;
+    expect(prediction.modelVersion).toBe('stat-v2');
+    expect(prediction.method).not.toBe('lightgbm');
+    // stat-v2 gets no quantile range, and nothing is invented.
+    expect(prediction.predictedLow).toBeNull();
+    expect(prediction.predictedHigh).toBeNull();
+    expect(d.savePredictions).toHaveBeenCalledWith([
+      expect.objectContaining({ predicted_low: null, predicted_high: null }),
+    ]);
   });
 });

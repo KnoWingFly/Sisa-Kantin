@@ -12,8 +12,11 @@ const predictionSchema = z.object({
   usedFallback: z.boolean(),
   inputsSimulated: z.boolean(),
   // Optional so a not-yet-redeployed baseline-v1 function still parses (it has neither field).
-  method: z.enum(['mean_last4', 'weighted', 'ses', 'mean_all']).optional(),
+  method: z.enum(['mean_last4', 'weighted', 'ses', 'mean_all', 'lightgbm']).optional(),
   backtestMae: z.number().min(0).nullable().optional(),
+  // ml-v1 quantile range. Null (or absent on an older function) means "no range line".
+  predictedLow: z.number().min(0).nullable().optional(),
+  predictedHigh: z.number().min(0).nullable().optional(),
   modelVersion: z.string().max(40),
 });
 

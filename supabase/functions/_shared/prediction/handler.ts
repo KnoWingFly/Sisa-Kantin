@@ -8,7 +8,14 @@ import { z } from 'zod';
 import { BAD_JSON, hasBearer, isJsonRequest, json, readJsonBody, TOO_LARGE } from '../http.ts';
 
 import type { LogSample } from './baseline.ts';
+import { discountForRatio, SAME_WEEKDAY_WINDOW, weekdayOf } from './baseline.ts';
 import { predictStatistical, STAT_MODEL_VERSION } from './statistical.ts';
+import { buildFeatures } from '../ml-features.ts';
+import { loadModel, predictLgbm, predictLgbmRange } from '../lgbm.ts';
+import { MODEL } from '../ml-v1.model.ts';
+
+const mlModel = loadModel(MODEL);
+export const ML_MODEL_VERSION = 'ml-v1';
 
 /** History read per item: 12 weeks covers the 4 same-weekday samples with room to spare. */
 export const HISTORY_DAYS = 84;
@@ -36,6 +43,8 @@ export type PredictionRow = {
   model_version: string;
   method: string;
   backtest_mae: number | null;
+  predicted_low: number | null;
+  predicted_high: number | null;
 };
 
 export type PredictDeps = {
@@ -130,12 +139,77 @@ export async function handlePredictRequest(req: Request, deps: PredictDeps): Pro
       byItem.set(log.menu_item_id, list);
     }
 
-    const results = items.map((item) => ({
-      menuItemId: item.id,
-      name: item.name,
-      normalPrice: item.normal_price,
-      prediction: predictStatistical(byItem.get(item.id) ?? [], targetDate),
-    }));
+    const results = items.map((item) => {
+      const itemLogs = byItem.get(item.id) ?? [];
+      let pred: ReturnType<typeof predictStatistical> = null;
+
+      try {
+        const rawLogs = itemLogs.map((l) => ({
+          log_date: l.logDate,
+          produced: l.produced,
+          sold: l.sold,
+        }));
+        const features = buildFeatures(rawLogs, targetDate);
+
+        if (features !== null) {
+          const rawPred = predictLgbm(mlModel, features);
+          const predictedLeftover = Math.round(rawPred * 100) / 100;
+
+          // Suggested production & discount follow the baseline rules
+          const targetWeekday = weekdayOf(targetDate);
+          const prior = itemLogs.filter((l) => l.logDate < targetDate);
+          const same = prior.filter((l) => weekdayOf(l.logDate) === targetWeekday);
+          const basis = same.slice(-SAME_WEEKDAY_WINDOW);
+          const producedMean =
+            basis.length > 0 ? basis.reduce((sum, s) => sum + s.produced, 0) / basis.length : 0;
+          const soldSum = basis.reduce((sum, s) => sum + s.sold, 0);
+          const suggestedProduction =
+            basis.length > 0 ? Math.floor((soldSum + basis.length - 1) / basis.length) : 0;
+          const ratio = producedMean === 0 ? 0 : predictedLeftover / producedMean;
+
+          // Quantile range. Any failure here must not fail the request: the
+          // item keeps its point forecast with a null range.
+          let predictedLow: number | null = null;
+          let predictedHigh: number | null = null;
+          try {
+            const range = predictLgbmRange(mlModel, features);
+            predictedLow = Math.round(range.low * 100) / 100;
+            predictedHigh = Math.round(range.high * 100) / 100;
+          } catch {
+            predictedLow = null;
+            predictedHigh = null;
+          }
+
+          pred = {
+            predictedLeftover,
+            suggestedProduction,
+            suggestedDiscountPercent: discountForRatio(ratio),
+            sampleCount: prior.length,
+            usedFallback: false,
+            inputsSimulated: prior.some((l) => l.isSimulated),
+            method: 'lightgbm' as const,
+            backtestMae: mlModel.meta.validationMae,
+            predictedLow,
+            predictedHigh,
+            modelVersion: ML_MODEL_VERSION,
+          };
+        }
+      } catch {
+        // Fall back to stat-v2 on any exception in the ML path
+        pred = null;
+      }
+
+      if (!pred) {
+        pred = predictStatistical(itemLogs, targetDate);
+      }
+
+      return {
+        menuItemId: item.id,
+        name: item.name,
+        normalPrice: item.normal_price,
+        prediction: pred,
+      };
+    });
 
     const rows: PredictionRow[] = results.flatMap((r) =>
       r.prediction
@@ -151,6 +225,8 @@ export async function handlePredictRequest(req: Request, deps: PredictDeps): Pro
               model_version: r.prediction.modelVersion,
               method: r.prediction.method,
               backtest_mae: r.prediction.backtestMae,
+              predicted_low: r.prediction.predictedLow,
+              predicted_high: r.prediction.predictedHigh,
             },
           ]
         : [],

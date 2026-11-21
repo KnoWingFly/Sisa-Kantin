@@ -30,6 +30,7 @@ export const WEIGHTED_WINDOW = 8;
 export const SES_ALPHA = 0.5;
 
 export type StatMethod = 'mean_last4' | 'weighted' | 'ses' | 'mean_all';
+export type PredictMethod = StatMethod | 'lightgbm';
 
 export type StatPrediction = {
   /** Rounded to 2 decimals, never negative. */
@@ -40,9 +41,12 @@ export type StatPrediction = {
   sampleCount: number;
   usedFallback: boolean;
   inputsSimulated: boolean;
-  method: StatMethod;
+  method: PredictMethod;
   /** Walk-forward mean absolute error of the chosen method, in portions; null when not evaluated. */
   backtestMae: number | null;
+  /** ml-v1 quantile range (10th to 90th percentile); null for stat-v2 or a failed range. */
+  predictedLow: number | null;
+  predictedHigh: number | null;
   modelVersion: string;
 };
 
@@ -145,6 +149,8 @@ export function predictStatistical(
     inputsSimulated: used.some((s) => s.isSimulated),
     method,
     backtestMae,
+    predictedLow: null,
+    predictedHigh: null,
     modelVersion: STAT_MODEL_VERSION,
   };
 }
