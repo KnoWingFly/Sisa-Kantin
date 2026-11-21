@@ -1,9 +1,13 @@
 import { randomUUID } from 'node:crypto';
 
 import { type LogSample } from '../../supabase/functions/_shared/prediction/baseline';
-import { predictStatistical } from '../../supabase/functions/_shared/prediction/statistical';
+import { buildFeatures } from '../../supabase/functions/_shared/ml-features';
+import { loadModel, predictLgbm } from '../../supabase/functions/_shared/lgbm';
+import { MODEL } from '../../supabase/functions/_shared/ml-v1.model';
 
 import { adminClient, DEMO_PASSWORD, localStack, signedInClient } from './helpers';
+
+const mlModel = loadModel(MODEL);
 
 // Regression test: PostgREST returns at most 1000 rows per request, so the function
 // must page through logs. 15 items x 84 days = 1260 rows (+ seeded rows) > 1000.
@@ -30,7 +34,8 @@ function addDays(date: string, days: number): string {
     .slice(0, 10);
 }
 
-const expectedByItem = new Map<string, ReturnType<typeof predictStatistical>>();
+/** Expected ml-v1 prediction for the full 84-log history the function should see. */
+const expectedByItem = new Map<string, { predictedLeftover: number; sampleCount: number }>();
 
 beforeAll(async () => {
   const today = jakartaToday();
@@ -61,7 +66,16 @@ beforeAll(async () => {
       })),
     );
     if (logError) throw new Error(`log insert: ${logError.code}`);
-    expectedByItem.set(id, predictStatistical(logs, target));
+
+    const features = buildFeatures(
+      logs.map((l) => ({ log_date: l.logDate, produced: l.produced, sold: l.sold })),
+      target,
+    );
+    if (features === null) throw new Error('expected ml-v1 features for the paging fixture');
+    expectedByItem.set(id, {
+      predictedLeftover: Math.round(predictLgbm(mlModel, features) * 100) / 100,
+      sampleCount: logs.length,
+    });
   }
 });
 
@@ -84,10 +98,20 @@ it('computes from every log even when there are more than 1000 rows', async () =
   });
   expect(res.status).toBe(200);
   const body = (await res.json()) as {
-    items: { menuItemId: string; prediction: unknown }[];
+    items: { menuItemId: string; prediction: Record<string, unknown> | null }[];
   };
   for (const id of itemIds) {
     const got = body.items.find((it) => it.menuItemId === id)?.prediction;
-    expect(got).toEqual(expectedByItem.get(id));
+    const expected = expectedByItem.get(id);
+    expect(expected).toBeDefined();
+    // The prediction is built from all 84 logs of this item, even though the
+    // whole request returns more than PostgREST's 1000-row page limit.
+    expect(got).toMatchObject({
+      modelVersion: 'ml-v1',
+      method: 'lightgbm',
+      sampleCount: expected!.sampleCount,
+      predictedLeftover: expected!.predictedLeftover,
+      inputsSimulated: false,
+    });
   }
 });

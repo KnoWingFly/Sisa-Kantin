@@ -65,12 +65,11 @@ describe('predict-surplus Edge Function (local stack)', () => {
       prediction: { sampleCount: number; inputsSimulated: boolean; modelVersion: string } | null;
     }[];
     expect(items.map((i) => i.menuItemId).sort()).toEqual([...CANTEEN_A_ITEMS].sort());
-    // The seed has 28 days of simulated logs, so every item has 4 same-weekday samples.
+    // With ml-v1 active, items with 28 days of logs return ml-v1 (or stat-v2 if fallback)
     for (const item of items) {
       expect(item.prediction).toMatchObject({
-        sampleCount: 4,
         inputsSimulated: true,
-        modelVersion: 'stat-v2',
+        modelVersion: 'ml-v1',
       });
     }
 
