@@ -395,9 +395,12 @@
     "emptyTitle": "Belum ada menu aktif",
     "emptyMessage": "Tambahkan menu di tab Menu dulu.",
     "histogramA11y": "Grafik sisa beberapa hari terakhir dan perkiraan besok",
-    "captionBacktest_one": "Perkiraan sisa besok: {{leftover}} porsi. Rata-rata meleset sekitar {{mae}} porsi (berdasarkan {{count}} catatan).",
-    "captionBacktest_other": "Perkiraan sisa besok: {{leftover}} porsi. Rata-rata meleset sekitar {{mae}} porsi (berdasarkan {{count}} catatan).",
+    "captionBacktest_one": "Perkiraan sisa besok: {{leftover}} porsi. Rata-rata meleset {{mae}} (berdasarkan {{count}} catatan).",
+    "captionBacktest_other": "Perkiraan sisa besok: {{leftover}} porsi. Rata-rata meleset {{mae}} (berdasarkan {{count}} catatan).",
     "captionRough": "Perkiraan sisa besok: {{leftover}} porsi. Perkiraan kasar dari rata-rata catatan.",
+    "maeAbout": "sekitar {{mae}} porsi",
+    "maeLessThanOne": "kurang dari 1 porsi",
+    "range": "Kisaran sisa: {{low}}-{{high}} porsi",
     "basedOn_one": "Berdasar {{count}} hari data"
   },
   "offers": {

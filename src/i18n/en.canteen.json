@@ -396,9 +396,12 @@
     "emptyTitle": "No active menu items",
     "emptyMessage": "Add menu items in the Menu tab first.",
     "histogramA11y": "Chart of the last days of leftovers and tomorrow's estimate",
-    "captionBacktest_one": "Tomorrow's estimated leftover: {{leftover}} portions. On average it misses by about {{mae}} portions (based on {{count}} record).",
-    "captionBacktest_other": "Tomorrow's estimated leftover: {{leftover}} portions. On average it misses by about {{mae}} portions (based on {{count}} records).",
-    "captionRough": "Tomorrow's estimated leftover: {{leftover}} portions. A rough estimate from the average of the records."
+    "captionBacktest_one": "Tomorrow's estimated leftover: {{leftover}} portions. On average it misses {{mae}} (based on {{count}} record).",
+    "captionBacktest_other": "Tomorrow's estimated leftover: {{leftover}} portions. On average it misses {{mae}} (based on {{count}} records).",
+    "captionRough": "Tomorrow's estimated leftover: {{leftover}} portions. A rough estimate from the average of the records.",
+    "maeAbout": "by about {{mae}} portions",
+    "maeLessThanOne": "by less than 1 portion",
+    "range": "Likely leftover: {{low}}-{{high}} portions"
   },
   "offers": {
     "title": "Offers",
