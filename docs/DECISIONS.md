@@ -1683,3 +1683,36 @@ Decisions
 - **The range is described as an estimate from simulated data, never as a guarantee.** The UI copy says the range comes from simulated data and offers no accuracy or confidence percentage.
 - **Coverage was measured on simulated data only.** The 10th–90th boosters reached 76.0% empirical coverage of the actual leftovers on the chronologically held-out validation slice (average width 3.15 portions), against a nominal 80%. That is the only measurement that exists: every training and validation row is simulated, so it says nothing about real canteens. It is reported honestly (train.py prints it, `ml-v1.model.ts` records it) and is not exposed as a promise in the UI.
 - **`backtest_mae` stays a global validation MAE.** It is still the single point-forecast MAE over the pooled 20% validation slice, unchanged by the quantile work, and is written verbatim on every ml-v1 row. The range does not get its own per-row error column; coverage and average width live in the model metadata only.
+
+## Prediksi besok: Rencana Masak (2026-11-22)
+
+- **No three-direction boards.** The owner asked to skip them and build direction A directly; the
+  choice and the motion level are recorded in `design/predictions-redesign/direction-approved.md`
+  instead of board screenshots.
+- **The plan card answers the day first, the cards answer the menu.** The old screen listed one
+  row-card per item with three equal metrics, so staff had to read every row to learn tomorrow's
+  total and nothing said what to do. The screen now opens with one floating plan card (total
+  leftover, usual range, production, how many items are forecast), then one card per menu that
+  carries a single decision: the leftover is the hero, the range and history explain it, and the
+  discount is shown as a real price.
+- **Leftover and production are not subtracted from each other.** They are two separate model
+  outputs, and printing "cook X so that Y is left" would be invented arithmetic. The card shows them
+  side by side with their own labels instead.
+- **The discount is a price, not a percentage chip.** `priceForDiscount(normalPrice, percent)` is
+  reused so the card shows the exact selling price over the struck normal price; the button opens
+  Buat penawaran with `discountPercent`, the same parameter the composer already accepts.
+- **The method moved into an on-demand sheet.** The old paragraph was always visible under every
+  card, which is why the numbers were hard to read. "Kenapa angka ini?" now opens a sheet with the
+  plain method sentence, the sample count, the measured average miss, the range caveat and the
+  logged rows; "Cara membaca" opens the general version from the plan card.
+- **`fetchRecentLogs` replaces `fetchRecentLeftovers`.** The why-sheet prints the real rows (date,
+  made, sold, left), which the old query did not select. The columns already exist, so no schema or
+  backend change was needed; the query still caps at four days per item.
+- **The plan totals sum the rounded per-item values.** Adding exact values and rounding the sum can
+  disagree with the numbers printed on the cards by one portion. Summing the displayed values keeps
+  the screen internally consistent; it is display rounding only, and the API values stay exact. The
+  range is shown only when every predicted item has one.
+- **New tokens:** `predictionCardMin` (360), `predictionChartHeight` (72), `predictionBandHeight`
+  (6) and `predictionBandDot` (10). Motion reuses `motion.slow` and `motion.staggerMs`: the range
+  band sweeps in once, the bars grow in order, the plan number counts up, the cards FadeRise.
+  Everything is at rest with reduced motion.

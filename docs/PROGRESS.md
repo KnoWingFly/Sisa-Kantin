@@ -13,6 +13,39 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 
 **Next:** Phase 7 (waiting for the user to commit Phase 6 and say "continue"). Feature freeze is in effect.
 
+## Prediksi besok: Rencana Masak (2026-11-22)
+
+- [x] Direction record: `design/predictions-redesign/direction-approved.md` (the owner chose
+  "Skip boards — build A · Rencana Masak" and "subtle and purposeful" motion; no board previews
+  were made). Scope is the canteen screen only; route, backend, schema, dependencies and entry
+  points are unchanged.
+- [x] Header: inset radius-24 gradient card (back, target-date eyebrow, "Prediksi besok", the honest
+  line "Perkiraan statistik, bukan angka pasti.", refresh IconButton) — same header language as
+  Beranda, Penawaran and Kode.
+- [x] The plan card (`FloatingSummaryCard`, the screen's one floating card): total leftover as the
+  headline with a count-up, "diperkirakan tersisa", the usual range as a 6px band with a marker at
+  the point estimate, "Masak sekitar n porsi", "Menu diprediksi n dari m", the insufficient-data
+  line, and a "Cara membaca" link that opens the general sheet.
+- [x] One decision card per menu: leftover as the hero with the range band, a soft inset row with
+  production beside the suggested discount and its real price, "Buat penawaran" prefilled with the
+  suggested discount, a labelled 4-bar history chart (values above, weekdays below, tomorrow's bar
+  primary) and a "Kenapa angka ini?" sheet (method sentence, sample count, measured average miss,
+  range caveat, the logged rows, simulated note). Items without a prediction are dashed cards with
+  "Belum cukup data" and "Catat produksi".
+- [x] `fetchRecentLeftovers` → `fetchRecentLogs` now returns `produced`/`sold`/`leftover` from the
+  existing `daily_logs` columns (no schema change) so the why-sheet can print the real rows.
+- [x] Summary totals sum the displayed rounded per-item values, so the visible numbers add up
+  (display rounding only; stored and API values stay exact).
+- [x] i18n: the whole `predictions` block replaced in both `id.canteen.json` and `en.canteen.json`
+  (identical key sets, plural forms included); unused prediction keys removed.
+- [x] Tokens: `predictionCardMin`, `predictionChartHeight`, `predictionBandHeight`,
+  `predictionBandDot` in `src/theme/tokens.ts`; no raw sizes or colours in the new files.
+- [x] Docs: DESIGN.md section 11 Prediksi rewritten, DECISIONS.md entry, this entry.
+- [ ] Verification and commit messages: see the run log at the end of this entry (filled in after
+  the gate commands).
+- [ ] `tests/unit/predictions-screen.test.tsx` still asserts copy that no longer exists; it is left
+  untouched on purpose (the owner forbids UI-test work in this run).
+
 ## Prediksi ml-v1: pooled LightGBM (2026-11-20)
 
 - [x] Second forecaster `ml-v1`: one pooled LightGBM regression model, trained offline in Python in
