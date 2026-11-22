@@ -471,6 +471,12 @@ export const layout = {
   statTileMin: 150,
   /** Smallest cell of two-up grids (order tickets, menu rows, prediction cards, impact cards). */
   gridCellMin: 420,
+  /** Prediksi: smallest decision card (three columns fit a 1200px desktop content area). */
+  predictionCardMin: 360,
+  /** Prediksi: the history chart, the range-band thickness and its point marker. */
+  predictionChartHeight: 72,
+  predictionBandHeight: 6,
+  predictionBandDot: 10,
   /** Pesanan desktop: right rail beside the tickets or the history ledger. */
   ordersRailWidth: 360,
   /** Width from which the Pesanan rail appears (below it the single column fills the page). */

@@ -354,18 +354,24 @@ export async function fetchPickupHistory(
   return data;
 }
 
-export type RecentLeftover = { menu_item_id: string; log_date: string; leftover: number };
+export type RecentLog = {
+  menu_item_id: string;
+  log_date: string;
+  produced: number;
+  sold: number;
+  leftover: number;
+};
 
-/** The last `days` logged leftovers per menu item (newest first), for the Prediksi mini histogram. */
-export async function fetchRecentLeftovers(
+/** The last `days` daily logs per menu item (newest first), for the forecast history. */
+export async function fetchRecentLogs(
   menuItemIds: string[],
   days: number,
-): Promise<Map<string, RecentLeftover[]>> {
-  const out = new Map<string, RecentLeftover[]>();
+): Promise<Map<string, RecentLog[]>> {
+  const out = new Map<string, RecentLog[]>();
   if (menuItemIds.length === 0) return out;
   const { data, error } = await supabase
     .from('daily_logs')
-    .select('menu_item_id, log_date, leftover')
+    .select('menu_item_id, log_date, produced, sold, leftover')
     .in('menu_item_id', menuItemIds)
     .order('log_date', { ascending: false })
     .limit(menuItemIds.length * days);

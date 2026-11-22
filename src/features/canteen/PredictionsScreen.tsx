@@ -1,45 +1,64 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import {
   AppText,
-  Badge,
-  Button,
   Card,
   EmptyState,
   ErrorState,
   FadeRise,
-  Icon,
-  Loading,
-  MetricRow,
-  PhotoThumb,
-  Screen,
+  IconButton,
   ResponsiveGrid,
-  StatusChip,
+  Screen,
+  ScreenHeader,
+  Skeleton,
 } from '@/components';
 import { useSession } from '@/features/auth/SessionProvider';
-import { formatDate, formatPortions, formatWeekday } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import { rpcErrorText } from '@/lib/rpcErrors';
 import { makeStyles, useTheme } from '@/theme';
 
 import {
   canteenKeys,
   fetchMenu,
-  fetchRecentLeftovers,
+  fetchRecentLogs,
   type MenuItem,
-  type RecentLeftover,
 } from './api';
-import { PlainHeader } from './PlainHeader';
+import { DecisionCard } from './prediction/DecisionCard';
+import { PlanCard } from './prediction/PlanCard';
+import { WhySheet, type WhyItem } from './prediction/WhySheet';
+import { summarizePredictions } from './prediction/summary';
 import { fetchPredictions, predictionKeys, type ItemPrediction } from './predictions';
 
-/** Prediksi besok: one row-card per active menu item (DESIGN.md section 11). */
+/** The last logged days shown on each card. */
+const HISTORY_DAYS = 4;
+
+type WhyState =
+  | { mode: 'general' }
+  | { mode: 'item'; item: ItemPrediction; targetDate: string };
+
+/**
+ * Prediksi besok (DESIGN.md section 11): tomorrow as a plan, not a dashboard. The plan card answers
+ * the day first; each menu then gets one decision (leftover, production, a concrete discount) and
+ * the method lives in an on-demand sheet.
+ */
 export function PredictionsScreen() {
   const styles = useStyles();
   const theme = useTheme();
   const { t, i18n } = useTranslation();
   const canteenId = useSession().profile?.canteen_id ?? null;
+  const [why, setWhy] = useState<WhyState | null>(null);
+  // The sheet keeps its content through the closing animation: `why` holds the last choice,
+  // `whyOpen` only decides visibility.
+  const [whyOpen, setWhyOpen] = useState(false);
+  const openWhy = (next: WhyState) => {
+    setWhy(next);
+    setWhyOpen(true);
+  };
+
   const predictions = useQuery({
     queryKey: predictionKeys.tomorrow,
     queryFn: fetchPredictions,
@@ -52,271 +71,161 @@ export function PredictionsScreen() {
     queryFn: () => fetchMenu(canteenId as string),
     enabled: canteenId !== null,
   });
-  const itemIds = predictions.data?.items.map((i) => i.menuItemId) ?? [];
+  const itemIds = predictions.data?.items.map((item) => item.menuItemId) ?? [];
   const recent = useQuery({
-    queryKey: ['canteen', 'recent-leftovers', itemIds],
-    queryFn: () => fetchRecentLeftovers(itemIds, HISTORY_DAYS),
+    queryKey: ['canteen', 'recent-logs', itemIds],
+    queryFn: () => fetchRecentLogs(itemIds, HISTORY_DAYS),
     enabled: itemIds.length > 0,
   });
-  const byId = new Map((menu.data ?? []).map((item) => [item.id, item]));
-  const weekday = predictions.data ? formatWeekday(predictions.data.targetDate, i18n.language) : '';
+  const byId = new Map<string, MenuItem>((menu.data ?? []).map((item) => [item.id, item]));
+  const summary = predictions.data ? summarizePredictions(predictions.data.items) : null;
+  const whyItem: WhyItem | null =
+    why?.mode === 'item' && why.item.prediction !== null
+      ? {
+          name: why.item.name,
+          prediction: why.item.prediction,
+          history: recent.data?.get(why.item.menuItemId) ?? [],
+          targetDate: why.targetDate,
+        }
+      : null;
+
+  const refresh = () => {
+    void predictions.refetch();
+    void menu.refetch();
+  };
 
   return (
-    <Screen padded={false} safeTop={false} testID="canteen-predictions">
-      <PlainHeader
+    <Screen
+      padded={false}
+      safeTop={false}
+      refreshing={predictions.isRefetching || menu.isRefetching || recent.isRefetching}
+      onRefresh={refresh}
+      testID="canteen-predictions"
+    >
+      <ScreenHeader
+        variant="card"
         back
+        eyebrow={
+          predictions.data ? formatDate(predictions.data.targetDate, i18n.language) : undefined
+        }
         title={t('predictions.title')}
-        hint={
-          predictions.data
-            ? t('predictions.subtitle', {
-                date: formatDate(predictions.data.targetDate, i18n.language),
-              })
-            : undefined
+        subtitle={t('predictions.headerHint')}
+        action={
+          <IconButton
+            icon="refresh-cw"
+            tone="hero"
+            accessibilityLabel={t('predictions.refreshA11y')}
+            disabled={predictions.isFetching}
+            onPress={() => void predictions.refetch()}
+          />
         }
       />
-      <View style={styles.body}>
-        {predictions.data ? (
-          <Card tone="soft">
-            <View style={styles.note}>
-              <Icon name="info" color="primaryText" size="md" />
-              <AppText variant="labelMd" style={styles.flex}>
-                {t('predictions.howItWorks', { weekday })}
-              </AppText>
-            </View>
-          </Card>
-        ) : null}
 
+      <View style={styles.body}>
         {predictions.isPending ? (
-          <Loading />
+          <>
+            <PlanCard summary={null} pending error={false} onHowToRead={() => undefined} />
+            <ResponsiveGrid
+              minItemWidth={theme.layout.predictionCardMin}
+              maxColumns={3}
+              testID="prediction-skeletons"
+            >
+              {[0, 1].map((index) => (
+                <PredictionSkeleton key={index} />
+              ))}
+            </ResponsiveGrid>
+          </>
         ) : predictions.isError ? (
           <ErrorState
             message={rpcErrorText(t, predictions.error)}
-            onRetry={() => predictions.refetch()}
+            onRetry={() => void predictions.refetch()}
           />
         ) : predictions.data.items.length === 0 ? (
           <EmptyState
-            icon="sparkles"
+            icon="utensils"
             title={t('predictions.emptyTitle')}
             message={t('predictions.emptyMessage')}
+            action={{
+              label: t('predictions.emptyAction'),
+              onPress: () => router.push('/canteen/menu/new'),
+            }}
           />
         ) : (
           <>
-            <ResponsiveGrid minItemWidth={theme.layout.gridCellMin} maxColumns={2}>
+            <PlanCard
+              summary={summary}
+              pending={false}
+              error={false}
+              onHowToRead={() => openWhy({ mode: 'general' })}
+            />
+            <ResponsiveGrid
+              minItemWidth={theme.layout.predictionCardMin}
+              maxColumns={3}
+              testID="prediction-grid"
+            >
               {predictions.data.items.map((item, index) => (
                 <FadeRise key={item.menuItemId} index={index}>
-                  <PredictionCard
+                  <DecisionCard
                     item={item}
                     menuItem={byId.get(item.menuItemId) ?? null}
                     history={recent.data?.get(item.menuItemId) ?? []}
+                    onWhy={() =>
+                      openWhy({
+                        mode: 'item',
+                        item,
+                        targetDate: predictions.data?.targetDate ?? '',
+                      })
+                    }
                   />
                 </FadeRise>
               ))}
             </ResponsiveGrid>
-            <Button
-              label={t('predictions.refresh')}
-              icon="refresh-cw"
-              variant="secondary"
-              onPress={() => void predictions.refetch()}
-              loading={predictions.isFetching}
-            />
+            <AppText variant="captionXs" color="textMuted" align="center">
+              {t('predictions.footerNote')}
+            </AppText>
           </>
         )}
       </View>
+
+      <WhySheet visible={whyOpen} onClose={() => setWhyOpen(false)} item={whyItem} />
     </Screen>
   );
 }
 
-function PredictionCard({
-  item,
-  menuItem,
-  history,
-}: {
-  item: ItemPrediction;
-  menuItem: MenuItem | null;
-  history: RecentLeftover[];
-}) {
+/** A loading card shaped like a decision card, never a spinner over a blank page. */
+function PredictionSkeleton() {
   const styles = useStyles();
-  const { t } = useTranslation();
-  const p = item.prediction;
-  // Round once so the shown number and the plural form agree. Rounding is display
-  // only: the API and the database keep the exact values.
-  const leftover = p ? Math.round(p.predictedLeftover * 100) / 100 : 0;
-  // The quantile range is shown only when both ends exist and differ after rounding.
-  const low = p && p.predictedLow != null ? Math.round(p.predictedLow) : null;
-  const high = p && p.predictedHigh != null ? Math.round(p.predictedHigh) : null;
-  const maeText =
-    p && typeof p.backtestMae === 'number'
-      ? Math.round(p.backtestMae) === 0
-        ? t('predictions.maeLessThanOne')
-        : t('predictions.maeAbout', { mae: formatPortions(p.backtestMae) })
-      : null;
+  const theme = useTheme();
   return (
-    <Card testID={`prediction-${item.menuItemId}`}>
-      <View style={styles.head}>
-        <PhotoThumb
-          variant="thumb"
-          path={menuItem?.photo_path}
-          label={item.name}
-          category={menuItem?.category}
-        />
-        <View style={styles.headText}>
-          <AppText variant="titleMd" role="heading" aria-level={2} numberOfLines={2}>
-            {item.name}
-          </AppText>
-          {p ? (
-            <AppText variant="labelSm" color="textMuted">
-              {t('predictions.basedOn', { count: p.sampleCount })}
-            </AppText>
-          ) : null}
-        </View>
-        {p?.inputsSimulated ? (
-          <Badge label={t('predictions.simulated')} tone="neutral" icon="flask-conical" />
-        ) : null}
-      </View>
-      {p === null ? (
-        <View style={styles.insufficient}>
-          <StatusChip label={t('predictions.insufficientTitle')} tone="neutral" icon="info" />
-          <AppText variant="labelMd" color="textMuted">
-            {t('predictions.insufficientMessage')}
-          </AppText>
-        </View>
-      ) : (
-        <View style={styles.metrics}>
-          <MetricRow
-            variant="bare"
-            metrics={[
-              {
-                label: t('predictions.leftover'),
-                value: formatPortions(leftover),
-                caption: t('canteen.summary.unitPortion'),
-              },
-              {
-                label: t('predictions.production'),
-                value: formatPortions(p.suggestedProduction),
-                caption: t('canteen.summary.unitPortion'),
-              },
-              {
-                label: t('predictions.discount'),
-                value: t('predictions.percent', { percent: p.suggestedDiscountPercent }),
-              },
-            ]}
+    <View aria-hidden>
+      <Card>
+        <View style={styles.skeletonHead}>
+          <Skeleton
+            width={theme.layout.thumbSize}
+            height={theme.layout.thumbSize}
+            radius="md"
           />
-          {low !== null && high !== null && low !== high ? (
-            <AppText
-              variant="labelSm"
-              color="textMuted"
-              testID={`prediction-range-${item.menuItemId}`}
-            >
-              {t('predictions.range', { low: String(low), high: String(high) })}
-            </AppText>
-          ) : null}
-          <AppText
-            variant="labelSm"
-            color="textMuted"
-            testID={`prediction-caption-${item.menuItemId}`}
-          >
-            {maeText !== null
-              ? t('predictions.captionBacktest', {
-                  leftover: formatPortions(leftover),
-                  mae: maeText,
-                  count: p.sampleCount,
-                })
-              : t('predictions.captionRough', {
-                  leftover: formatPortions(leftover),
-                })}
-          </AppText>
-          <Histogram
-            history={history}
-            predicted={leftover}
-            label={t('predictions.histogramA11y')}
-          />
-          {p.sampleCount < 3 ? (
-            <View style={styles.caution}>
-              <Icon name="triangle-alert" color="urgency" size="sm" />
-              <AppText
-                variant="labelSm"
-                color="urgency"
-                style={styles.flex}
-                testID={`prediction-caution-${item.menuItemId}`}
-              >
-                {t('predictions.lowConfidence')}
-              </AppText>
-            </View>
-          ) : null}
-          <Button
-            label={t('predictions.useDiscount')}
-            icon="store"
-            variant="secondary"
-            accessibilityLabel={t('predictions.useDiscountA11y', { name: item.name })}
-            onPress={() =>
-              router.push({
-                pathname: '/canteen/listing/new',
-                params: {
-                  menuItemId: item.menuItemId,
-                  discountPercent: String(p.suggestedDiscountPercent),
-                },
-              })
-            }
-          />
+          <View style={styles.skeletonText}>
+            <Skeleton width="70%" height={18} />
+            <Skeleton width="45%" height={12} />
+          </View>
         </View>
-      )}
-    </Card>
-  );
-}
-
-/** HISTORY_DAYS most recent logged leftovers (oldest first) and the predicted one as the last bar. */
-const HISTORY_DAYS = 4;
-
-function Histogram({
-  history,
-  predicted,
-  label,
-}: {
-  history: RecentLeftover[];
-  predicted: number;
-  label: string;
-}) {
-  const styles = useStyles();
-  const bars = [...history]
-    .reverse()
-    .map((h) => ({ key: h.log_date, value: h.leftover, predicted: false }));
-  bars.push({ key: 'predicted', value: predicted, predicted: true });
-  const max = Math.max(1, ...bars.map((b) => b.value));
-  return (
-    <View style={styles.histogram} accessible accessibilityLabel={label}>
-      {bars.map((b) => (
-        <View key={b.key} style={styles.barSlot} aria-hidden>
-          <View
-            style={[
-              styles.bar,
-              b.predicted ? styles.barPredicted : null,
-              { flexGrow: 0, height: `${Math.max(8, Math.round((b.value / max) * 100))}%` },
-            ]}
-          />
-        </View>
-      ))}
+        <Skeleton width="60%" height={32} />
+        <Skeleton width="100%" height={6} radius="pill" />
+        <Skeleton width="80%" height={14} />
+        <Skeleton width="100%" height={48} radius="md" />
+      </Card>
     </View>
   );
 }
 
 const useStyles = makeStyles((t) => ({
-  flex: { flex: 1 },
-  body: { paddingHorizontal: t.layout.gutter, paddingVertical: t.spacing.lg, gap: t.spacing.lg },
-  list: { gap: t.spacing.md },
-  note: { flexDirection: 'row', gap: t.spacing.sm, alignItems: 'flex-start' },
-  head: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
-  headText: { flex: 1, minWidth: 0, gap: t.spacing.xs / 2 },
-  insufficient: { gap: t.spacing.sm, alignItems: 'flex-start', marginTop: t.spacing.md },
-  metrics: { gap: t.spacing.md, marginTop: t.spacing.md },
-  histogram: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: t.spacing.sm,
-    height: t.layout.thumbSize,
-    paddingHorizontal: t.spacing.md,
+  body: {
+    paddingHorizontal: t.layout.gutter,
+    paddingTop: t.spacing.lg,
+    paddingBottom: t.spacing.xxl,
+    gap: t.spacing.xl,
   },
-  barSlot: { flex: 1, height: '100%', justifyContent: 'flex-end' },
-  bar: { width: '100%', borderRadius: t.radius.badge, backgroundColor: t.colors.surfaceAlt },
-  barPredicted: { backgroundColor: t.colors.primaryBright },
-  caution: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.xs },
+  skeletonHead: { flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing.md },
+  skeletonText: { flex: 1, gap: t.spacing.sm },
 }));
