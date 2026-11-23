@@ -41,8 +41,16 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 - [x] Tokens: `predictionCardMin`, `predictionChartHeight`, `predictionBandHeight`,
   `predictionBandDot` in `src/theme/tokens.ts`; no raw sizes or colours in the new files.
 - [x] Docs: DESIGN.md section 11 Prediksi rewritten, DECISIONS.md entry, this entry.
-- [ ] Verification and commit messages: see the run log at the end of this entry (filled in after
-  the gate commands).
+- [x] Verification (real output seen): `npm run typecheck` PASS. `npm run lint` reports only the two
+  pre-existing stale test imports (`tests/unit/menu-form.test.tsx` → `MenuFormSheet`,
+  `tests/unit/theme-persistence.test.tsx` → `ThemeToggle`); every file touched here is clean.
+  `npm run web:build` PASS (exported `dist`, predictions chunk 40 KB).
+  `npm run test:backend` PASS (functions 51/51, i18n parity 4/4, integration 40/40);
+  `supabase test db` PASS (540 pgTAP tests in 14 files); `npm run test:integration` PASS (8 suites,
+  40 tests). The first backend run returned 503/500 from `predict-surplus` because the local stack
+  was stale, not because of this change: the edge runtime was stopped and the local database was two
+  migrations behind (`20261120000100`, `20261121000100`). Fixed locally with
+  `docker start supabase_edge_runtime_…` and `npx supabase migration up`; no backend file changed.
 - [ ] `tests/unit/predictions-screen.test.tsx` still asserts copy that no longer exists; it is left
   untouched on purpose (the owner forbids UI-test work in this run).
 

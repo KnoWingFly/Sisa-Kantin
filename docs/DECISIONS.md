@@ -1713,6 +1713,7 @@ Decisions
   the screen internally consistent; it is display rounding only, and the API values stay exact. The
   range is shown only when every predicted item has one.
 - **New tokens:** `predictionCardMin` (360), `predictionChartHeight` (72), `predictionBandHeight`
-  (6) and `predictionBandDot` (10). Motion reuses `motion.slow` and `motion.staggerMs`: the range
-  band sweeps in once, the bars grow in order, the plan number counts up, the cards FadeRise.
-  Everything is at rest with reduced motion.
+  (6), `predictionBandDot` (10), `predictionBandLabelWidth` (32) and `predictionBandRailHeight`
+  (18). Motion reuses `motion.slow` and `motion.staggerMs`: the range band sweeps in once, the bars
+  grow in order, the plan number counts up, the cards FadeRise. Everything is at rest with reduced
+  motion.
