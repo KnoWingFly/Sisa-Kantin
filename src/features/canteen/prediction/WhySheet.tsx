@@ -49,16 +49,15 @@ function ItemBody({ item }: { item: WhyItem }) {
         ? t('predictions.maeLessThanOne')
         : t('predictions.maeAbout', { mae: formatPortions(p.backtestMae) })
       : null;
-  const low = p.predictedLow !== null && p.predictedLow !== undefined ? Math.round(p.predictedLow) : null;
+  const low =
+    p.predictedLow !== null && p.predictedLow !== undefined ? Math.round(p.predictedLow) : null;
   const high =
     p.predictedHigh !== null && p.predictedHigh !== undefined ? Math.round(p.predictedHigh) : null;
 
   return (
     <>
       <Section title={t('predictions.whyMethodTitle')}>
-        {methodKey ? (
-          <AppText variant="body">{t(methodKey, { weekday })}</AppText>
-        ) : null}
+        {methodKey ? <AppText variant="body">{t(methodKey, { weekday })}</AppText> : null}
         <AppText variant="labelSm" color="textMuted">
           {t('predictions.whyMethodSample', { count: p.sampleCount })}
         </AppText>

@@ -1,15 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import {
-  AppText,
-  Badge,
-  Button,
-  CountUp,
-  FloatingSummaryCard,
-  Icon,
-  Skeleton,
-} from '@/components';
+import { AppText, Badge, Button, CountUp, FloatingSummaryCard, Icon, Skeleton } from '@/components';
 import { formatPortions } from '@/lib/format';
 import { makeStyles } from '@/theme';
 
@@ -193,7 +185,12 @@ const useStyles = makeStyles((t) => ({
     borderTopColor: t.colors.border,
   },
   figure: { flex: 1, gap: t.spacing.xs / 2, minWidth: 0 },
-  figureValue: { flexDirection: 'row', alignItems: 'baseline', gap: t.spacing.xs, flexWrap: 'wrap' },
+  figureValue: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: t.spacing.xs,
+    flexWrap: 'wrap',
+  },
   divider: {
     width: t.layout.hairline,
     backgroundColor: t.colors.border,

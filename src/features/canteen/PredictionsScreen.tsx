@@ -21,12 +21,7 @@ import { formatDate } from '@/lib/format';
 import { rpcErrorText } from '@/lib/rpcErrors';
 import { makeStyles, useTheme } from '@/theme';
 
-import {
-  canteenKeys,
-  fetchMenu,
-  fetchRecentLogs,
-  type MenuItem,
-} from './api';
+import { canteenKeys, fetchMenu, fetchRecentLogs, type MenuItem } from './api';
 import { DecisionCard } from './prediction/DecisionCard';
 import { PlanCard } from './prediction/PlanCard';
 import { WhySheet, type WhyItem } from './prediction/WhySheet';
@@ -36,9 +31,7 @@ import { fetchPredictions, predictionKeys, type ItemPrediction } from './predict
 /** The last logged days shown on each card. */
 const HISTORY_DAYS = 4;
 
-type WhyState =
-  | { mode: 'general' }
-  | { mode: 'item'; item: ItemPrediction; targetDate: string };
+type WhyState = { mode: 'general' } | { mode: 'item'; item: ItemPrediction; targetDate: string };
 
 /**
  * Prediksi besok (DESIGN.md section 11): tomorrow as a plan, not a dashboard. The plan card answers
@@ -200,11 +193,7 @@ function PredictionSkeleton() {
     <View aria-hidden>
       <Card>
         <View style={styles.skeletonHead}>
-          <Skeleton
-            width={theme.layout.thumbSize}
-            height={theme.layout.thumbSize}
-            radius="md"
-          />
+          <Skeleton width={theme.layout.thumbSize} height={theme.layout.thumbSize} radius="md" />
           <View style={styles.skeletonText}>
             <Skeleton width="70%" height={18} />
             <Skeleton width="45%" height={12} />

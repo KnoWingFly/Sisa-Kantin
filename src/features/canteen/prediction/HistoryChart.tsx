@@ -87,7 +87,10 @@ function LegendItem({ tone, label }: { tone: 'past' | 'tomorrow'; label: string 
   const styles = useStyles();
   return (
     <View style={styles.legendItem}>
-      <View style={[styles.swatch, tone === 'tomorrow' ? styles.swatchTomorrow : null]} aria-hidden />
+      <View
+        style={[styles.swatch, tone === 'tomorrow' ? styles.swatchTomorrow : null]}
+        aria-hidden
+      />
       <AppText variant="captionXs" color="textMuted">
         {label}
       </AppText>
@@ -101,7 +104,10 @@ function BarView({ bar, max, index }: { bar: Bar; max: number; index: number }) 
   const motionEnabled = useMotionEnabled();
   const progress = useSharedValue(motionEnabled ? 0 : 1);
   const labelSpace = theme.type.captionXs.lineHeight ?? theme.spacing.lg;
-  const area = Math.max(theme.spacing.sm, theme.layout.predictionChartHeight - labelSpace - theme.spacing.xs);
+  const area = Math.max(
+    theme.spacing.sm,
+    theme.layout.predictionChartHeight - labelSpace - theme.spacing.xs,
+  );
   const height = Math.max(theme.spacing.sm, Math.round((bar.value / max) * area));
 
   useEffect(() => {
@@ -130,12 +136,7 @@ function BarView({ bar, max, index }: { bar: Bar; max: number; index: number }) 
         {formatPortions(bar.value)}
       </AppText>
       <Animated.View
-        style={[
-          styles.bar,
-          bar.predicted ? styles.barTomorrow : null,
-          { height },
-          grow,
-        ]}
+        style={[styles.bar, bar.predicted ? styles.barTomorrow : null, { height }, grow]}
       />
     </View>
   );

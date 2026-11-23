@@ -3,7 +3,7 @@ import { View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { AppText, easeOut, useMotionEnabled } from '@/components';
-import { makeStyles, useTheme } from '@/theme';
+import { layout, makeStyles, useTheme } from '@/theme';
 
 type RangeBandProps = {
   /** 10th percentile, already rounded. */
@@ -16,8 +16,8 @@ type RangeBandProps = {
   label: string;
 };
 
-/** Fixed width reserved for each number label, in px. Enough for 3 digits. */
-const LABEL_WIDTH = 32;
+/** Width reserved for each number label (a theme token; wide enough for three digits). */
+const LABEL_WIDTH = layout.predictionBandLabelWidth;
 
 /**
  * The likely leftover range: a quiet track, a primary band from low to high and a marker at the
@@ -142,7 +142,7 @@ function placeEnds(lowX: number, highX: number, trackWidth: number): { low: numb
 
 const useStyles = makeStyles((t) => ({
   wrap: { width: '100%', gap: t.spacing.xs / 2 },
-  rail: { height: 18, width: '100%' },
+  rail: { height: t.layout.predictionBandRailHeight, width: '100%' },
   label: {
     position: 'absolute',
     top: 0,

@@ -2,16 +2,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import {
-  AppText,
-  Badge,
-  Button,
-  Card,
-  Icon,
-  PhotoThumb,
-  PriceTag,
-  StatusChip,
-} from '@/components';
+import { AppText, Badge, Button, Card, Icon, PhotoThumb, PriceTag, StatusChip } from '@/components';
 import { formatPortions, weekdayShort } from '@/lib/format';
 import { makeStyles } from '@/theme';
 
@@ -141,11 +132,7 @@ export function DecisionCard({ item, menuItem, history, onWhy }: DecisionCardPro
           <AppText variant="captionXs" color="textMuted">
             {t('predictions.discountSuggestion', { percent: p.suggestedDiscountPercent })}
           </AppText>
-          <PriceTag
-            normalPrice={item.normalPrice}
-            discountPrice={discountPrice}
-            hideBadge
-          />
+          <PriceTag normalPrice={item.normalPrice} discountPrice={discountPrice} hideBadge />
         </View>
       </View>
 
@@ -215,11 +202,7 @@ function Head({ item, menuItem }: { item: ItemPrediction; menuItem: MenuItem | n
               <Badge label={t('predictions.simulated')} tone="neutral" icon="flask-conical" />
             ) : null}
             {p.sampleCount < 3 ? (
-              <StatusChip
-                label={t('predictions.lowData')}
-                tone="urgency"
-                icon="triangle-alert"
-              />
+              <StatusChip label={t('predictions.lowData')} tone="urgency" icon="triangle-alert" />
             ) : null}
           </View>
         ) : null}

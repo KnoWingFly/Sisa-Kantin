@@ -477,6 +477,9 @@ export const layout = {
   predictionChartHeight: 72,
   predictionBandHeight: 6,
   predictionBandDot: 10,
+  /** Prediksi: a range-band number label (wide enough for three digits) and its row height. */
+  predictionBandLabelWidth: 32,
+  predictionBandRailHeight: 18,
   /** Pesanan desktop: right rail beside the tickets or the history ledger. */
   ordersRailWidth: 360,
   /** Width from which the Pesanan rail appears (below it the single column fills the page). */
