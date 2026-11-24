@@ -331,6 +331,8 @@ export const layout = {
   authFormWidth: 480,
   /** At or above this width the admin sidebar replaces the bottom bar. */
   wideBreakpoint: 1024,
+  /** Admin dashboard: two-column board (ranking + action queue) only once each pane has room. */
+  adminBoardBreakpoint: 1200,
   sidebarWidth: 240,
   /** Admin side panel (right) and dialog widths. */
   panelWidth: 480,
