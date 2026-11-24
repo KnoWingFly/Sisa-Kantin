@@ -1769,3 +1769,39 @@ Decisions
 - **No numbering or stock on menu cards.** A menu item has no stock (stock belongs to a listing);
   the card shows the normal price, the shelf life and whether an offer currently uses it. The UI
   makes no safety, freshness or hygiene claim.
+
+## Admin dashboard: Briefing (2026-11-24)
+
+- **Direction "01 Briefing", chosen from three rendered drafts.** The owner picked it after reviewing
+  `design/admin-redesign/design-demos/dir-1.html` (plus the two alternates and six thumbnails); the
+  record is `design/admin-redesign/direction-approved.md`. Scope is `AdminDashboardScreen` and three
+  new presentational components under `src/features/admin/dashboard/`; no query, RPC, table or route
+  changed.
+- **The page states the period in words before it shows numbers.** "Minggu ini 96 porsi terselamatkan
+  dari 3 kantin — Rp 1.248.000 tidak terbuang." is assembled from the same `admin_campus_impact` rows
+  as the metrics, so it cannot disagree with them. The update time comes from
+  `query.dataUpdatedAt`, not from a clock, so it says when the data arrived.
+- **Every metric carries its definition permanently.** The complaints were about meaning, so the
+  captions live on the surface instead of behind a "?" that would be a dead control. Portions counts
+  picked-up orders only; rupiah is normal minus discounted price; active canteens names the inactive
+  count (or says every canteen is active).
+- **A ruled document, not nested cards.** The dashboard uses hairlines between rows and a rule above
+  the metric band, which is what makes it read as a briefing rather than a card grid. `Card` is still
+  used everywhere else in admin; this page intentionally does not wrap its sections in one.
+- **A zero period is shown honestly.** When the period total is 0, the sentence says so and the
+  leaderboard draws no bar (the old 2% minimum made every row look non-zero) while the rows stay
+  clickable to open a canteen.
+- **The action queue is ordered by what blocks a canteen.** Never signed in (the account cannot offer
+  at all) comes first, then no activity for 7 days, then inactive (a deliberate state, kept last).
+  Each item links to the canteen, where reactivation and password reset already live; the dashboard
+  does not grow its own admin actions.
+- **Inactive canteens are still ranked.** Their portions are real history, so the row keeps its place
+  and its numbers, dimmed with a "Nonaktif" tag rather than hidden. Sorting inside the queue moves
+  them last.
+- **Two columns only from 1200px.** At 1024 the sidebar leaves about 744px, which would squeeze the
+  queue to ~250px; `layout.adminBoardBreakpoint` (new token) stacks the board until each pane has
+  room. The metric band stacks at the same point.
+- **Motion is one pass, never a loop.** CountUp on the three totals, each bar growing from zero with
+  `withTiming`/`easeOut` (transform `scaleX` with a left origin), sections fading up 8px with the
+  shared stagger, and `FadeSwap` on a period change. The leaderboard remounts on a period change so
+  its bars replay; reduced motion sets the final state.

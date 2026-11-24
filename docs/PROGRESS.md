@@ -13,6 +13,34 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 
 **Next:** Phase 7 (waiting for the user to commit Phase 6 and say "continue"). Feature freeze is in effect.
 
+## Admin dashboard: Briefing (2026-11-24)
+
+- [x] Direction record: `design/admin-redesign/direction-approved.md`. Six candidates and spec in
+  the same folder; owner chose the rendered draft **01 Briefing** ("implement 01 the briefing for
+  its"). Drafts were reviewed as HTML (Chromium was not installed and the owner skipped the
+  download); `design-demos/thumbs.html` keeps the six thumbnails.
+- [x] `AdminDashboardScreen`: a plain period sentence built from the same rows as the metrics, the
+  data update time, and an honest zero-period sentence; a ruled three-metric band with permanent
+  definitions (picked-up orders only, normal minus discounted price, active/inactive canteens); the
+  canteen leaderboard (rank, share of campus, growing bar, rupiah, inactive rows dimmed and tagged,
+  whole row opens the canteen); the action queue sorted never-signed-in → no activity → inactive,
+  each with its reason and "Buka kantin"; the top five 30-day menus as two ruled columns with
+  "Buka Penjualan".
+- [x] New presentational pieces: `dashboard/attention.ts` (reason + priority), `Leaderboard.tsx`,
+  `AttentionQueue.tsx`, `FavoriteMenus.tsx`. No query, RPC, table, route or dependency added.
+- [x] Motion: CountUp on the totals, bars growing once from zero (scaleX, left origin), 8px
+  staggered entrance, FadeSwap on a period change, reduced-motion aware.
+- [x] `layout.adminBoardBreakpoint` (1200) keeps the two-column board from being squeezed at 1024;
+  everything stacks below it.
+- [x] i18n: the whole `admin.dashboard` block rewritten in `id.admin.json` and `en.admin.json`
+  (identical key sets, plurals included); no unused keys left.
+- [x] Docs: DESIGN.md screen 01 rewritten, DECISIONS entry added, direction record created.
+- [x] Verification (real output in the session): `npm run typecheck`, `npm run lint` (only the two
+  pre-existing stale test imports), `npm run web:build`, `npm run test:backend`, `npm run test:db`
+  and `npm run test:integration` all pass.
+- [ ] Owner reviews the dashboard manually. No UI, component, e2e, screenshot or theme tests were
+  written or run for this pass.
+
 ## Menu: Rak Menu (2026-11-24)
 
 - [x] Direction record: `design/menu-redesign/direction-approved.md` (owner chose **A · Rak Menu**,
