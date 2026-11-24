@@ -13,6 +13,46 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 
 **Next:** Phase 7 (waiting for the user to commit Phase 6 and say "continue"). Feature freeze is in effect.
 
+## Menu: Rak Menu (2026-11-24)
+
+- [x] Direction record: `design/menu-redesign/direction-approved.md` (owner chose **A · Rak Menu**,
+  form only, and waived the three-draft gate). Scope is the canteen menu list and the Tambah/Ubah
+  menu form; no route, schema, RPC, storage rule, dependency or student screen changed.
+- [x] `MenuScreen`: inset gradient header with the `?` help sheet, the canteen line, a two-tone
+  active/inactive rail and its legend; search over name/description/category with a clear button;
+  Semua/Aktif/Nonaktif segments and category chips, both with counts; category-grouped shelves
+  (default order, then custom alphabetically, uncategorised last) with a category tile and count.
+- [x] `MenuCard`: photo-first tiles from 300px (three columns at most) and 96px horizontal rows on
+  phones; name, category, shelf-life chip, normal price, "Sedang ditawarkan" chip, explicit Aktif
+  switch; inactive cards dashed with an explanation and a dimmed photo. No stock numbers.
+- [x] Delete moved into the `⋯` sheet (Ubah / Hapus); the delete Dialog, its copy and the
+  `MENU_HAS_ACTIVE_LISTING` block are unchanged. The active-offer chip reuses
+  `canteenKeys.listings('active')`, the same query as Penawaran.
+- [x] Optimistic Aktif toggle with cache rollback and a mapped danger notice, plus a short success
+  notice; both menu and active listings are invalidated on settle.
+- [x] Composed states: skeleton shelves, ErrorState, first-item empty state, filtered/search no-result
+  with "Hapus pencarian" or "Tampilkan semua"; pull-to-refresh; FadeSwap on filter changes and
+  FadeRise cards.
+- [x] `MenuFormScreen`: live `MenuPreviewCard` from form state (honest empty-field labels), photo
+  helper, Kategori marked Wajib (no validation change), "Masa tahan (jam)" with its clock example,
+  status card explaining both states, dirty indicator in the top bar and sticky dock, sticky save,
+  failed save scrolls to the first error, and an in-app "Buang perubahan?" dialog.
+- [x] Category chips keep the pre-existing JellyRadio motion (chosen chip swells, neighbours
+  shift, surface crossfades) instead of a plain Chip; each chip still carries its count through
+  `menu.categoryCount`, and tapping the chosen chip clears the filter.
+- [x] `CategoryPicker` takes `required`; `MenuPhotoField` shows the student-card photo helper.
+- [x] i18n: the whole `menu` block replaced in both `id.canteen.json` and `en.canteen.json`
+  (identical key sets, plural forms included); no unused keys.
+- [x] Docs: DESIGN.md screens 09/10 rewritten, DECISIONS entry added, direction record created.
+- [x] Verification (real output shown in the session): `npm run typecheck` pass; `npm run lint` has
+  only the two pre-existing stale imports (`MenuFormSheet` in `tests/unit/menu-form.test.tsx`,
+  `ThemeToggle` in `tests/unit/theme-persistence.test.tsx`); `npm run web:build` pass;
+  `npm run test:backend` 51 + 4 + 40 pass (functions, i18n parity, integration);
+  `supabase test db` 540 tests pass; `npm run test:integration` passes.
+- [ ] Owner reviews the screens manually. Per the redesign verification rules, no UI/component/e2e/
+  screenshot/theme tests were written or run for this pass.
+
+
 ## Prediksi besok: Rencana Masak (2026-11-22)
 
 - [x] Direction record: `design/predictions-redesign/direction-approved.md` (the owner chose
