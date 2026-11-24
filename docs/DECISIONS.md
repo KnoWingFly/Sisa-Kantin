@@ -1717,3 +1717,55 @@ Decisions
   (18). Motion reuses `motion.slow` and `motion.staggerMs`: the range band sweeps in once, the bars
   grow in order, the plan number counts up, the cards FadeRise. Everything is at rest with reduced
   motion.
+
+## Menu: Rak Menu (2026-11-24)
+
+- **Direction A "Rak Menu", built directly.** The owner chose the photo-first shelf and waived the
+  three-draft gate, so the choice and the scope are recorded in
+  `design/menu-redesign/direction-approved.md` instead of draft boards. Scope is the canteen menu
+  list and the Tambah/Ubah menu form; no route, schema, RPC, storage rule or dependency changed.
+- **Shelves instead of one flat list.** Items are grouped by the category the canteen already sets.
+  The five defaults keep a stable order (Nasi, Mie, Sayur, Minuman, Camilan), custom categories
+  follow alphabetically, and uncategorised legacy rows sit last. This answers "what do I have for
+  rice/noodles/drinks" before the user reads a single card, and it gives the category chips a
+  visible result instead of only hiding rows.
+- **Aktif is explained, not renamed.** The term stays because it is the stored status and it already
+  appears in the database and the daily log. The `?` sheet and the form status card now spell out
+  what each state means: active = student menu, production log, offer choices; inactive = hidden
+  from all three, history kept. The card's switch remains the only write on the list.
+- **Delete moved off the card.** A trash button next to the switch made an accidental tap expensive,
+  and it competed with the explicit state control. The `⋯` sheet holds Ubah and Hapus; the
+  confirmation dialog, its copy and the `MENU_HAS_ACTIVE_LISTING` rule are unchanged. The sheet
+  names the open offer when the item is currently offered, so the block is not a surprise.
+- **The "Sedang ditawarkan" chip reuses `canteen_list_listings('active')`.** It uses the same query
+  key as Penawaran (`canteenKeys.listings('active')`), so both screens read one cached truth. That
+  filter is exactly the condition `delete_menu_item` checks (an open listing with a future
+  deadline), which keeps the chip and the delete block consistent. The chip is informational; it
+  never exposes stock.
+- **The toggle is optimistic, but the sort is not faked.** `onMutate` flips `is_active` in the menu
+  cache, `onError` restores the previous array and shows the mapped RPC error, and `onSettled`
+  invalidates both the menu and the active listings. The active-first shelf order is recomputed
+  from data, so an item moves immediately and then stays wherever the server agrees it belongs.
+- **The form preview is built from form state only.** `MenuPreviewCard` takes the typed name, price,
+  description, category label, shelf life and photo (a prepared local image or the saved path) and
+  mirrors the active state. Empty fields show "Nama menu belum diisi", "Harga belum diisi", etc.
+  rather than sample content; only i18n chrome is used. The caption says the discount price is set
+  later in Buat penawaran, so the normal price is never mistaken for the selling price.
+- **Kategori is marked Wajib.** `parseMenuForm` already required a `category_id`; the label was the
+  only place that hid it. `CategoryPicker` now takes a `required` prop and prints the same "Wajib"
+  accessory as the text fields, with no validation change.
+- **Unsaved-change guard is in-app only.** Close and Cancel open a "Buang perubahan?" dialog when the
+  form differs from its initial values (including a removed/replaced photo). Browser/gesture back is
+  not intercepted: Expo Router's navigation guard would need a new dependency or a root-level hook,
+  and the requirement was the in-app close. The top bar and the sticky dock both show
+  "Belum disimpan".
+- **Validation scrolls to the first error.** Each field wrapper measures its offset (and the fields
+  column measures its own offset for the stacked phone layout), and a failed save scrolls the
+  `Screen` to the topmost invalid field with `motion` respected (`animated: false` under reduced
+  motion). The mutation still validates, so a programmatic submit cannot bypass the schema.
+- **New layout tokens only.** `menuCardMin` (300), `menuRowThumb` (96), `menuStatusRailHeight` (6)
+  and `menuStatusRailGap` (2) live in `src/theme/tokens.ts`. Motion reuses `FadeRise`, `FadeSwap`,
+  `PopOnChange` and the existing tokens; no new duration, spring or dependency was added.
+- **No numbering or stock on menu cards.** A menu item has no stock (stock belongs to a listing);
+  the card shows the normal price, the shelf life and whether an offer currently uses it. The UI
+  makes no safety, freshness or hygiene claim.

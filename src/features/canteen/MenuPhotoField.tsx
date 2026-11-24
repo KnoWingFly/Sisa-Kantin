@@ -91,6 +91,9 @@ export function MenuPhotoField({
     <View style={styles.wrap}>
       <AppText variant="labelMd">{t('menu.photo')}</AppText>
       {body}
+      <AppText variant="labelSm" color="textMuted">
+        {t('menu.photoHelper')}
+      </AppText>
     </View>
   );
 }

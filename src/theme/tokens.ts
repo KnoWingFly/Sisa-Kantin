@@ -374,6 +374,12 @@ export const layout = {
   thumbSize: 56,
   /** Student menu cards (Semua menu, Favorit): square photo. */
   menuCardThumb: 96,
+  /** Canteen menu list: smallest shelf card on tablet/desktop and the phone row photo. */
+  menuCardMin: 300,
+  menuRowThumb: 96,
+  /** Canteen menu header: the two-part active/inactive rail and its segment gap. */
+  menuStatusRailHeight: 6,
+  menuStatusRailGap: 2,
   /** Row thumbnails in the daily log. */
   thumbSm: 48,
   /** Menu item cards in the create-offer picker. */

@@ -4,7 +4,16 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { AppText, Button, Chip, ErrorState, IconButton, JellyRadio, Skeleton, TextField } from '@/components';
+import {
+  AppText,
+  Button,
+  Chip,
+  ErrorState,
+  IconButton,
+  JellyRadio,
+  Skeleton,
+  TextField,
+} from '@/components';
 import { rpcErrorText } from '@/lib/rpcErrors';
 import { makeStyles } from '@/theme';
 
@@ -30,6 +39,8 @@ type Props = {
   onSelect: (id: string) => void;
   error: string | null;
   disabled?: boolean;
+  /** Marks the label "Wajib": the database requires a category for every menu item. */
+  required?: boolean;
 };
 
 /** Category chips (five defaults plus the canteen's own), an inline "add" chip and a small manager. */
@@ -42,6 +53,7 @@ export function CategoryPicker({
   onSelect,
   error,
   disabled = false,
+  required = false,
 }: Props) {
   const { t } = useTranslation();
   const styles = useStyles();
@@ -79,7 +91,14 @@ export function CategoryPicker({
 
   return (
     <View style={styles.group}>
-      <AppText variant="labelMd">{t('menu.category')}</AppText>
+      <View style={styles.labelRow}>
+        <AppText variant="labelMd">{t('menu.category')}</AppText>
+        {required ? (
+          <AppText variant="labelSm" color="textMuted">
+            {t('menu.required')}
+          </AppText>
+        ) : null}
+      </View>
       {loading ? (
         <Skeleton height={36} radius="pill" />
       ) : loadError ? (
@@ -176,6 +195,12 @@ export function CategoryPicker({
 
 const useStyles = makeStyles((t) => ({
   group: { gap: t.spacing.sm },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: t.spacing.sm,
+  },
   addRow: { flexDirection: 'row', alignItems: 'flex-end', gap: t.spacing.sm },
   addField: { flex: 1, minWidth: 0 },
   manage: {
