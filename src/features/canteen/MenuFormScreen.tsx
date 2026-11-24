@@ -1,22 +1,25 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { TFunction } from 'i18next';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { View, type ScrollViewInstance } from 'react-native';
 
 import {
   AppText,
   Button,
   Card,
+  Dialog,
   ErrorState,
   Icon,
   IconButton,
+  PopOnChange,
   Screen,
   Skeleton,
   Stepper,
   Switch,
   TextField,
+  useMotionEnabled,
 } from '@/components';
 import { useSession } from '@/features/auth/SessionProvider';
 import {
@@ -41,7 +44,7 @@ import {
   type MenuItem,
   type MenuItemInput,
 } from './api';
-import { CategoryPicker } from './CategoryPicker';
+import { CategoryPicker, categoryLabel } from './CategoryPicker';
 import { MenuPhotoField } from './MenuPhotoField';
 import {
   MENU_DESCRIPTION_MAX,
@@ -53,6 +56,7 @@ import {
   type MenuFormField,
   type MenuFormInput,
 } from './menuForm';
+import { MenuPreviewCard } from './menu/MenuPreviewCard';
 
 function isPhotoError(error: unknown): error is Error {
   return (
@@ -79,7 +83,11 @@ export function MenuFormScreen() {
   if (id !== undefined && (item.isPending || item.isError)) {
     return (
       <Screen padded={false} safeTop={false}>
-        <MenuFormTop title={title} />
+        <MenuFormTop
+          title={title}
+          dirty={false}
+          onClose={() => (router.canGoBack() ? router.back() : router.replace('/canteen/menu'))}
+        />
         <View style={styles.body}>
           {item.isPending ? (
             <>
@@ -100,23 +108,47 @@ export function MenuFormScreen() {
   );
 }
 
-function MenuFormTop({ title }: { title: string }) {
+function MenuFormTop({
+  title,
+  dirty,
+  onClose,
+}: {
+  title: string;
+  dirty: boolean;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const styles = useStyles();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   useDocumentTitle(title);
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/canteen/menu'));
   return (
     <View style={[styles.top, { paddingTop: insets.top + theme.spacing.md }]}>
-      <IconButton icon="x" tone="neutral" accessibilityLabel={t('common.close')} onPress={close} />
-      <AppText variant="titleLg" role="heading" aria-level={1} style={styles.topTitle}>
-        {title}
-      </AppText>
-      <Button label={t('common.cancel')} variant="ghost" size="compact" onPress={close} />
+      <IconButton
+        icon="x"
+        tone="neutral"
+        accessibilityLabel={t('common.close')}
+        onPress={onClose}
+      />
+      <View style={styles.topTitleWrap}>
+        <AppText variant="titleLg" role="heading" aria-level={1} style={styles.topTitle}>
+          {title}
+        </AppText>
+        {dirty ? (
+          <View style={styles.dirtyRow}>
+            <View style={styles.dirtyDot} aria-hidden />
+            <AppText variant="labelSm" color="textMuted">
+              {t('menu.dirty')}
+            </AppText>
+          </View>
+        ) : null}
+      </View>
+      <Button label={t('common.cancel')} variant="ghost" size="compact" onPress={onClose} />
     </View>
   );
 }
+
+const FIELD_ORDER: readonly MenuFormField[] = ['name', 'price', 'category', 'description'];
 
 function MenuForm({
   item,
@@ -130,8 +162,13 @@ function MenuForm({
   const styles = useStyles();
   const theme = useTheme();
   const wide = useBreakpoint().breakpoint === 'desktop';
+  const motionEnabled = useMotionEnabled();
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
+  const scrollRef = useRef<ScrollViewInstance | null>(null);
+  const bodyY = useRef(0);
+  const columnY = useRef(0);
+  const fieldY = useRef<Partial<Record<MenuFormField, number>>>({});
   const [form, setForm] = useState<MenuFormInput>({
     name: item?.name ?? '',
     price: item ? String(item.normal_price) : '',
@@ -141,15 +178,45 @@ function MenuForm({
     isActive: item?.is_active ?? true,
   });
   const [errors, setErrors] = useState<Partial<Record<MenuFormField, MenuFormErrorKey>>>({});
+  const [discardOpen, setDiscardOpen] = useState(false);
   const [savedPath, setSavedPath] = useState<string | null>(item?.photo_path ?? null);
   const [photo, setPhoto] = useState<PreparedPhoto | null>(null);
   // Replace shows the drop zone but keeps the saved photo until a new one is chosen.
   const [replacing, setReplacing] = useState(false);
   const categories = useQuery({ queryKey: canteenKeys.categories, queryFn: fetchCategories });
 
+  const initialPhoto = item?.photo_path ?? null;
+  const isDirty =
+    photo !== null ||
+    savedPath !== initialPhoto ||
+    form.name !== (item?.name ?? '') ||
+    form.price !== (item ? String(item.normal_price) : '') ||
+    form.category !== (item?.category_id ?? '') ||
+    form.shelfLifeHours !== (item?.shelf_life_hours ?? SHELF_LIFE_DEFAULT) ||
+    form.description !== (item?.description ?? '') ||
+    form.isActive !== (item?.is_active ?? true);
+
+  const selectedCategory = categories.data?.find((category) => category.id === form.category);
+  const categoryName = selectedCategory ? categoryLabel(t, selectedCategory) : '';
+
   function changePhoto(next: PreparedPhoto | null) {
     if (photo && photo !== next) releasePhoto(photo);
     setPhoto(next);
+  }
+
+  function clearError(field: MenuFormField) {
+    setErrors((current) => (current[field] ? { ...current, [field]: undefined } : current));
+  }
+
+  function scrollToFirstError(next: Partial<Record<MenuFormField, MenuFormErrorKey>>) {
+    const offsets = FIELD_ORDER.map((field) =>
+      next[field] ? fieldY.current[field] : undefined,
+    ).filter((offset): offset is number => typeof offset === 'number');
+    if (offsets.length === 0) return;
+    scrollRef.current?.scrollTo({
+      y: Math.max(0, bodyY.current + columnY.current + Math.min(...offsets) - theme.spacing.xxl),
+      animated: motionEnabled,
+    });
   }
 
   const submit = useMutation({
@@ -182,8 +249,38 @@ function MenuForm({
       : rpcErrorText(t, submit.error)
     : null;
 
+  function save() {
+    const parsed = parseMenuForm(form);
+    if (!parsed.ok) {
+      setErrors(parsed.errors);
+      scrollToFirstError(parsed.errors);
+      return;
+    }
+    setErrors({});
+    submit.mutate();
+  }
+
+  function leave() {
+    if (router.canGoBack()) router.back();
+    else router.replace('/canteen/menu');
+  }
+
+  function requestClose() {
+    if (busy) return;
+    if (isDirty) setDiscardOpen(true);
+    else leave();
+  }
+
   const footer = (
     <View style={styles.footer}>
+      {isDirty ? (
+        <View style={styles.footerState}>
+          <View style={styles.dirtyDot} aria-hidden />
+          <AppText variant="labelSm" color="textMuted">
+            {t('menu.dirty')}
+          </AppText>
+        </View>
+      ) : null}
       {saveError ? (
         <AppText variant="labelMd" color="danger" role="alert" testID="menu-save-error">
           {saveError}
@@ -192,7 +289,7 @@ function MenuForm({
       <Button
         label={t('menu.save')}
         icon="check"
-        onPress={() => submit.mutate()}
+        onPress={save}
         loading={submit.isPending}
         block
         testID="menu-save"
@@ -201,126 +298,243 @@ function MenuForm({
   );
 
   return (
-    <Screen
-      padded={false}
-      safeTop={false}
-      footer={footer}
-      cap={theme.layout.formWideWidth}
-      testID="menu-form"
-    >
-      <MenuFormTop title={title} />
-      <View style={[styles.body, wide ? styles.bodyWide : null]}>
-        <View style={[styles.col, wide ? styles.colHalf : null]}>
-          <MenuPhotoField
-            savedPath={savedPath}
-            photo={photo}
-            onPhotoChange={changePhoto}
-            replacing={replacing}
-            onReplaceSaved={() => setReplacing(true)}
-            onCancelReplace={() => setReplacing(false)}
-            onRemoveSaved={() => {
-              setReplacing(false);
-              setSavedPath(null);
-            }}
-            itemName={form.name}
-            category={form.category}
-            disabled={busy}
-          />
-        </View>
-        <View style={[styles.col, wide ? styles.colHalf : null]}>
-          <TextField
-            label={t('menu.name')}
-            placeholder={t('menu.namePlaceholder')}
-            labelAccessory={t('menu.required')}
-            value={form.name}
-            onChangeText={(name) => setForm((f) => ({ ...f, name }))}
-            maxLength={120}
-            error={errors.name ? t(errors.name, { max: 120 }) : undefined}
-            testID="menu-name"
-          />
-          <TextField
-            label={t('menu.price')}
-            placeholder={t('menu.pricePlaceholder')}
-            labelAccessory={t('menu.required')}
-            prefix="Rp"
-            value={groupDigitsInput(form.price)}
-            onChangeText={(price) =>
-              setForm((f) => ({ ...f, price: price.replace(/\D/g, '').slice(0, 8) }))
-            }
-            keyboardType="number-pad"
-            inputMode="numeric"
-            maxLength={PRICE_INPUT_MAX_LENGTH}
-            error={errors.price ? t(errors.price) : undefined}
-            testID="menu-price"
-          />
-          <CategoryPicker
-            categories={categories.data ?? []}
-            loading={categories.isPending}
-            loadError={categories.isError ? rpcErrorText(t, categories.error) : null}
-            onRetry={() => categories.refetch()}
-            selectedId={form.category}
-            onSelect={(category) => setForm((f) => ({ ...f, category }))}
-            error={errors.category ? t(errors.category) : null}
-            disabled={busy}
-          />
-          <View style={styles.group}>
-            <AppText variant="labelMd">{t('menu.shelfLife')}</AppText>
-            <Stepper
-              label={t('menu.shelfLife')}
-              value={form.shelfLifeHours}
-              onChange={(shelfLifeHours) => setForm((f) => ({ ...f, shelfLifeHours }))}
-              min={SHELF_LIFE_MIN}
-              max={SHELF_LIFE_MAX}
-              valueLabel={t('menu.shelfLifeValue', { count: form.shelfLifeHours })}
-              disabled={busy}
-              testID="menu-shelf-life"
-            />
-            <AppText variant="labelSm" color="textMuted">
-              {t('menu.shelfLifeHelper')}
-            </AppText>
-            <AppText variant="labelSm" color="textMuted" testID="menu-shelf-life-example">
-              {shelfLifeExample(t, form.shelfLifeHours, i18n.language)}
-            </AppText>
-          </View>
-          <TextField
-            label={t('menu.description')}
-            placeholder={t('menu.descriptionPlaceholder')}
-            labelAccessory={t('menu.descriptionCount', {
-              count: form.description.length,
-              max: MENU_DESCRIPTION_MAX,
-            })}
-            value={form.description}
-            onChangeText={(description) => setForm((f) => ({ ...f, description }))}
-            multiline
-            maxLength={MENU_DESCRIPTION_MAX}
-            error={
-              errors.description ? t(errors.description, { max: MENU_DESCRIPTION_MAX }) : undefined
-            }
-            testID="menu-description"
-          />
-          <Card>
-            <View style={styles.activeRow}>
-              <View style={styles.activeIcon}>
-                <Icon name="store" size="lg" color="success" />
-              </View>
-              <View style={styles.activeText}>
-                <AppText variant="bodyStrong">{t('menu.active')}</AppText>
+    <>
+      <Screen
+        padded={false}
+        safeTop={false}
+        footer={footer}
+        cap={theme.layout.formWideWidth}
+        scrollRef={scrollRef}
+        testID="menu-form"
+      >
+        <MenuFormTop title={title} dirty={isDirty} onClose={requestClose} />
+        <View
+          style={[styles.body, wide ? styles.bodyWide : null]}
+          onLayout={(event) => {
+            bodyY.current = event.nativeEvent.layout.y;
+          }}
+        >
+          <View style={[styles.col, wide ? styles.colHalf : null]}>
+            <View style={styles.previewBlock}>
+              <View style={styles.group}>
+                <AppText variant="labelMd">{t('menu.previewTitle')}</AppText>
                 <AppText variant="labelSm" color="textMuted">
-                  {t('menu.activeHelper')}
+                  {t('menu.previewHint')}
                 </AppText>
               </View>
-              <Switch
-                label={t('menu.active')}
-                labelHidden
-                value={form.isActive}
-                onValueChange={(isActive) => setForm((f) => ({ ...f, isActive }))}
-                testID="menu-active"
+              <MenuPreviewCard
+                name={form.name}
+                category={categoryName}
+                price={form.price}
+                description={form.description}
+                shelfLifeHours={form.shelfLifeHours}
+                isActive={form.isActive}
+                savedPath={savedPath}
+                localPhotoUri={photo?.uri ?? null}
               />
             </View>
-          </Card>
+            <MenuPhotoField
+              savedPath={savedPath}
+              photo={photo}
+              onPhotoChange={changePhoto}
+              replacing={replacing}
+              onReplaceSaved={() => setReplacing(true)}
+              onCancelReplace={() => setReplacing(false)}
+              onRemoveSaved={() => {
+                setReplacing(false);
+                setSavedPath(null);
+              }}
+              itemName={form.name}
+              category={categoryName}
+              disabled={busy}
+            />
+          </View>
+          <View
+            style={[styles.col, wide ? styles.colHalf : null]}
+            onLayout={(event) => {
+              columnY.current = event.nativeEvent.layout.y;
+            }}
+          >
+            <View
+              onLayout={(event) => {
+                fieldY.current.name = event.nativeEvent.layout.y;
+              }}
+            >
+              <TextField
+                label={t('menu.name')}
+                placeholder={t('menu.namePlaceholder')}
+                labelAccessory={t('menu.required')}
+                value={form.name}
+                onChangeText={(name) => {
+                  setForm((current) => ({ ...current, name }));
+                  clearError('name');
+                }}
+                maxLength={120}
+                error={errors.name ? t(errors.name, { max: 120 }) : undefined}
+                testID="menu-name"
+              />
+            </View>
+            <View
+              onLayout={(event) => {
+                fieldY.current.price = event.nativeEvent.layout.y;
+              }}
+            >
+              <TextField
+                label={t('menu.price')}
+                placeholder={t('menu.pricePlaceholder')}
+                labelAccessory={t('menu.required')}
+                prefix="Rp"
+                value={groupDigitsInput(form.price)}
+                onChangeText={(price) => {
+                  setForm((current) => ({
+                    ...current,
+                    price: price.replace(/\D/g, '').slice(0, 8),
+                  }));
+                  clearError('price');
+                }}
+                keyboardType="number-pad"
+                inputMode="numeric"
+                maxLength={PRICE_INPUT_MAX_LENGTH}
+                error={errors.price ? t(errors.price) : undefined}
+                testID="menu-price"
+              />
+            </View>
+            <View
+              onLayout={(event) => {
+                fieldY.current.category = event.nativeEvent.layout.y;
+              }}
+            >
+              <CategoryPicker
+                categories={categories.data ?? []}
+                loading={categories.isPending}
+                loadError={categories.isError ? rpcErrorText(t, categories.error) : null}
+                onRetry={() => categories.refetch()}
+                selectedId={form.category}
+                onSelect={(category) => {
+                  setForm((current) => ({ ...current, category }));
+                  clearError('category');
+                }}
+                error={errors.category ? t(errors.category) : null}
+                disabled={busy}
+                required
+              />
+            </View>
+            <View style={styles.group}>
+              <AppText variant="labelMd">{t('menu.shelfLife')}</AppText>
+              <Stepper
+                label={t('menu.shelfLife')}
+                value={form.shelfLifeHours}
+                onChange={(shelfLifeHours) =>
+                  setForm((current) => ({ ...current, shelfLifeHours }))
+                }
+                min={SHELF_LIFE_MIN}
+                max={SHELF_LIFE_MAX}
+                valueLabel={t('menu.shelfLifeValue', { count: form.shelfLifeHours })}
+                disabled={busy}
+                testID="menu-shelf-life"
+              />
+              <AppText variant="labelSm" color="textMuted">
+                {t('menu.shelfLifeHelper')}
+              </AppText>
+              <AppText variant="labelSm" color="textMuted" testID="menu-shelf-life-example">
+                {shelfLifeExample(t, form.shelfLifeHours, i18n.language)}
+              </AppText>
+            </View>
+            <View
+              onLayout={(event) => {
+                fieldY.current.description = event.nativeEvent.layout.y;
+              }}
+            >
+              <TextField
+                label={t('menu.description')}
+                placeholder={t('menu.descriptionPlaceholder')}
+                labelAccessory={t('menu.descriptionCount', {
+                  count: form.description.length,
+                  max: MENU_DESCRIPTION_MAX,
+                })}
+                value={form.description}
+                onChangeText={(description) => {
+                  setForm((current) => ({ ...current, description }));
+                  clearError('description');
+                }}
+                multiline
+                maxLength={MENU_DESCRIPTION_MAX}
+                error={
+                  errors.description
+                    ? t(errors.description, { max: MENU_DESCRIPTION_MAX })
+                    : undefined
+                }
+                testID="menu-description"
+              />
+            </View>
+            <Card testID="menu-status-card">
+              <View style={styles.activeRow}>
+                <PopOnChange trigger={form.isActive} from={theme.motion.badgeScaleFrom}>
+                  <View
+                    style={[
+                      styles.activeIcon,
+                      form.isActive ? styles.activeIconOn : styles.activeIconOff,
+                    ]}
+                  >
+                    <Icon
+                      name={form.isActive ? 'store' : 'eye-off'}
+                      size="lg"
+                      color={form.isActive ? 'success' : 'textMuted'}
+                    />
+                  </View>
+                </PopOnChange>
+                <View style={styles.activeText}>
+                  <AppText variant="bodyStrong">
+                    {form.isActive ? t('menu.active') : t('menu.inactive')}
+                  </AppText>
+                  <AppText variant="labelSm" color="textMuted">
+                    {form.isActive ? t('menu.activeHelper') : t('menu.inactiveHelper')}
+                  </AppText>
+                </View>
+                <Switch
+                  label={t('menu.active')}
+                  labelHidden
+                  value={form.isActive}
+                  onValueChange={(isActive) => setForm((current) => ({ ...current, isActive }))}
+                  testID="menu-active"
+                />
+              </View>
+            </Card>
+          </View>
         </View>
-      </View>
-    </Screen>
+      </Screen>
+
+      <Dialog
+        visible={discardOpen}
+        title={t('menu.discardTitle')}
+        icon="circle-alert"
+        iconTone="danger"
+        onClose={() => setDiscardOpen(false)}
+        dismissable={!busy}
+        footer={
+          <>
+            <Button
+              label={t('menu.discardCancel')}
+              variant="secondary"
+              onPress={() => setDiscardOpen(false)}
+              block
+            />
+            <Button
+              label={t('menu.discardConfirm')}
+              variant="danger"
+              onPress={() => {
+                setDiscardOpen(false);
+                leave();
+              }}
+              block
+              testID="menu-discard-confirm"
+            />
+          </>
+        }
+      >
+        <AppText>{t('menu.discardMessage')}</AppText>
+      </Dialog>
+    </>
   );
 }
 
@@ -340,19 +554,33 @@ function shelfLifeExample(t: TFunction, hours: number, language: string): string
 }
 
 const useStyles = makeStyles((t) => ({
-  body: { paddingHorizontal: t.layout.gutter, paddingVertical: t.spacing.lg, gap: t.spacing.lg },
+  body: {
+    paddingHorizontal: t.layout.gutter,
+    paddingVertical: t.spacing.lg,
+    gap: t.spacing.lg,
+  },
   bodyWide: { flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing.xl },
   col: { gap: t.spacing.lg },
   colHalf: { flex: 1, minWidth: 0 },
   group: { gap: t.spacing.sm },
+  previewBlock: { gap: t.spacing.md },
   footer: { gap: t.spacing.sm },
+  footerState: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   top: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: t.spacing.sm,
     paddingHorizontal: t.layout.gutter,
   },
-  topTitle: { flex: 1, minWidth: 0, textAlign: 'center' },
+  topTitleWrap: { flex: 1, minWidth: 0, alignItems: 'center', gap: t.spacing.xs / 2 },
+  topTitle: { textAlign: 'center' },
+  dirtyRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.xs },
+  dirtyDot: {
+    width: t.spacing.sm,
+    height: t.spacing.sm,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.urgency,
+  },
   activeRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
   activeIcon: {
     width: t.layout.thumbSm,
@@ -360,7 +588,8 @@ const useStyles = makeStyles((t) => ({
     borderRadius: t.radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: t.colors.successSoft,
   },
+  activeIconOn: { backgroundColor: t.colors.successSoft },
+  activeIconOff: { backgroundColor: t.colors.surfaceAlt },
   activeText: { flex: 1, minWidth: 0, gap: t.spacing.xs / 2 },
 }));
