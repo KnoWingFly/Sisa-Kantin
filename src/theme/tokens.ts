@@ -465,6 +465,8 @@ export const layout = {
   adminChartHeight: 176,
   adminBarWidth: 40,
   adminBarMin: 8,
+  /** Share bar of the admin canteen top-menu list. */
+  adminShareBarHeight: 6,
   barTrack: 12,
   dialogWideWidth: 520,
   adminSummaryMin: 220,

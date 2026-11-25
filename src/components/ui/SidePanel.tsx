@@ -1,6 +1,13 @@
-import type { PropsWithChildren, ReactNode } from 'react';
+import type { PropsWithChildren, ReactNode, RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  View,
+  useWindowDimensions,
+  type ScrollViewInstance,
+} from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -22,6 +29,8 @@ type SidePanelProps = PropsWithChildren<{
   footer?: ReactNode;
   /** Pass false while a request runs so Escape and the scrim cannot dismiss the panel. */
   dismissable?: boolean;
+  /** Scrolls the panel body (the form scrolls back to the first field after a failed submit). */
+  scrollRef?: RefObject<ScrollViewInstance | null>;
   testID?: string;
 }>;
 
@@ -38,6 +47,7 @@ export function SidePanel({
   onClose,
   footer,
   dismissable = true,
+  scrollRef,
   testID,
   children,
 }: SidePanelProps) {
@@ -84,7 +94,7 @@ export function SidePanel({
           disabled={!dismissable}
         />
       </View>
-      <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} style={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.content}>{children}</View>
       </ScrollView>
       {footer ? <View style={styles.footer}>{footer}</View> : null}
