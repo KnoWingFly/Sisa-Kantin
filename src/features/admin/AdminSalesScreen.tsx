@@ -1,38 +1,57 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 
 import {
   AppText,
-  Button,
   Card,
-  DataTable,
-  EmptyState,
   ErrorState,
-  Icon,
-  Loading,
+  FadeRise,
+  FadeSwap,
   SegmentedControl,
-  StatusChip,
-  type DataColumn,
+  SidePanel,
+  Skeleton,
 } from '@/components';
-import { formatCount, formatRupiah } from '@/lib/format';
+import { formatRupiah, formatTime } from '@/lib/format';
 import { rpcErrorText } from '@/lib/rpcErrors';
-import { makeStyles } from '@/theme';
+import { makeStyles, useTheme } from '@/theme';
 
-import { adminKeys, fetchSales, SALES_PERIODS, type SalesCanteen, type SalesPeriod } from './api';
+import { adminKeys, fetchSales, SALES_PERIODS, type SalesPeriod } from './api';
 import { AdminPage } from './AdminPage';
-import { TopMenusCard } from './TopMenusCard';
+import { CanteenLedger } from './sales/CanteenLedger';
+import { CanteenSalesPanel } from './sales/CanteenSalesPanel';
+import { summarize, type TopKind } from './sales/derive';
+import { SalesMetrics } from './sales/SalesMetrics';
+import { SalesSources } from './sales/SalesSources';
 
-const MIN_BAR_PERCENT = 2;
+const BRIEF_KEYS = {
+  '7d': 'admin.sales.brief7d',
+  '30d': 'admin.sales.brief30d',
+  all: 'admin.sales.briefAll',
+} as const;
 
-/** Penjualan: revenue, portions and orders per canteen, plus the top menus (picked-up orders only). */
+/**
+ * Admin Penjualan (direction "Rapor Kampus"): one sentence for the period, a ruled band with the
+ * three recorded figures and their definitions, the two-source composition, then the searchable
+ * canteen ledger beside the menu rail on wide screens. A canteen opens in the rail from 1200px and
+ * in the admin SidePanel below that, so the result of a tap is never off-screen. Every number comes
+ * from `admin_canteen_sales`; a canteen without production logs says so instead of showing a false
+ * zero, and the total is labelled as recorded sales, not profit.
+ */
 export function AdminSalesScreen() {
   const styles = useStyles();
+  const theme = useTheme();
   const { t, i18n } = useTranslation();
+  const { width } = useWindowDimensions();
+  const rail = width >= theme.layout.adminBoardBreakpoint;
+  const wideRows = rail
+    ? width >= theme.layout.salesRailRowBreakpoint
+    : width >= theme.layout.wideBreakpoint;
   const [period, setPeriod] = useState<SalesPeriod>('30d');
   const [canteenId, setCanteenId] = useState<string | null>(null);
-  const [topKind, setTopKind] = useState<'all' | 'rescue'>('all');
+  const [topKind, setTopKind] = useState<TopKind>('all');
+
   // Per-canteen rows always cover every canteen; only the top menus follow the selected one.
   const all = useQuery({
     queryKey: adminKeys.sales(null, period),
@@ -43,234 +62,215 @@ export function AdminSalesScreen() {
     queryFn: () => fetchSales(canteenId, period),
     enabled: canteenId !== null,
   });
-  const top = canteenId === null ? all : filtered;
-  const rows = all.data?.canteens ?? [];
-  const totalOf = (r: SalesCanteen) => r.revenue + (r.has_logs ? r.logged_revenue : 0);
-  const most = Math.max(1, ...rows.map(totalOf));
-  const selected = rows.find((r) => r.canteen_id === canteenId) ?? null;
 
-  const name = (row: SalesCanteen) => (
-    <View style={styles.nameCell}>
-      <View style={styles.nameRow}>
-        <AppText variant="bodyStrong" numberOfLines={1} style={styles.flex}>
-          {row.name}
-        </AppText>
-        {row.canteen_id === canteenId ? (
-          <StatusChip label={t('admin.sales.selected')} tone="primary" icon="check" />
-        ) : null}
-      </View>
-      <View style={styles.track}>
-        <View
-          style={[
-            styles.fill,
-            { width: `${Math.max(MIN_BAR_PERCENT, (totalOf(row) / most) * 100)}%` },
-          ]}
-        />
-      </View>
-    </View>
-  );
-  const regular = (r: SalesCanteen) =>
-    r.has_logs ? (
-      <View style={styles.cellEnd}>
-        <AppText variant="bodyStrong">{formatRupiah(r.logged_revenue)}</AppText>
-        <AppText variant="labelSm" color="textMuted">
-          {t('admin.sales.portionsShort', {
-            count: r.logged_portions,
-            value: formatCount(r.logged_portions, i18n.language),
-          })}
-        </AppText>
-      </View>
-    ) : (
-      <AppText variant="labelSm" color="textMuted">
-        {t('admin.sales.noLogs')}
-      </AppText>
-    );
-  const rescue = (r: SalesCanteen) => (
-    <View style={styles.cellEnd}>
-      <AppText variant="bodyStrong">{formatRupiah(r.revenue)}</AppText>
-      <AppText variant="labelSm" color="textMuted">
-        {t('admin.sales.rescueMeta', {
-          portions: formatCount(r.portions, i18n.language),
-          orders: formatCount(r.orders, i18n.language),
-        })}
-      </AppText>
-    </View>
-  );
-  const total = (r: SalesCanteen) => (
-    <View style={styles.cellEnd}>
-      <AppText variant="bodyStrong">{formatRupiah(totalOf(r))}</AppText>
-      {r.has_logs ? null : (
-        <AppText variant="labelSm" color="textMuted">
-          {t('admin.sales.totalRescueOnly')}
-        </AppText>
-      )}
-    </View>
-  );
-  const columns: DataColumn<SalesCanteen>[] = [
-    { key: 'name', header: t('admin.sales.colCanteen'), flex: 2.2, render: name },
-    {
-      key: 'regular',
-      header: t('admin.sales.colRegular'),
-      align: 'end',
-      flex: 1.3,
-      render: regular,
-    },
-    { key: 'rescue', header: t('admin.sales.colRescue'), align: 'end', flex: 1.3, render: rescue },
-    { key: 'total', header: t('admin.sales.colTotal'), align: 'end', flex: 1.2, render: total },
-  ];
+  const rows = all.data?.canteens ?? [];
+  const summary = summarize(rows);
+  const selected = canteenId ? (rows.find((row) => row.canteen_id === canteenId) ?? null) : null;
+  const panelReport = selected ? filtered.data : all.data;
+  const panelLoading = selected ? filtered.isPending : false;
+  const panelError = selected ? filtered.error : null;
+
+  function refresh() {
+    void all.refetch();
+    if (canteenId !== null) void filtered.refetch();
+  }
+
+  function selectCanteen(row: (typeof rows)[number]) {
+    if (rail) {
+      setCanteenId((current) => (current === row.canteen_id ? null : row.canteen_id));
+      return;
+    }
+    setCanteenId(row.canteen_id);
+  }
+
+  function closePanel() {
+    setCanteenId(null);
+  }
+
+  function retryPanel() {
+    if (selected) void filtered.refetch();
+    else void all.refetch();
+  }
+
+  const rescuePercent = Math.round(summary.rescueShare * 100);
+  const updatedAt =
+    all.dataUpdatedAt > 0
+      ? t('admin.sales.updatedAt', {
+          time: formatTime(new Date(all.dataUpdatedAt).toISOString(), i18n.language),
+        })
+      : null;
+  const brief =
+    summary.totalRevenue > 0
+      ? t(BRIEF_KEYS[period], {
+          count: summary.sellingCanteens,
+          revenue: formatRupiah(summary.totalRevenue),
+          percent: rescuePercent,
+        })
+      : t('admin.sales.briefEmpty');
 
   return (
     <AdminPage
       title={t('admin.sales.title')}
       subtitle={t('admin.sales.subtitle')}
-      refreshing={all.isRefetching}
-      onRefresh={() => void all.refetch()}
+      refreshing={all.isRefetching || (canteenId !== null && filtered.isRefetching)}
+      onRefresh={refresh}
       action={
         <SegmentedControl
           label={t('admin.sales.periodLabel')}
-          options={SALES_PERIODS.map((p) => ({
-            value: p,
-            label: t(`admin.sales.period.${p}`),
-            testID: `sales-period-${p}`,
+          options={SALES_PERIODS.map((value) => ({
+            value,
+            label: t(`admin.sales.period.${value}`),
+            testID: `sales-period-${value}`,
           }))}
           value={period}
           onChange={setPeriod}
         />
       }
     >
-      <Card tone="soft">
-        <View style={styles.note}>
-          <Icon name="info" size="md" color="primaryText" />
-          <AppText variant="labelMd" style={styles.flex}>
-            {t('admin.sales.pickedOnly')}
-          </AppText>
-        </View>
-      </Card>
       {all.isPending ? (
-        <Loading />
+        <View style={styles.skeleton}>
+          <Skeleton height={64} radius="md" />
+          <Skeleton height={136} radius="lg" />
+          <Skeleton height={72} radius="md" />
+          <Skeleton height={320} radius="lg" />
+        </View>
       ) : all.isError ? (
         <ErrorState message={rpcErrorText(t, all.error)} onRetry={() => all.refetch()} />
       ) : (
-        <>
-          <View style={styles.section}>
-            <AppText variant="titleLg" role="heading">
-              {t('admin.sales.perCanteen')}
-            </AppText>
-            <AppText variant="labelMd" color="textMuted">
-              {t('admin.sales.perCanteenHint')}
-            </AppText>
-            <DataTable
-              columns={columns}
-              rows={rows}
-              rowKey={(r) => r.canteen_id}
-              onRowPress={(r) =>
-                setCanteenId((current) => (current === r.canteen_id ? null : r.canteen_id))
-              }
-              rowLabel={(r) =>
-                t('admin.sales.rowA11y', { name: r.name, revenue: formatRupiah(totalOf(r)) })
-              }
-              isDimmed={(r) => !r.is_active}
-              renderStacked={(r) => (
-                <View style={styles.stacked}>
-                  {name(r)}
-                  <View style={styles.stackedMeta}>
+        <FadeSwap swapKey={period}>
+          <View style={styles.board}>
+            <FadeRise index={0}>
+              <View style={styles.brief}>
+                <AppText variant="title1" role="heading" aria-level={2} style={styles.briefText}>
+                  {brief}
+                </AppText>
+                <View style={styles.metaRow}>
+                  {summary.silentCanteens > 0 ? (
                     <AppText variant="labelSm" color="textMuted">
-                      {t('admin.sales.colRegular')}
+                      {t('admin.sales.silentCanteens', { count: summary.silentCanteens })}
                     </AppText>
-                    {regular(r)}
-                  </View>
-                  <View style={styles.stackedMeta}>
+                  ) : null}
+                  {summary.silentCanteens > 0 && updatedAt ? <View style={styles.metaDot} /> : null}
+                  {updatedAt ? (
                     <AppText variant="labelSm" color="textMuted">
-                      {t('admin.sales.colRescue')}
+                      {updatedAt}
                     </AppText>
-                    {rescue(r)}
-                  </View>
-                  <View style={styles.stackedMeta}>
-                    <AppText variant="labelSm" color="textMuted">
-                      {t('admin.sales.colTotal')}
-                    </AppText>
-                    {total(r)}
-                  </View>
+                  ) : null}
                 </View>
-              )}
-              empty={
-                rows.length === 0 ? (
-                  <EmptyState title={t('admin.sales.empty')} icon="store" />
-                ) : undefined
-              }
-              testID="sales-table"
-            />
-          </View>
-          <View style={styles.section}>
-            <View style={styles.topHead}>
-              <View style={styles.flex}>
-                <AppText variant="titleLg" role="heading">
-                  {t('admin.sales.topTitle')}
-                </AppText>
-                <AppText variant="labelMd" color="textMuted">
-                  {selected
-                    ? t('admin.sales.topFor', { name: selected.name })
-                    : t('admin.sales.topAll')}
-                </AppText>
               </View>
-              {selected ? (
-                <Button
-                  label={t('admin.sales.clearFilter')}
-                  variant="secondary"
-                  size="compact"
-                  onPress={() => setCanteenId(null)}
-                />
-              ) : null}
-            </View>
-            <SegmentedControl
-              label={t('admin.sales.topKindLabel')}
-              options={[
-                { value: 'all', label: t('admin.sales.topKindAll'), testID: 'sales-top-all' },
-                {
-                  value: 'rescue',
-                  label: t('admin.sales.topKindRescue'),
-                  testID: 'sales-top-rescue',
-                },
-              ]}
-              value={topKind}
-              onChange={setTopKind}
-            />
-            {top.isPending ? (
-              <Loading />
-            ) : top.isError ? (
-              <ErrorState message={rpcErrorText(t, top.error)} onRetry={() => top.refetch()} />
-            ) : (
-              <TopMenusCard
-                menus={topKind === 'all' ? top.data.top_menus_all : top.data.top_menus}
-              />
-            )}
+            </FadeRise>
+
+            <FadeRise index={1}>
+              <SalesMetrics summary={summary} />
+            </FadeRise>
+
+            <FadeRise index={2}>
+              <SalesSources summary={summary} />
+            </FadeRise>
+
+            <FadeRise index={3}>
+              <View style={[styles.columns, rail ? styles.columnsRail : null]}>
+                <View style={styles.ledgerColumn}>
+                  <CanteenLedger
+                    rows={rows}
+                    campusTotal={summary.totalRevenue}
+                    selectedId={selected?.canteen_id ?? null}
+                    wideRows={wideRows}
+                    onSelect={selectCanteen}
+                  />
+                </View>
+
+                {rail ? (
+                  <View style={styles.railColumn}>
+                    <Card padding="xl">
+                      <CanteenSalesPanel
+                        variant="rail"
+                        canteen={selected}
+                        summary={summary}
+                        report={panelReport}
+                        loading={panelLoading}
+                        error={panelError}
+                        onRetry={retryPanel}
+                        kind={topKind}
+                        onKindChange={setTopKind}
+                        onShowCampus={() => setCanteenId(null)}
+                      />
+                    </Card>
+                  </View>
+                ) : null}
+              </View>
+            </FadeRise>
+
+            {!rail ? (
+              <FadeRise index={3}>
+                <Card padding="xl">
+                  <CanteenSalesPanel
+                    variant="rail"
+                    canteen={null}
+                    summary={summary}
+                    report={all.data}
+                    loading={false}
+                    error={null}
+                    onRetry={() => all.refetch()}
+                    kind={topKind}
+                    onKindChange={setTopKind}
+                  />
+                </Card>
+              </FadeRise>
+            ) : null}
           </View>
-        </>
+        </FadeSwap>
       )}
+
+      <SidePanel
+        visible={!rail && selected !== null}
+        title={selected?.name ?? ''}
+        subtitle={
+          selected
+            ? t('admin.sales.panelSubtitle', { period: t(`admin.sales.period.${period}`) })
+            : undefined
+        }
+        eyebrow={t('admin.sales.panelEyebrow')}
+        onClose={closePanel}
+        testID="sales-canteen-panel"
+      >
+        {selected ? (
+          <CanteenSalesPanel
+            variant="panel"
+            canteen={selected}
+            summary={summary}
+            report={panelReport}
+            loading={panelLoading}
+            error={panelError}
+            onRetry={retryPanel}
+            kind={topKind}
+            onKindChange={setTopKind}
+          />
+        ) : null}
+      </SidePanel>
     </AdminPage>
   );
 }
 
 const useStyles = makeStyles((t) => ({
-  flex: { flex: 1, minWidth: 0 },
-  note: { flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing.sm },
-  section: { gap: t.spacing.md },
-  nameCell: { gap: t.spacing.sm, minWidth: 0 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
-  track: {
-    height: t.layout.salesBar,
-    borderRadius: t.radius.pill,
-    backgroundColor: t.colors.surfaceAlt,
-    overflow: 'hidden',
-  },
-  fill: { height: '100%', borderRadius: t.radius.pill, backgroundColor: t.colors.primaryBright },
-  stacked: { gap: t.spacing.sm },
-  cellEnd: { alignItems: 'flex-end' },
-  stackedMeta: {
+  skeleton: { gap: t.spacing.xl },
+  board: { gap: t.spacing.xxl },
+  brief: { gap: t.spacing.sm },
+  briefText: { maxWidth: t.layout.maxFormWidth },
+  metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: t.spacing.sm,
+    flexWrap: 'wrap',
   },
-  topHead: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
+  metaDot: {
+    width: t.spacing.xs,
+    height: t.spacing.xs,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.borderInput,
+  },
+  columns: { gap: t.spacing.xxl },
+  columnsRail: { flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing.xxl },
+  ledgerColumn: { flex: 1, minWidth: 0 },
+  railColumn: { width: t.layout.salesRailWidth, flexShrink: 0 },
 }));

@@ -1848,3 +1848,47 @@ Decisions
 - **Motion is a single pass.** CountUp on every figure, `scaleX`/`scaleY` bars growing once from their
   origin, 8px FadeRise on sections and rows, FadeSwap between tabs and a 4px chevron slide on hover.
   Nothing loops; reduced motion sets the final state.
+
+## Admin sales: Rapor Kampus (2026-11-25)
+
+- **Direction "A Rapor Kampus", extending the approved dashboard Briefing.** The owner chose it
+  from three prose directions and skipped the HTML draft gate; the record is
+  `design/admin-sales-redesign/direction-approved.md`. Scope is `AdminSalesScreen` and five
+  presentational pieces under `src/features/admin/sales/`; `TopMenusCard` was removed. No query,
+  RPC, table, Edge Function, route or dependency changed.
+- **The total is recorded sales, never profit.** The page sums two streams with different price
+  bases: picked-up rescue orders at their price snapshot, and production-log sales at the menu's
+  current normal price. The band labels the sum "Total tercatat" with "bukan laba" on the surface,
+  and each stream carries its own definition. The screen never calls the sum revenue, profit or
+  savings.
+- **The composition rail has its own two fills.** Rescue uses `salesRescue` (the brand blue) and
+  regular uses `salesRegular`, a warm sand (`#B07A2E` light, `#E0B070` dark) that stays clearly apart
+  from the blue at 8px and is not the urgency amber. Both are indicator-only tokens in `src/theme`, so
+  the rail, the dots and the legend cannot drift apart; the old neutral grey read as a disabled or
+  empty track.
+- **No trend chart.** `admin_canteen_sales` returns totals, a per-canteen breakdown and rankings,
+  but no daily series. A line, area or sparkline would be invented; the two-source composition rail
+  and the ranked ledger use what the RPC actually returns.
+- **A canteen without logs says so.** `has_logs = false` means there is no production-log row in
+  the period, so the UI shows "Belum ada catatan produksi" and the row's total is labelled as
+  leftovers only. A zero row keeps no rank and draws no bar; the old 2% minimum fill made every
+  zero look non-zero and was removed.
+- **Search and status filters are client-side.** The RPC always returns every canteen (only the top
+  menus follow `p_canteen_id`), and the seed already holds 52. Filtering the returned rows keeps the
+  page fast, avoids a new query, and lets the filter counts be exact.
+- **Master-detail starts at 1200px.** The wide ledger plus a 380px menu rail fits only once the
+  sidebar leaves enough room; below that, tapping a row opens the existing admin `SidePanel` so the
+  selected canteen's menus are never below the fold. Wide ledger rows resume at 1440px, because at
+  1200 the four columns would otherwise squeeze. Both widths are new theme tokens
+  (`salesRailWidth`, `salesRailRowBreakpoint`).
+- **The selected canteen is the same query key as before.** Selecting a canteen runs
+  `fetchSales(canteenId, period)` only for its top menus; the canteens array still covers every
+  canteen. The rail and panel therefore show the summary from the already-loaded row and load only
+  the menus.
+- **The menu cap and share scope are stated.** The RPC returns at most ten menus; the panel says
+  "Maksimal 10 menu teratas" and the share line names its scope ("dari porsi kampus" vs "dari porsi
+  kantin ini"), which the old card left ambiguous.
+- **Motion is one pass, first six rows only.** CountUp on the three figures, `scaleX` rails growing
+  once from the left, FadeRise 8px staggered, FadeSwap on a period/scope change, a 4px chevron slide
+  on hover and a spring check on selection. Rails past the sixth row appear at their final width so
+  a long ledger never mounts dozens of animations. Reduced motion shows the final state.

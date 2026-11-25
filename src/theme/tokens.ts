@@ -19,6 +19,9 @@ export type ColorTokens = {
   borderInput: string;
   /** Unfilled portion of the stock bar. */
   stockTrack: string;
+  /** Admin sales composition rail: rescue (brand blue) and regular (warm sand). Indicators only. */
+  salesRescue: string;
+  salesRegular: string;
   /** Dashed tear line on the offer card (softer than borderInput). */
   tearLine: string;
   text: string;
@@ -123,6 +126,8 @@ export const lightColors: ColorTokens = {
   border: 'rgba(13, 27, 54, 0.06)',
   borderInput: '#7A8BB0',
   stockTrack: '#D8E0F2',
+  salesRescue: '#1F4FD8',
+  salesRegular: '#B07A2E',
   tearLine: 'rgba(13, 27, 54, 0.22)',
   text: '#0D1B36',
   textMuted: '#475779',
@@ -166,6 +171,8 @@ export const darkColors: ColorTokens = {
   border: '#2A2D35',
   borderInput: '#6B7280',
   stockTrack: '#34373F',
+  salesRescue: '#4378FF',
+  salesRegular: '#E0B070',
   tearLine: '#34373F',
   text: '#E2E2E8',
   textMuted: '#9DA0AF',
@@ -548,6 +555,9 @@ export const layout = {
   badgeSize: 18,
   /** Admin sales bars: the track height. */
   salesBar: 8,
+  /** Admin sales: the menu rail width beside the canteen ledger and the width where its wide rows resume. */
+  salesRailWidth: 380,
+  salesRailRowBreakpoint: 1440,
   /** Onboarding placeholder/real image frame. */
   onboardingImageMax: 320,
   /** Countdown pills turn to the urgency color below this many minutes. */

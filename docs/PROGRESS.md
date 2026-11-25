@@ -13,6 +13,45 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 
 **Next:** Phase 7 (waiting for the user to commit Phase 6 and say "continue"). Feature freeze is in effect.
 
+## Admin sales: Rapor Kampus (2026-11-25)
+
+- [x] Direction record: `design/admin-sales-redesign/direction-approved.md`. Owner chose **A — Rapor
+  Kampus** and explicitly skipped the three HTML drafts ("Skip drafts, implement A"). Scope is
+  `AdminSalesScreen` plus five presentational pieces under `src/features/admin/sales/`. No query,
+  RPC, table, Edge Function, route or dependency changed; `TopMenusCard` was replaced by
+  `TopMenusList`.
+- [x] Briefing: one sentence for the period with the recorded total, selling canteens and rescue
+  share, the honest zero sentence, the number of silent canteens and the query's update time.
+- [x] Ruled three-figure band with definitions: Total tercatat ("bukan laba"), Dari sisa (picked-up
+  orders at snapshot price, portions and orders) and Penjualan reguler (logs × current normal price,
+  or "Belum ada catatan produksi di periode ini."). No fake zero.
+- [x] "Dua sumber penjualan": a full-width two-tone composition rail (salesRescue blue, salesRegular
+  warm sand) with percentage and permanent definition for each source. The rail, the metric dots and
+  the legend share the two new fill tokens, so regular sales never read as a grey, empty track.
+- [x] Searchable ranked ledger: search over the name, JellyRadio filters Semua / Ada penjualan /
+  Tanpa penjualan with counts, rank only when the total is above zero, inactive and "Tanpa catatan"
+  tags, share of the campus total or an honest no-sales line, an 8px two-tone rail with the portion
+  split, Total tercatat with portions, and a Menu action. Selected rows use primarySoft + a check.
+  Zero rows get no rank and no minimum bar (the old 2% fill is gone).
+- [x] Master-detail: ledger and menu rail side by side from 1200px; below 1200px a row opens the
+  admin SidePanel. The menu panel always states its scope, the ten-item cap and the Semua penjualan
+  / Dari sisa switch; a canteen panel also shows its total and two-source split with both
+  definitions, so it reads on a phone without the page behind it.
+- [x] Responsive: stacked rows below 1024px; wide rows resume at 1440px in the rail layout so the
+  four columns never squeeze. Two new layout tokens (`salesRailWidth` 380,
+  `salesRailRowBreakpoint` 1440); no raw sizes or colours.
+- [x] Motion: CountUp on the three figures, rails growing once from the left (first six rows only),
+  FadeRise 8px on sections and list rows, FadeSwap on a period/scope change, hover tint with a
+  sliding chevron and a selected check popping in; reduced motion shows the final state.
+- [x] i18n: the whole `admin.sales` block rewritten in `id.admin.json` and `en.admin.json` with
+  identical key sets and plurals; the four keys used by the Dasbor (`favoritesTitle`,
+  `favoritesHint`, `topEmpty`, `topA11y`) kept.
+- [x] Docs: DESIGN.md screen 10 added and the two older Penjualan follow-up lines corrected;
+  DECISIONS entry added.
+- [ ] Owner reviews the page manually in light/dark, Indonesian/English at 390 / 1024 / 1440. Per
+  the redesign verification rules, no UI, component, e2e, screenshot or theme tests were written or
+  run for this pass.
+
 ## Admin canteens: Buku Kantin (2026-11-25)
 
 - [x] Direction record: `design/canteens-redesign/direction-approved.md`. Owner chose **01 Buku

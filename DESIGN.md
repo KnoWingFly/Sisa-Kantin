@@ -30,7 +30,7 @@ LIGHT
 bg #F4F7FE | surface #FFFFFF | surfaceAlt #EAEFFD (inactive chips, skeleton) | primarySoft #EEF2FF (secondary button, soft tints)
 border rgba(13,27,54,0.06) (decorative only) | borderInput #7A8BB0 (3.42:1 on white)
 text #0D1B36 | textMuted #475779 | placeholder #5B6B8C (5.35:1; Stitch's 40% opacity was 1.91:1)
-primary #1F4FD8 (white text 6.63:1) | primaryPressed #153EAE | onPrimary #FFFFFF | navy #0B1F5C (gradient start)
+primary #1F4FD8 (white text 6.63:1) | primaryPressed #153EAE | onPrimary #FFFFFF | navy #0B1F5C (gradient start) | salesRescue #1F4FD8 | salesRegular #B07A2E (warm sand, 3.45:1 on bg; admin sales fills only)
 urgency #C2410C (5.18:1 on white) | urgencySoft #FFF0E5 | onUrgency #FFFFFF
 success #0F7B55 (5.27:1) | successSoft #E3F6EE
 danger #BA1A1A | dangerSoft #FFDAD6 with text #93000A
@@ -41,7 +41,7 @@ bg #111317 | surface #1A1C20 | surfaceAlt #22252B (inputs, nested areas, hover) 
 border #2A2D35 (decorative only) | borderInput #6B7280
 text #E2E2E8 | textMuted #9DA0AF | placeholder #9DA0AF
 primary #3666DE (white text 5.11:1; Stitch's #4378FF with white is only 3.91:1) | primaryPressed #2D57C0
-primaryBright #4378FF (large fills, indicators, icons ONLY) | primaryText #B4C5FF (links, active tab label, text on primarySoft) | onPrimary #FFFFFF | navy #0B1F5C
+primaryBright #4378FF (large fills, indicators, icons ONLY) | primaryText #B4C5FF (links, active tab label, text on primarySoft) | onPrimary #FFFFFF | navy #0B1F5C | salesRescue #4378FF | salesRegular #E0B070 (admin sales fills only)
 urgency #FFB95F: chip fill rgba(255,185,95,0.15), border rgba(255,185,95,0.30)
 success #4EDEA3: chip fill rgba(78,222,163,0.12), border rgba(78,222,163,0.25)
 danger: text #FFDAD6 on container #93000A; outline/icon #FFB4AB
@@ -131,6 +131,7 @@ STUDENT
 - 07 Dialog Nonaktifkan kantin: consequence list with real counts ("{n} penawaran aktif ditutup", "{m} pesanan yang belum diambil dibatalkan", "Kantin tidak muncul di aplikasi mahasiswa", "Akun staf tidak bisa masuk", "Data dan riwayat tetap tersimpan", "Bisa diaktifkan kembali kapan saja"); buttons "Batal" and solid danger "Nonaktifkan kantin". Reactivation dialog: "Aktifkan kembali {name}?" with the note that closed listings stay closed.
 - 08 Ubah kantin (right SidePanel): Nama kantin, Lokasi, ID login (read-only); buttons "Simpan perubahan" and "Batal".
 - 09 Akun admin: header "Pengaturan akun" with its subtitle, then the shared control center from screen 06 (Profil, Tampilan, Bahasa, Keamanan, Sesi) aligned to the heading edge; no separate admin-only rows.
+- 10 Penjualan (direction "A Rapor Kampus", approved 2026-11-25): title "Penjualan" with the period SegmentedControl (7 hari / 30 hari / Semua). One sentence states the period with the real numbers ("30 hari terakhir: Rp 12.480.000 tercatat dari 9 kantin — 38% dari sisa.") or the honest zero sentence; under it "{{n}} kantin belum mencatat penjualan" when relevant and "Diperbarui {{time}} WIB" from the query. A ruled three-figure band (no card): Total tercatat with "Penjualan yang tercatat, bukan laba.", Dari sisa (picked-up orders at their price snapshot, with portions and orders) and Penjualan reguler (production logs × current normal price, or "Belum ada catatan produksi di periode ini."). "Dua sumber penjualan": a 12px full-width composition rail (salesRescue for rescue, salesRegular for regular) with each source's percentage and permanent definition on the surface. "Penjualan per kantin": search over the name plus JellyRadio filters Semua (n) / Ada penjualan (n) / Tanpa penjualan (n). Ruled rows from 1024px: rank (only when the total is above zero), name with Nonaktif and Tanpa catatan tags, the row's share of the campus total or an honest no-sales line, an 8px two-tone rail with the portion split, Total tercatat with its portions, and a Menu action whose chevron slides on hover; stacked rows below 1024px. A selected row uses primarySoft, "Terpilih" and a check. At 1200px and up the menu rail sits beside the ledger; below that a row opens the admin SidePanel, so the result is never off-screen. Both panels state their scope, the ten-item cap and the Semua penjualan / Dari sisa switch; a canteen panel also carries its recorded total and the two-source split with both definitions. The menu rows keep the share wording tied to its scope ("dari porsi kampus" vs "dari porsi kantin ini"). A zero total gets no rank and no bar. Motion: CountUp on the three figures, rails growing once from the left (only the first six rows), sections FadeRise 8px with the shared stagger, FadeSwap on a period or scope change, hover tint plus chevron slide, and a selected check popping in; reduced motion shows the final state.
 
 ## 12. Corrections to the Stitch screens (apply always; do NOT build these)
 
@@ -161,7 +162,7 @@ Tokens only (no raw hex, font names or magic numbers outside src/theme); both th
 - "Habiskan sebelum HH.mm": StatusChip urgency tone with the utensils-crossed icon on listing detail, the order ticket, Penawaran cards and Buat penawaran; the student offer card shows the same time as a quiet inline line (utensils-crossed, textMuted) so the deadline strip stays the only urgency signal on that card. Neutral copy: it is the canteen's own limit, never a safety claim.
 - Category chips: the five defaults (labels via i18n) plus custom ones, then an "add" chip with a plus icon that opens an inline name field; "Kelola kategori" lists custom categories with a delete IconButton (disabled while used).
 - Penawaran: see the Etalase screen entry in section 11. SegmentedControl Aktif / Riwayat beside "Buat penawaran", one flat photo-first card per offer, a three-part stock rail, the live deadline line and the "Habiskan sebelum" chip, ghost Batalkan/Hapus and secondary Ubah. Edit is a BottomSheet; cancel/delete is a Dialog that lists the real consequences.
-- Admin Penjualan: period SegmentedControl on the gradient (7 hari / 30 hari / Semua), soft info card "only picked-up orders", DataTable (stacked rows below 1024) with a proportional primaryBright bar (8px track on surfaceAlt) under each canteen name, then the top-menus card with ranked rows and the same bars. The Dasbor gets a "Menu paling disukai" card (top 5, 30 days).
+- Admin Penjualan: rebuilt as screen 10 (2026-11-25); the earlier gradient, info card and DataTable description no longer applies. The Dasbor keeps its "Menu paling disukai" card (top 5, 30 days).
 - Menu photo on native: under the drop/choose tile a secondary block button "Ambil foto dengan kamera" (camera icon). Web keeps the dropzone only.
 - "Tahan sampai" shows the helper plus a live example line ("Contoh: dimasak pukul 16.00 dan tahan 4 jam, berarti habiskan sebelum 20.00.").
 - Price inputs display dot grouping while typing ("20.000").
@@ -169,7 +170,7 @@ Tokens only (no raw hex, font names or magic numbers outside src/theme); both th
 - Sheets (follow-up 2d): on phones the BottomSheet slides up from the bottom (320 ms ease-out) over a fading scrim and closes with a swipe down on the handle or title (or the scrim, Escape/back, the close button); on tablet and desktop the same content is a centered modal (radius 24, max width 520) that fades and scales from 0.96. Reduced motion: no animation.
 - Catatan produksi steppers: caption centered above, the - value + cluster centered; Terjual can never exceed Dibuat.
 - Sold-out offers: on the student offer card the photo dims, the title and price mute, the deadline strip keeps its message and the CTA becomes a disabled "Habis"; the card is no longer reservable but still opens the detail. Penawaran cards dim the photo only, keep every number and action readable, and show the sold-out badge on the photo. Penawaran (Aktif) has chips Semua / Tersedia / Habis with counts.
-- Admin Penjualan columns: Penjualan reguler (from logs; "Belum ada catatan" when none), Dari sisa, Total; the top-menus card has a Semua penjualan / Dari sisa switch.
+- Admin Penjualan split: Penjualan reguler (from logs; "Belum ada catatan produksi" when none) and Dari sisa are shown separately with their definitions, and the sum is labelled Total tercatat (not profit). The menu panel keeps the Semua penjualan / Dari sisa switch.
 - Auth: "Lupa kata sandi" screen, "Buat kata sandi baru" page and "Email terkonfirmasi" page use the AuthShell; every input uses the same 52px floating-label `LabelInput` and keeps an example placeholder once lifted.
 
 ## 16. Follow-up 3 elements: search, menus and Favorit (reuse the tokens above; no emoji, no nested cards)
