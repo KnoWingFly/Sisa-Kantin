@@ -1805,3 +1805,46 @@ Decisions
   `withTiming`/`easeOut` (transform `scaleX` with a left origin), sections fading up 8px with the
   shared stagger, and `FadeSwap` on a period change. The leaderboard remounts on a period change so
   its bars replay; reduced motion sets the final state.
+
+## Admin canteens: Buku Kantin (2026-11-25)
+
+- **Direction "01 Buku Kantin", extending the approved dashboard Briefing.** The owner chose it
+  from three directions; the record is `design/canteens-redesign/direction-approved.md`. Scope is
+  `AdminCanteenListScreen`, `AdminCanteenDetailScreen`, `CanteenFormPanel` and five presentational
+  components under `src/features/admin/canteens/` (metric band, growing bar, weekly bars, top menus,
+  history timeline, form section, preview). No query, RPC, table, Edge Function, route or dependency
+  changed.
+- **The list stays a register, not a card board.** The seed holds 52 canteens; cards would turn the
+  page into a scroll and hide the comparison. Hairline rows with a column head from 1024px keep every
+  canteen scannable, and stacked rows below 1024px keep the same facts instead of dropping columns.
+- **Rows only scan and open.** Deactivate, reactivate, reset password and edit stay on the detail
+  page, so a mis-tap on a dense list cannot run a destructive action. This differs from the dashboard
+  leaderboard only because that page has one actionless row type.
+- **One sentence before the numbers, and definitions on the surface.** The briefing sentence is
+  assembled from the same rows as the metric band, so it cannot disagree; the update time comes from
+  `dataUpdatedAt`. Every figure carries its definition permanently (the same correction that the
+  dashboard needed), because "meaning" was one of the complaints.
+- **No deactivated-at date and no activity claim on the list.** `CanteenRow` has no such fields;
+  `created_at` and `last_sign_in_at` are the only honest dates. The list never says a canteen has
+  been quiet, because only the dashboard RPC returns `last_activity_at`.
+- **`pending_orders` is now shown.** It was returned by `admin_get_canteen` but unused; "Menunggu
+  diambil" is the number staff actually act on, so it joins the band with the definition "Sudah
+  dipesan dan belum diambil.".
+- **Top menus are all-time, the bars are 7 days.** `top_items` covers every picked-up portion since
+  the canteen joined, while `weekly_portions` is exactly the last 7 days. Both say so on the page;
+  the chart labels today as the last column instead of guessing a weekday.
+- **The notice is ordered by what blocks the canteen.** Inactive (nothing works), then no account,
+  then never signed in (the login cannot be handed out), then no open offers. Only the first applies;
+  the healthy state has no notice at all, so the page does not nag.
+- **The add panel previews only what exists.** The preview card shows placeholders for empty fields
+  and never a stock photo. The login-ID suggestion is a chip the admin must press, because silently
+  rewriting an ID that becomes permanent would be worse than typing it.
+- **`SidePanel` gained an optional `scrollRef`.** The failed-submit scroll-to-top already existed but
+  could not reach the panel's internal ScrollView; the prop is typed with `ScrollViewInstance` (no
+  ref cast), used by this form only, and changes no visual behaviour.
+- **One new size token: `layout.adminShareBarHeight` (6).** The top-menu share bars needed a thinner
+  track than the weekly bars; the value lives in the theme rather than as a magic number. The weekly
+  bars reuse `adminChartHeight` and `adminBarMin` from the dashboard.
+- **Motion is a single pass.** CountUp on every figure, `scaleX`/`scaleY` bars growing once from their
+  origin, 8px FadeRise on sections and rows, FadeSwap between tabs and a 4px chevron slide on hover.
+  Nothing loops; reduced motion sets the final state.

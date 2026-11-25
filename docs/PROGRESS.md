@@ -13,6 +13,43 @@ Legend: [ ] not started, [~] in progress, [x] done and verified.
 
 **Next:** Phase 7 (waiting for the user to commit Phase 6 and say "continue"). Feature freeze is in effect.
 
+## Admin canteens: Buku Kantin (2026-11-25)
+
+- [x] Direction record: `design/canteens-redesign/direction-approved.md`. Owner chose **01 Buku
+  Kantin** from three directions: the dashboard's editorial register language applied to the list,
+  detail and add panel. Scope only; no query, RPC, table, Edge Function, route or dependency changed.
+- [x] `AdminCanteenListScreen`: briefing sentence with the real totals and the query's update time, a
+  ruled four-metric band with permanent definitions, a search + status toolbar, and hairline register
+  rows (identity with registered-since, status with its consequence, offers with ready portions,
+  last sign-in with the Jakarta clock or "Belum pernah", "Buka" with a sliding chevron). Stacked
+  rows below 1024px; skeleton, error, empty and no-match states.
+- [x] `AdminCanteenDetailScreen`: back link and breadcrumb, identity block with health line, actions
+  Ubah / Nonaktifkan (or Aktifkan kembali), ruled facts (login ID with Salin, registered since, last
+  sign-in), one priority-ordered contextual notice, underlined tabs with FadeSwap, a ruled
+  five-metric band (now including `pending_orders`), seven labelled weekly bars, the top three menus
+  with share bars, the staff account card, and the audit log as a day-grouped timeline.
+- [x] `CanteenFormPanel`: live preview, two numbered sections, login-ID suggestion from the name,
+  password-strength rail, shared-account note, consequence list, one-time-password warning, sticky
+  footer summary and scroll-to-first-field on a failed submit. Validation, RPCs and the credentials
+  dialog are unchanged.
+- [x] New presentational pieces under `src/features/admin/canteens/`: `MetricBand`, `GrowBar`,
+  `WeeklyBars`, `TopMenus`, `HistoryTimeline`, `FormSection`, `CanteenPreview`.
+- [x] `SidePanel` gained an optional `scrollRef` (`ScrollViewInstance`); one new layout token,
+  `adminShareBarHeight` (6). No raw colours, fonts or magic numbers.
+- [x] i18n: the whole `admin.list`, `admin.detail` and `admin.form` blocks rewritten in
+  `id.admin.json` and `en.admin.json` (identical key sets, plurals included); keys used by
+  `ResetPasswordDialog` kept; no unused keys left.
+- [x] Docs: DESIGN.md screens 02, 03 and 05 rewritten; DECISIONS entry added; direction record
+  created.
+- [x] Verification (real output in the session): `npm run typecheck` PASS, `npm run lint` PASS except
+  the two **pre-existing** stale test imports (`MenuFormSheet`, `ThemeToggle`), `npm run web:build`
+  PASS, `npm run test:backend` PASS (3 function suites 51 tests, i18n parity 4 tests, 8 integration
+  suites 40 tests), `npm run test:db` PASS (14 files, 540 pgTAP tests). The unit
+  `no-raw-styles` test still flags the **pre-existing** font literals in `app/_layout.tsx` and
+  `CredentialsDialog`; neither file was touched in this pass.
+- [ ] Owner reviews the three screens manually. No UI, component, e2e, screenshot or theme tests were
+  written or run for this pass.
+
 ## Admin dashboard: Briefing (2026-11-24)
 
 - [x] Direction record: `design/admin-redesign/direction-approved.md`. Six candidates and spec in
