@@ -7,7 +7,6 @@ import {
   AppText,
   Card,
   FadeRise,
-  FadeSwap,
   SegmentedControl,
   Toast,
   type IconName,
@@ -22,7 +21,6 @@ import { useBreakpoint } from '@/lib/useBreakpoint';
 import { makeStyles, useThemePreference } from '@/theme';
 
 import { AccountIdentity } from './AccountIdentity';
-import { AccountIndex, type AccountIndexItem } from './AccountIndex';
 import { AccountSection } from './AccountSection';
 import { ChangePasswordSheet } from './ChangePasswordSheet';
 import { SettingsRow } from './SettingsRow';
@@ -32,7 +30,7 @@ import { useLanguageSetting } from './useLanguageSetting';
 
 type SectionKey = 'profile' | 'saved' | 'appearance' | 'language' | 'security' | 'help' | 'session';
 
-type Section = Omit<AccountIndexItem, 'key'> & { key: SectionKey; description: string };
+type Section = { key: SectionKey; icon: IconName; label: string; description: string };
 
 type ToastState = { message: string; tone: ToastTone };
 
@@ -51,10 +49,10 @@ type AccountPageProps = {
 };
 
 /**
- * Akun as a control center (DESIGN.md section 06). Tablet and desktop: a 240px index next to one
- * detail pane, both capped at 1040. Phones: the identity card plus every section in one scannable
- * list, so nothing important hides behind an accordion. All three roles share it; the section list
- * only changes for students (Simpanan and Bantuan).
+ * Akun as a control center (DESIGN.md section 06). Every role and every width gets the same page:
+ * the identity card followed by every section in one scannable list, capped at 1040 on tablet and
+ * desktop. Nothing hides behind an index or an accordion, so all settings are visible at once.
+ * The section list only changes for students (Simpanan and Bantuan).
  */
 export function AccountPage({ header = true }: AccountPageProps) {
   const { t, i18n } = useTranslation();
@@ -63,7 +61,6 @@ export function AccountPage({ header = true }: AccountPageProps) {
   const { wide } = useBreakpoint();
   const { preference, setPreference } = useThemePreference();
   const { changeLanguage, saving, saveError } = useLanguageSetting();
-  const [active, setActive] = useState<SectionKey>('profile');
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
 
@@ -234,36 +231,18 @@ export function AccountPage({ header = true }: AccountPageProps) {
         </View>
       ) : null}
 
-      {wide ? (
-        <FadeRise style={styles.split}>
-          <View style={styles.index}>
-            <AccountIndex
-              items={sections}
-              active={active}
-              onSelect={(key) => setActive(key as SectionKey)}
-              label={t('settings.account')}
-            />
-          </View>
-          <View style={styles.pane}>
-            <FadeSwap swapKey={active}>{renderSection(active)}</FadeSwap>
-          </View>
-        </FadeRise>
-      ) : (
-        <>
-          <FadeRise index={0}>
-            <Card padding="xl">
-              <AccountIdentity onToast={showToast} />
-            </Card>
+      <FadeRise index={0}>
+        <Card padding="xl">
+          <AccountIdentity onToast={showToast} />
+        </Card>
+      </FadeRise>
+      {sections
+        .filter((section) => section.key !== 'profile')
+        .map((section, index) => (
+          <FadeRise key={section.key} index={index + 1}>
+            {renderSection(section.key, !wide)}
           </FadeRise>
-          {sections
-            .filter((section) => section.key !== 'profile')
-            .map((section, index) => (
-              <FadeRise key={section.key} index={index + 1}>
-                {renderSection(section.key, true)}
-              </FadeRise>
-            ))}
-        </>
-      )}
+        ))}
 
       <View style={styles.footer}>
         <AppText variant="captionXs" color="textMuted" align="center">
@@ -295,14 +274,6 @@ const useStyles = makeStyles((t) => ({
   // Under the admin page heading the content starts on the same left edge as the title.
   pageEmbedded: { alignSelf: 'flex-start' },
   header: { gap: t.spacing.xs },
-  split: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: t.spacing.xl,
-    width: '100%',
-  },
-  index: { width: t.layout.accountIndexWidth, flexShrink: 0 },
-  pane: { flex: 1, minWidth: 0 },
   languageBlock: { gap: t.spacing.md },
   footer: { alignItems: 'center', gap: t.spacing.xs, paddingTop: t.spacing.md },
 }));

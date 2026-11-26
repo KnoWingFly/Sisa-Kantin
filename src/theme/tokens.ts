@@ -322,9 +322,8 @@ export const layout = {
   /** Shared tablet page cap; focused forms and account screens keep their own narrower widths. */
   tabletContentWidth: 1120,
   accountMaxWidth: 640,
-  /** Akun control center: page cap and the left section index. */
+  /** Akun control center: the single-column page cap on tablet and desktop. */
   accountWideWidth: 1040,
-  accountIndexWidth: 240,
   /** Catat produksi: the summary stats column and the row grid's smallest cell. */
   dailyLogStatsWidth: 220,
   dailyLogRowMin: 340,
