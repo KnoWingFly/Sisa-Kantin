@@ -43,6 +43,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"ai_usage": {
+                  Row: {
+                    "created_at": string,"id": number,"kind": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: never,"kind": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: never,"kind"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"canteens": {
                   Row: {
                     "created_at": string,"id": string,"is_active": boolean,"is_simulated": boolean,"location": string,"login_id": string,"name": string
@@ -217,14 +231,14 @@ isOneToOne: false
                   ]
                 },"predictions": {
                   Row: {
-                    "backtest_mae": number | null,"created_at": string,"id": string,"inputs_simulated": boolean,"menu_item_id": string,"method": string | null,"model_version": string,"predicted_leftover": number,"sample_count": number,"suggested_discount_percent": number,"suggested_production": number,"target_date": string
+                    "backtest_mae": number | null,"created_at": string,"id": string,"inputs_simulated": boolean,"menu_item_id": string,"method": string | null,"model_version": string,"predicted_high": number | null,"predicted_leftover": number,"predicted_low": number | null,"sample_count": number,"suggested_discount_percent": number,"suggested_production": number,"target_date": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "backtest_mae"?: number | null,"created_at"?: string,"id"?: string,"inputs_simulated"?: boolean,"menu_item_id": string,"method"?: string | null,"model_version": string,"predicted_leftover": number,"sample_count"?: number,"suggested_discount_percent": number,"suggested_production": number,"target_date": string
+                    "backtest_mae"?: number | null,"created_at"?: string,"id"?: string,"inputs_simulated"?: boolean,"menu_item_id": string,"method"?: string | null,"model_version": string,"predicted_high"?: number | null,"predicted_leftover": number,"predicted_low"?: number | null,"sample_count"?: number,"suggested_discount_percent": number,"suggested_production": number,"target_date": string
                   }
                   Update: {
-                    "backtest_mae"?: number | null,"created_at"?: string,"id"?: string,"inputs_simulated"?: boolean,"menu_item_id"?: string,"method"?: string | null,"model_version"?: string,"predicted_leftover"?: number,"sample_count"?: number,"suggested_discount_percent"?: number,"suggested_production"?: number,"target_date"?: string
+                    "backtest_mae"?: number | null,"created_at"?: string,"id"?: string,"inputs_simulated"?: boolean,"menu_item_id"?: string,"method"?: string | null,"model_version"?: string,"predicted_high"?: number | null,"predicted_leftover"?: number,"predicted_low"?: number | null,"sample_count"?: number,"suggested_discount_percent"?: number,"suggested_production"?: number,"target_date"?: string
                   }
                   Relationships: [
                     {
@@ -318,6 +332,9 @@ isOneToOne: false
 { Args: { "p_code": string }; Returns: {
               "listing_title": string,"order_id": string,"quantity": number,"total_due": number,"unit_discount_price": number
             }[]
+                           },
+"consume_ai_quota":
+{ Args: { "p_kind": string,"p_limit": number,"p_user_id": string }; Returns: boolean
                            },
 "create_listing":
 { Args: { "p_consume_by"?: string,"p_cooked_at"?: string,"p_description"?: string,"p_discount_price": number,"p_menu_item_id": string,"p_pickup_deadline": string,"p_quantity": number,"p_title"?: string }; Returns: string
