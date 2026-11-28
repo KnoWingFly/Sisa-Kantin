@@ -77,7 +77,7 @@
     "db:types": "supabase gen types typescript --local > src/lib/database.types.ts",
     "serve:dist": "node scripts/serve-dist.mjs dist",
     "typegen": "expo customize tsconfig.json",
-    "check:functions": "deno check --config supabase/functions/predict-surplus/deno.json supabase/functions/predict-surplus/index.ts && deno check --config supabase/functions/admin-create-canteen/deno.json supabase/functions/admin-create-canteen/index.ts && deno check --config supabase/functions/admin-reset-canteen-password/deno.json supabase/functions/admin-reset-canteen-password/index.ts && deno check --config supabase/functions/admin-set-canteen-active/deno.json supabase/functions/admin-set-canteen-active/index.ts && deno lint supabase/functions",
+    "check:functions": "deno check --config supabase/functions/generate-menu-draft/deno.json supabase/functions/generate-menu-draft/index.ts && deno check --config supabase/functions/predict-surplus/deno.json supabase/functions/predict-surplus/index.ts && deno check --config supabase/functions/admin-create-canteen/deno.json supabase/functions/admin-create-canteen/index.ts && deno check --config supabase/functions/admin-reset-canteen-password/deno.json supabase/functions/admin-reset-canteen-password/index.ts && deno check --config supabase/functions/admin-set-canteen-active/deno.json supabase/functions/admin-set-canteen-active/index.ts && deno lint supabase/functions",
     "eval:predictor": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/evaluate-predictor.ts",
     "demo:reset": "node scripts/reset-demo.mjs",
     "shots": "playwright test -c playwright.shots.config.ts",

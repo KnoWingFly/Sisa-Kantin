@@ -420,6 +420,11 @@ enabled = true
 # which returns the correct CORS headers. The handler performs its own JWT + role check.
 verify_jwt = false
 
+[functions.generate-menu-draft]
+# Same reason as predict-surplus: OPTIONS has no bearer token, so the platform check would
+# reject the preflight. The handler verifies the JWT, the canteen role and the active canteen.
+verify_jwt = false
+
 [functions.admin-create-canteen]
 # verify_jwt = false: platform-level JWT enforcement rejects OPTIONS preflights (no bearer token),
 # causing a CORS error. The handler enforces auth + admin role check itself.
