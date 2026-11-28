@@ -219,6 +219,19 @@
       }
     }
   },
+  "aiDraft": {
+    "fill": "Fill in from photo",
+    "loading": "AI is reading the photo…",
+    "caption": "Draft from photo. Check and edit it before saving.",
+    "needPhoto": "Upload a menu photo first to use fill in from photo.",
+    "applied": "Draft filled in. Check it before saving.",
+    "categoryHint": "No category matched. Choose one yourself.",
+    "fallback": "Fill in manually",
+    "overwriteTitle": "Replace the existing content?",
+    "overwriteMessage": "The name, description and category you typed will be replaced with the result from the photo. Price and shelf life are not changed.",
+    "overwriteCancel": "Cancel",
+    "overwriteConfirm": "Replace"
+  },
   "menu": {
     "title": "Menu list",
     "eyebrow": "Manage menu",

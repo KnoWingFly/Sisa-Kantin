@@ -219,6 +219,19 @@
       }
     }
   },
+  "aiDraft": {
+    "fill": "Isi dari foto",
+    "loading": "AI sedang membaca foto…",
+    "caption": "Draf dari foto. Periksa dan ubah sebelum menyimpan.",
+    "needPhoto": "Unggah foto menu dulu untuk memakai isi dari foto.",
+    "applied": "Draf terisi. Periksa sebelum menyimpan.",
+    "categoryHint": "Kategorinya belum cocok. Pilih kategori sendiri, ya.",
+    "fallback": "Tulis manual",
+    "overwriteTitle": "Timpa isi yang ada?",
+    "overwriteMessage": "Nama, deskripsi, dan kategori yang sudah kamu isi akan diganti dengan hasil dari foto. Harga dan masa simpan tidak diubah.",
+    "overwriteCancel": "Batal",
+    "overwriteConfirm": "Timpa"
+  },
   "menu": {
     "title": "Daftar menu",
     "eyebrow": "Kelola stok dan menu",
