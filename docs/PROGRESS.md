@@ -1446,3 +1446,48 @@ DESIGN.md; `/commit-msgs` writes `Refs: redesign-Dn` for redesign stages.
   a single timeout (5 s) in `resilience.test.tsx` › session expiry, and that run also reported a
   force-exited worker. The file passes in 1.6 s in isolation (3/3). Known flaky under memory pressure; the
   root cause is not found yet. `test:db` 274/274 PASS. `web:build` PASS.
+
+## Isi dari foto: menu photo draft (2026-11-28)
+
+- [x] Optional Gemini Flash helper on the Tambah/Ubah menu form, under the photo field. The canteen
+  presses **Isi dari foto**; the Edge Function returns a draft of `name`, `description` and `category`
+  only. Price, shelf life, active state and the photo are never touched, nothing is saved or published,
+  and the manual form keeps working after any failure.
+- [x] `supabase/migrations/20261126000100_ai_menu_draft.sql` restores `ai_usage` + `consume_ai_quota`
+  (kind `menu_draft`, service-role only, RLS with no policies, per-user advisory lock, Asia/Jakarta day,
+  10 calls per staff account). pgTAP: `016_ai_menu_draft.test.sql` (20 assertions).
+- [x] `supabase/functions/_shared/ai/menuDraft.ts`: prompt (image + UI language only), Interactions API
+  request (`gemini-3.8-flash`, `store: false`, `thinking_level: low`, JSON schema), strict parse
+  (80/200/24 caps, no unknown keys, control/bidi/zero-width stripped, links, e-mail, long digit runs and
+  food-safety claims rejected), 25 s timeout with one retry on network/408/5xx only, no retry on 429.
+- [x] `supabase/functions/generate-menu-draft/index.ts`: JWT + canteen role + active canteen, path must be
+  `<own canteen>/menu/<file>`, caller-JWT storage download, quota before the model call, `GEMINI_API_KEY`
+  and `GEMINI_MODEL` as function secrets only.
+- [x] Client: `src/features/canteen/aiDraft.ts` (invoke + Zod re-validation + code/hint mapping),
+  `MenuAiPanel.tsx` (button, loading/ready/error, overwrite dialog, category-not-matched notice) and
+  `MenuFormScreen.tsx` (one upload shared by the draft and Save, reset when the photo changes,
+  `matchCategoryId` in `menuForm.ts` never creates a category).
+- [x] i18n in both languages: `aiDraft.*` (id/en canteen) and `errors.AI_*`,
+  `errors.LIMIT_REACHED_AI_DAILY`, `errors.INVALID_INPUT_PHOTO_TOO_LARGE|PHOTO_TYPE`.
+
+**Verified (real output seen)**
+
+- `npm run typecheck` PASS · `npm run check:functions` PASS (deno check, 14 files).
+- `npm run lint`: only the two stale pre-existing files `tests/unit/menu-form.test.tsx` and
+  `tests/unit/theme-persistence.test.tsx` fail, because they import `MenuFormSheet` / `ThemeToggle`, which
+  the redesign removed. They are untouched by this change and were already failing before it.
+- `npm run test:backend` PASS: functions 109/109 (58 new in `tests/functions/menu-draft.test.ts`),
+  i18n parity 4/4, integration 45/45 (5 new in `tests/integration/menu-draft.test.ts`).
+- `npm run test:db` PASS: 15 files, 560 pgTAP tests.
+- `npm run web:build` PASS ("Exported: dist").
+- `npx supabase db reset` applied all 25 migrations and the seed cleanly; `npm run db:types` regenerated
+  `src/lib/database.types.ts` (`ai_usage`, `consume_ai_quota`, the quantile columns).
+
+**Known limitations**
+
+- No `GEMINI_API_KEY` is configured locally, so the live model path is exercised only by the mocked
+  function tests; the integration test asserts the graceful 503 and that the menu can still be saved.
+- The free tier may use submitted content to improve Google products (DECISIONS.md, 2026-11-26). Only the
+  photo and the UI language are sent.
+- A photo uploaded for a draft and then abandoned stays in storage (the same accepted orphan as before);
+  storage objects referenced by listings are never deleted.
