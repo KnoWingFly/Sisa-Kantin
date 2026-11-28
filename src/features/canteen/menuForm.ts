@@ -86,6 +86,32 @@ const KEYS = new Set<string>([
   'menu.errors.description',
 ]);
 
+/** Lowercases and collapses whitespace so " Nasi  Goreng " matches "Nasi Goreng". */
+function normalizeCategoryText(text: string): string {
+  return text.trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+type CategoryLike = { id: string; name: string; slug?: string | null };
+
+/**
+ * Matches the category text of an AI draft against the canteen's existing categories
+ * (stored name, slug and the current language's label). Returns null when nothing matches:
+ * the form then leaves the category unselected and never creates one.
+ */
+export function matchCategoryId(
+  categories: readonly CategoryLike[],
+  text: string,
+  label?: (category: CategoryLike) => string,
+): string | null {
+  const wanted = normalizeCategoryText(text);
+  if (wanted === '') return null;
+  const match = categories.find((category) => {
+    const candidates = [category.name, category.slug ?? '', label?.(category) ?? ''];
+    return candidates.some((candidate) => normalizeCategoryText(candidate) === wanted);
+  });
+  return match?.id ?? null;
+}
+
 /** The photo is handled by the form (upload first); this validates the text fields. */
 export function parseMenuForm(
   input: MenuFormInput,

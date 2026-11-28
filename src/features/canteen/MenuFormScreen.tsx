@@ -45,12 +45,15 @@ import {
   type MenuItemInput,
 } from './api';
 import { CategoryPicker, categoryLabel } from './CategoryPicker';
+import type { MenuDraft } from './aiDraft';
+import { MenuAiPanel } from './MenuAiPanel';
 import { MenuPhotoField } from './MenuPhotoField';
 import {
   MENU_DESCRIPTION_MAX,
   SHELF_LIFE_DEFAULT,
   SHELF_LIFE_MAX,
   SHELF_LIFE_MIN,
+  matchCategoryId,
   parseMenuForm,
   type MenuFormErrorKey,
   type MenuFormField,
@@ -181,6 +184,10 @@ function MenuForm({
   const [discardOpen, setDiscardOpen] = useState(false);
   const [savedPath, setSavedPath] = useState<string | null>(item?.photo_path ?? null);
   const [photo, setPhoto] = useState<PreparedPhoto | null>(null);
+  // Path of the new photo once the AI panel has uploaded it; Save reuses it instead of
+  // uploading again. Replacing or removing the photo clears it.
+  const [draftPath, setDraftPath] = useState<string | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
   // Replace shows the drop zone but keeps the saved photo until a new one is chosen.
   const [replacing, setReplacing] = useState(false);
   const categories = useQuery({ queryKey: canteenKeys.categories, queryFn: fetchCategories });
@@ -202,6 +209,40 @@ function MenuForm({
   function changePhoto(next: PreparedPhoto | null) {
     if (photo && photo !== next) releasePhoto(photo);
     setPhoto(next);
+    // A different photo needs its own upload before the draft or Save can use it.
+    setDraftPath(null);
+  }
+
+  /** Uploads the chosen photo once (the draft and Save share it) and returns its path. */
+  async function ensureDraftPhoto(): Promise<string> {
+    if (draftPath) return draftPath;
+    if (photo) {
+      const path = await uploadMenuPhoto(canteenId, photo);
+      setDraftPath(path);
+      return path;
+    }
+    if (savedPath) return savedPath;
+    throw new Error('photo.errors.missing');
+  }
+
+  /** Copies a draft into the editable fields; returns false when no category matched. */
+  function applyDraft(draft: MenuDraft): boolean {
+    const categoryId = matchCategoryId(categories.data ?? [], draft.category, (category) =>
+      categoryLabel(t, category),
+    );
+    setForm((current) => ({
+      ...current,
+      name: draft.name,
+      description: draft.description,
+      category: categoryId ?? '',
+    }));
+    setErrors((current) => ({
+      ...current,
+      name: undefined,
+      description: undefined,
+      category: undefined,
+    }));
+    return categoryId !== null;
   }
 
   function clearError(field: MenuFormField) {
@@ -228,7 +269,9 @@ function MenuForm({
       }
       setErrors({});
       // Old photo objects are never deleted: listings may still reference them.
-      const photoPath = photo ? await uploadMenuPhoto(canteenId, photo) : savedPath;
+      const photoPath = photo
+        ? (draftPath ?? (await uploadMenuPhoto(canteenId, photo)))
+        : savedPath;
       const input: MenuItemInput = { ...parsed.value, photo_path: photoPath };
       if (item) await updateMenuItem(item.id, input);
       else await createMenuItem(canteenId, input);
@@ -238,11 +281,12 @@ function MenuForm({
       if (!done) return;
       releasePhoto(photo);
       void queryClient.invalidateQueries({ queryKey: ['canteen'] });
-      router.back();
+      // Guarded: on web the form can be opened by URL, with no screen to go back to.
+      leave();
     },
   });
 
-  const busy = submit.isPending;
+  const busy = submit.isPending || aiBusy;
   const saveError = submit.error
     ? isPhotoError(submit.error)
       ? t(submit.error.message as 'photo.errors.upload')
@@ -250,6 +294,8 @@ function MenuForm({
     : null;
 
   function save() {
+    // A draft in flight may still change the fields (and is uploading the same photo).
+    if (busy) return;
     const parsed = parseMenuForm(form);
     if (!parsed.ok) {
       setErrors(parsed.errors);
@@ -291,6 +337,7 @@ function MenuForm({
         icon="check"
         onPress={save}
         loading={submit.isPending}
+        disabled={aiBusy}
         block
         testID="menu-save"
       />
@@ -343,9 +390,21 @@ function MenuForm({
               onRemoveSaved={() => {
                 setReplacing(false);
                 setSavedPath(null);
+                setDraftPath(null);
               }}
               itemName={form.name}
               category={categoryName}
+              disabled={busy}
+            />
+            <MenuAiPanel
+              key={photo?.uri ?? savedPath ?? 'none'}
+              hasPhoto={photo !== null || savedPath !== null}
+              ensureUploaded={ensureDraftPhoto}
+              onDraft={applyDraft}
+              needsConfirm={
+                form.name.trim() !== '' || form.description.trim() !== '' || form.category !== ''
+              }
+              onBusyChange={setAiBusy}
               disabled={busy}
             />
           </View>

@@ -33,6 +33,9 @@ export const RPC_ERROR_CODES = [
   'CATEGORY_DEFAULT_LOCKED',
   'CATEGORY_NOT_FOUND',
   'BOOKMARK_LIMIT',
+  'AI_UNAVAILABLE',
+  'AI_RATE_LIMITED',
+  'AI_INVALID_OUTPUT',
 ] as const;
 
 /**
@@ -47,9 +50,12 @@ const HINTED = {
     'NO_SHOWS',
     'DAILY_CANCELS',
     'ACTIVE_LISTINGS',
+    'AI_DAILY',
   ],
   INVALID_INPUT: [
     'PHOTO_MISSING',
+    'PHOTO_TOO_LARGE',
+    'PHOTO_TYPE',
     'DEADLINE_TOO_SOON',
     'DEADLINE_TOO_FAR',
     'MENU_ITEM_INACTIVE',
@@ -81,6 +87,7 @@ const MESSAGE_PARAMS = {
   maxListings: 50,
   maxCategories: 12,
   maxBookmarks: 50,
+  maxAi: 10,
 };
 
 function field(error: unknown, name: 'message' | 'hint' | 'code'): string | null {
