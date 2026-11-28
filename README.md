@@ -1,7 +1,10 @@
 # Sisa Kantin: UMN Canteen Leftovers
 
 Canteens list discounted leftover food; students reserve it and pick it up before a deadline.
-A statistical model (no LLM) predicts tomorrow's leftovers. This is a course/demo
+A statistical model (no LLM) predicts tomorrow's leftovers. The only LLM use is an
+optional "Isi dari foto" helper on the canteen menu form, which drafts a menu name,
+description and category from the uploaded photo (Gemini Flash through an Edge Function;
+it never fills price, shelf life or active state and never saves). This is a course/demo
 project (Expo for web and native, with the web app on Vercel as the main target), not a
 production service.
 
@@ -12,7 +15,7 @@ production service.
   - get in-app notifications (reminders, changes, cancellations);
   - follow their impact (portions and rupiah saved).
 - **Canteens:**
-  - manage the menu (photo, categories, shelf life, soft delete);
+  - manage the menu (photo, an optional "Isi dari foto" draft, categories, shelf life, soft delete);
   - log production and sales;
   - create offers from a menu item (the photo comes with it);
   - edit, cancel or delete offers in the Penawaran tab;

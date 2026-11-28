@@ -367,6 +367,45 @@ the new `predictions.predicted_low` / `predicted_high` columns. Do these steps *
    No new secrets.
 4. Redeploy the web app (Vercel) so the whole-number display and the range line are live.
 
+## 5g. Manual steps for this update (menu photo draft on Gemini Flash)
+
+The canteen menu form has a new optional **"Isi dari foto"** button. It calls the
+`generate-menu-draft` Edge Function, which asks Gemini Flash for a draft menu name, description and
+category. Nothing is saved until the canteen presses Simpan, and price, shelf life and Aktif are
+never touched. Without a key the button shows a mapped error and the form stays fully manual.
+
+1. Push the migration (re-creates `ai_usage` and `consume_ai_quota` with kind `'menu_draft'`):
+   ```bash
+   npx supabase db push
+   ```
+2. Create a Gemini API key in Google AI Studio (<https://aistudio.google.com/apikey>). The free tier
+   is enough for the demo; note that free-tier content may be used to improve Google products
+   (`store: false` is sent, and only the image plus the UI language are sent).
+3. Store the key as an Edge Function secret (never in the app, never in a `EXPO_PUBLIC_*` variable):
+   ```bash
+   npx supabase secrets set GEMINI_API_KEY=your-key-here
+   # optional: override the model (default gemini-3.8-flash)
+   npx supabase secrets set GEMINI_MODEL=gemini-3.8-flash
+   ```
+   Do not use `gemini-2.5-flash`: it is deprecated and auto-routes to `gemini-3.5-flash-lite` on
+   1 Dec 2026.
+4. Deploy the function:
+   ```bash
+   npx supabase functions deploy generate-menu-draft
+   ```
+   `verify_jwt = false` is intentional (the OPTIONS preflight has no bearer token); the handler
+   verifies the JWT and the canteen role itself.
+5. For local development, add the same values to `supabase/functions/.env` (git-ignored) and restart
+   the stack after changing `supabase/functions/_shared`:
+   ```bash
+   # supabase/functions/.env
+   GEMINI_API_KEY=your-key-here
+   ```
+   ```bash
+   npx supabase stop && npx supabase start
+   ```
+6. Redeploy the web app (Vercel) so the button and its messages are live.
+
 ## 6. Smoke test after deploy
 
 - Open `/sign-up`, create a student account, confirm you land on the student home.

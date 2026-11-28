@@ -41,8 +41,9 @@ canteen at phone width, the student at phone width in another window, the admin 
 ## Flow 2: the rescue loop (3 min)
 
 1. Canteen (`kantin-a`): **Catatan** (Catat produksi): enter Dibuat/Terjual for a menu item, **Simpan catatan**.
-2. **Menu** > **Ubah** an item: drop a photo, pick a category chip (or **+ Tambah kategori**), set **Tahan sampai
-   (jam)**, **Simpan menu**. No AI step: the form is filled by hand.
+2. **Menu** > **Ubah** an item: drop a photo, tap **Isi dari foto** (the draft fills name, description and
+   category; edit anything), pick a category chip (or **+ Tambah kategori**), set **Tahan sampai (jam)**,
+   **Simpan menu**. Nothing is saved until Simpan, and price, shelf life and Aktif are never touched by the draft.
 3. **Beranda** > **Buat penawaran**: pick the item, set portions, a discount chip (30/40/50%; "Rekomendasi" marks
    the predicted one), check **Dimasak pukul** and the computed **Habiskan sebelum**, a pickup deadline (it cannot
    pass "Habiskan sebelum"), **Tayangkan penawaran**.

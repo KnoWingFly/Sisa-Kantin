@@ -15,9 +15,9 @@ Read `docs/SPEC.md` (source of truth) and `docs/PROGRESS.md` (state) at the star
 ## Product decisions already made (do not re-litigate)
 - No campus email-domain restriction. Anyone can sign up as a student.
 - Students get a code plus a QR on their ticket. Canteen staff on phones can scan the QR (native only, expo-camera); scanning only fills the code and previews, staff still confirm. Desktop/web staff type the code.
-- Photo input is an upload component (drag-and-drop on web, picker on native); no AI processing. Photos are re-encoded and size-limited client-side.
+- Photo input is an upload component (drag-and-drop on web, picker on native). Photos are re-encoded and size-limited client-side. The menu form has one optional AI helper, "Isi dari foto": Gemini Flash drafts name, description and category from the photo. It never fills price, shelf life or active state, never saves or publishes, and never judges food safety.
 - Limits: max 3 portions per order, max 3 concurrent reserved orders per student.
-- No LLM or paid model anywhere. Prediction uses stat-v2 (statistical TypeScript) and ml-v1 (a pooled LightGBM model trained offline in Python in ml/, evaluated in TypeScript inside predict-surplus, no external API at runtime). ml-v1 is trained on simulated data and must be described that way. ml-v1 also returns a quantile range (10th to 90th percentile) from two extra LightGBM models. Portion numbers are shown as whole numbers in the UI (display rounding only; stored and API values stay exact). The range comes from simulated data and is not a guarantee. Notifications are an in-app inbox, no push. Do not use Intl.RelativeTimeFormat or locale-option toLocale*String; use src/lib/format.ts (Hermes lacks full Intl).
+- Prediction never uses an LLM. It uses stat-v2 (statistical TypeScript) and ml-v1 (a pooled LightGBM model trained offline in Python in ml/, evaluated in TypeScript inside predict-surplus, no external API at runtime). ml-v1 is trained on simulated data and must be described that way. ml-v1 also returns a quantile range (10th to 90th percentile) from two extra LightGBM models. Portion numbers are shown as whole numbers in the UI (display rounding only; stored and API values stay exact). The range comes from simulated data and is not a guarantee. Notifications are an in-app inbox, no push. Do not use Intl.RelativeTimeFormat or locale-option toLocale*String; use src/lib/format.ts (Hermes lacks full Intl). The only LLM use is the optional menu photo draft above (Gemini Flash, free tier); its key is an Edge Function secret only.
 
 ## Commands (created in Phase 1; keep them working)
 npm run typecheck, npm run lint, npm test, npm run test:db, npm run test:integration, npm run web:build (expo export -p web), npm run e2e, npm run db:types.
@@ -28,7 +28,7 @@ app/ routes · src/features/<feature>/ · src/lib/ · src/i18n/{id,en}.json · s
 
 ## Hard rules: security
 1. RLS on every public table; default deny; no USING (true) on writes.
-2. No secrets in the client. Only EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY may be public, plus the non-secret dev-only flag EXPO_PUBLIC_DEV_GALLERY (set only by the screenshot build, never on Vercel). The service-role key never appears in app code; it is used only inside Edge Functions.
+2. No secrets in the client. Only EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY may be public, plus the non-secret dev-only flag EXPO_PUBLIC_DEV_GALLERY (set only by the screenshot build, never on Vercel). The service-role key never appears in app code; it is used only inside Edge Functions. The Gemini key (GEMINI_API_KEY) is an Edge Function secret only.
 3. No SQL string building. Use supabase-js builders or parameterized RPC. SQL functions: SET search_path = '', schema-qualified objects, SECURITY DEFINER only when needed, REVOKE ALL ... FROM PUBLIC then grant narrowly.
 4. Roles are never self-selected. New users are student. Users cannot change their own role or canteen_id (trigger or column privileges, with a test).
 5. Business rules (stock, deadline, status transitions, ownership) live in the database or Edge Functions, never only in the UI.

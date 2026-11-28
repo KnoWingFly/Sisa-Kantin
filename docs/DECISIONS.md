@@ -1892,3 +1892,49 @@ Decisions
   once from the left, FadeRise 8px staggered, FadeSwap on a period/scope change, a 4px chevron slide
   on hover and a spring check on selection. Rails past the sixth row appear at their final width so
   a long ledger never mounts dozens of animations. Reduced motion shows the final state.
+
+## 2026-11-26 (Menu photo draft returns on Gemini Flash)
+
+- **The "no LLM anywhere" rule is narrowed, not dropped.** Prediction stays statistical and offline
+  (stat-v2 + ml-v1, no external API). The only LLM use is an explicit **"Isi dari foto"** button on
+  the Tambah/Ubah menu form. Reason: an AI draft already existed in Phase 5 (`generate-listing-draft`
+  on OpenRouter) and was removed in follow-up 2 with the menu redesign; the owner asked for it back,
+  now on Gemini and on the menu form, and approved amending SPEC §1/§9, CLAUDE.md and DESIGN.md
+  screen 10. Alternatives rejected: keeping the ban (contradicts the owner's request) and reviving
+  OpenRouter (one more provider, no free-tier clarity).
+- **The draft fills name, description and category only.** Price is business data; shelf life and
+  active state are decisions the canteen must make, and shelf life is a food-safety parameter that
+  the app never judges. The draft never saves or publishes: only the existing Simpan writes. The
+  category is matched client-side against the canteen's own categories (stored name, slug and the
+  current language's label, e.g. "Rice" for nasi); no match leaves the field unselected with a hint
+  ("Kategorinya belum cocok, pilih sendiri"), and a category is never created.
+- **`gemini-3.8-flash`, free tier, overridable with `GEMINI_MODEL`.** It is a stable Flash model with
+  vision and a free tier, and it is not on the 1 Dec 2026 deprecation path of `gemini-2.5-flash`
+  (which auto-routes to `gemini-3.5-flash-lite`). The free tier may use submitted content to improve
+  Google products; the demo has no billing, and the prompt sends only the image and the UI language
+  (never the canteen name, category list or user data). `store: false` opts out of server-side state.
+  If a paid tier is ever required, only the secret changes.
+- **Interactions API, not `generateContent`.** `POST /v1beta/interactions` with `x-goog-api-key` and
+  `Api-Revision: 2026-05-20`, image inline as base64 (`input: [{type:'image'}, {type:'text'}]`),
+  structured output through `response_format` (JSON schema), and text read from the last
+  `model_output` step (`steps[].content[].text`); the SDK-only `output_text` field is not part of the
+  raw REST response. `thinking_level: 'low'` keeps latency and thought tokens down; `temperature` is
+  omitted because Gemini 3.6+ ignores it and warns.
+- **Same safety envelope as the removed implementation.** Strict Zod output (`name` ≤ 80,
+  `description` ≤ 200, `category` ≤ 24), control/bidi/zero-width characters stripped, unknown keys
+  rejected, and the whole draft rejected when it contains a link, `@`, a 7+ digit run, or a
+  food-safety word (aman/segar/sehat/higienis/layak/halal/bergizi/basi/kedaluwarsa/safe/fresh/…).
+  The photo must be in the caller's own folder, ≤ 2 MiB, and its MIME is sniffed from the bytes.
+  25 s timeout, one retry only on network/timeout/408/5xx (never on 429).
+- **Daily quota is restored as `ai_usage` + `consume_ai_quota`.** Ten drafts per staff account per
+  Asia/Jakarta day, counted atomically under a per-user advisory lock, callable only by the service
+  role from the Edge Function. It was dropped in `20261104000100_followup2.sql`; the new migration
+  re-creates it with kind `'menu_draft'`. Reason: an explicit button plus a quota prevents surprise
+  cost and accidental repeated calls.
+- **The photo is uploaded once and reused.** "Isi dari foto" uploads the prepared photo (the same
+  `uploadMenuPhoto` path) and remembers the path, so Simpan does not upload a second copy. Replacing
+  the photo resets it. Leaving without saving can leave one orphan object, which is already accepted
+  and documented for menu photos (storage never deletes a referenced object).
+- **Failure is always graceful.** Without a key the function answers `AI_UNAVAILABLE` (503); every
+  error shows a mapped message and "Tulis manual", and the form keeps working. The response is
+  re-validated with Zod on the client because the function's output is untrusted.
